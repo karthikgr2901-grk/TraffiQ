@@ -7,7 +7,8 @@ from flask import Blueprint, Response, current_app, jsonify, request
 from app.config import ARTIFACTS_DIR, DATA_DIR
 from app.db import get_db
 from app.providers.holidays_provider import get_date_calendar_context, get_verified_holidays_for_year
-from app.providers.transit import inspect_gtfs_availability
+from app.providers.transit import build_bmrcl_graph, inspect_gtfs_availability, load_bmrcl_network
+from app.ai.search_algorithms import astar_search, bfs_search, dijkstra_search
 from app.services.advisor_service import answer_natural_query, generate_advisory
 from app.services.analytics_service import (
     export_analytics_csv,
@@ -190,6 +191,17 @@ def map_incidents():
 def map_transport():
     city_id = request.args.get("city_id", "bengaluru")
     avail = inspect_gtfs_availability(city_id)
+    if city_id == "bengaluru":
+        net = load_bmrcl_network()
+        if net:
+            stations = [s for s in net["stations"].values() if s.get("lat") is not None]
+            return jsonify({
+                "city_id": city_id,
+                "available": True,
+                "network": net["network"],
+                "lines": {k: {"colour": v["colour"], "station_count": v["station_count"]} for k, v in net["lines"].items()},
+                "stations": stations,
+            })
     if not avail["available"]:
         return jsonify({
             "city_id": city_id,
@@ -385,6 +397,7 @@ def analytics_export():
 
 
 @api_public.post("/advisor")
+@api_public.post("/ai/reason")
 def advisor_endpoint():
     data = request.get_json(silent=True) or {}
     city_id = str(data.get("city_id") or "bengaluru")
@@ -399,6 +412,34 @@ def advisor_endpoint():
         hour=int(data.get("hour", 9)),
         road_name=data.get("road_name"),
     ))
+
+
+@api_public.post("/ai/search")
+def ai_graph_search():
+    data = request.get_json(silent=True) or {}
+    start_st = str(data.get("start_station") or "").strip()
+    goal_st = str(data.get("goal_station") or "").strip()
+    algo = str(data.get("algorithm") or "astar").lower()
+    g, net = build_bmrcl_graph()
+    if g is None or net is None:
+        return jsonify({"error": "Verified BMRCL Namma Metro graph is unavailable."}), 404
+    if not start_st or not goal_st:
+        return jsonify({
+            "stations": sorted(net["stations"].keys()),
+            "lines": {k: {"colour": v["colour"], "station_count": v["station_count"]} for k, v in net["lines"].items()},
+        })
+    if algo == "bfs":
+        res = bfs_search(g, start_st, goal_st)
+    elif algo == "dijkstra":
+        res = dijkstra_search(g, start_st, goal_st)
+    else:
+        res = astar_search(g, start_st, goal_st)
+    res["comparison"] = {
+        "bfs": {k: v for k, v in bfs_search(g, start_st, goal_st).items() if k != "edges"},
+        "dijkstra": {k: v for k, v in dijkstra_search(g, start_st, goal_st).items() if k != "edges"},
+        "astar": {k: v for k, v in astar_search(g, start_st, goal_st).items() if k != "edges"},
+    }
+    return jsonify(res)
 
 
 @api_public.post("/advisor/query")

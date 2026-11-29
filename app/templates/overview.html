@@ -123,6 +123,8 @@
   let mapCtrl = null;
   let cityMeta = null;
   let currentLocations = [];
+  let forecastSeq = 0;
+  let citySeq = 0;
 
   const areaSel = document.getElementById('ovAreaSelect');
   const dateInp = document.getElementById('ovDateInput');
@@ -154,18 +156,22 @@
   }
 
   async function loadCity(cityId) {
+    const myCitySeq = ++citySeq;
     document.getElementById('ovCitySnapshot').innerHTML = TraffiQ.skeletonHtml(3);
     document.getElementById('ovActiveAlerts').innerHTML = TraffiQ.skeletonHtml(2);
+    document.getElementById('ovPredCategoryWrap').innerHTML = '';
     document.getElementById('ovPredictionDetails').innerHTML = TraffiQ.skeletonHtml(4);
     document.getElementById('ovAdvisoryBox').innerHTML = TraffiQ.skeletonHtml(3);
 
-    const [city, locsData, summary, incidentsData, mapLocs] = await Promise.all([
-      TraffiQ.apiFetch(`/api/cities/${cityId}`, {}, 'ov-city'),
-      TraffiQ.apiFetch(`/api/cities/${cityId}/locations?limit=150`, {}, 'ov-locs'),
-      TraffiQ.apiFetch(`/api/analytics/summary?city_id=${cityId}`, {}, 'ov-sum'),
-      TraffiQ.apiFetch(`/api/map/incidents?city_id=${cityId}`, {}, 'ov-inc'),
-      TraffiQ.apiFetch(`/api/map/locations?city_id=${cityId}&date=${dateInp.value}&hour=${hourSel.value}`, {}, 'ov-map'),
-    ]);
+    try {
+      const [city, locsData, summary, incidentsData, mapLocs] = await Promise.all([
+        TraffiQ.apiFetch(`/api/cities/${cityId}`, {}, 'ov-city'),
+        TraffiQ.apiFetch(`/api/cities/${cityId}/locations?limit=150`, {}, 'ov-locs'),
+        TraffiQ.apiFetch(`/api/analytics/summary?city_id=${cityId}`, {}, 'ov-sum'),
+        TraffiQ.apiFetch(`/api/map/incidents?city_id=${cityId}`, {}, 'ov-inc'),
+        TraffiQ.apiFetch(`/api/map/locations?city_id=${cityId}&date=${dateInp.value}&hour=${hourSel.value}`, {}, 'ov-map'),
+      ]);
+      if (myCitySeq !== citySeq) return;
 
     cityMeta = city;
     document.getElementById('ovCityBadge').textContent = city.name;
@@ -222,6 +228,19 @@
 
     if (uniqueNames.length) {
       await runForecast();
+    } else {
+      document.getElementById('ovPredCategoryWrap').innerHTML = TraffiQ.badgeHtml('UNAVAILABLE');
+      document.getElementById('ovPredictionDetails').innerHTML = '<div class="tq-notice">No supported forecast locations for this city.</div>';
+      document.getElementById('ovAdvisoryBox').innerHTML = '<div class="tq-notice">Advisory unavailable without a supported location.</div>';
+    }
+    } catch (err) {
+      if (err && (err.isAborted || err.name === 'AbortError')) return;
+      if (myCitySeq !== citySeq) return;
+      document.getElementById('ovCitySnapshot').innerHTML = `<div class="tq-notice tq-notice-error">${TraffiQ.escapeHtml(err.message)}</div>`;
+      document.getElementById('ovActiveAlerts').innerHTML = '<div class="tq-notice">Unable to load alerts.</div>';
+      document.getElementById('ovPredCategoryWrap').innerHTML = TraffiQ.badgeHtml('UNAVAILABLE');
+      document.getElementById('ovPredictionDetails').innerHTML = `<div class="tq-notice tq-notice-error">${TraffiQ.escapeHtml(err.message)}</div>`;
+      document.getElementById('ovAdvisoryBox').innerHTML = '<div class="tq-notice">Advisory unavailable.</div>';
     }
   }
 
@@ -231,8 +250,11 @@
     if (!areaName) return;
     const dStr = dateInp.value || TraffiQ.todayIso();
     const hr = parseInt(hourSel.value || '9', 10);
+    const mySeq = ++forecastSeq;
 
+    document.getElementById('ovPredCategoryWrap').innerHTML = '';
     document.getElementById('ovPredictionDetails').innerHTML = TraffiQ.skeletonHtml(4);
+    document.getElementById('ovHourlyChart').innerHTML = TraffiQ.skeletonHtml(3);
     document.getElementById('ovAdvisoryBox').innerHTML = TraffiQ.skeletonHtml(3);
 
     try {
@@ -253,6 +275,7 @@
           body: JSON.stringify({ city_id: cityId, area_name: areaName, date: dStr, hour: hr }),
         }, 'ov-adv'),
       ]);
+      if (mySeq !== forecastSeq) return;
 
       document.getElementById('ovPredCategoryWrap').innerHTML = TraffiQ.badgeHtml(pred.category);
       const hist = pred.historical_summary || {};
@@ -295,7 +318,18 @@
         <div style="font-size:11px;color:#52636D;">Rules: ${TraffiQ.escapeHtml((adv.rules_triggered || []).join(', '))}</div>
       `;
     } catch (err) {
-      document.getElementById('ovPredictionDetails').innerHTML = `<div class="tq-notice tq-notice-error">${TraffiQ.escapeHtml(err.message)}</div>`;
+      if (err && (err.isAborted || err.name === 'AbortError')) return;
+      if (mySeq !== forecastSeq) return;
+      document.getElementById('ovPredCategoryWrap').innerHTML = TraffiQ.badgeHtml('UNAVAILABLE');
+      document.getElementById('ovPredictionDetails').innerHTML = `
+        <div class="tq-notice tq-notice-error">
+          Prediction unavailable: ${TraffiQ.escapeHtml(err.message)}
+          <div style="margin-top:8px;"><button type="button" id="ovRetryBtn" class="tq-btn tq-btn-secondary tq-btn-sm">Retry Prediction</button></div>
+        </div>`;
+      document.getElementById('ovHourlyChart').innerHTML = '<div class="tq-notice">Hourly pattern unavailable.</div>';
+      document.getElementById('ovAdvisoryBox').innerHTML = '<div class="tq-notice">AI recommendation unavailable until prediction completes.</div>';
+      const retry = document.getElementById('ovRetryBtn');
+      if (retry) retry.addEventListener('click', runForecast);
     }
   }
 

@@ -50,10 +50,12 @@
         {% endfor %}
       </select>
 
+      {% if active_page != 'admin' %}
       <div class="tq-search-wrap">
         <input id="globalLocationSearch" class="tq-top-input" type="search" placeholder="Search area, road, or corridor..." aria-label="Search area or corridor">
         <div id="globalSearchResults" class="tq-search-dropdown" role="listbox"></div>
       </div>
+      {% endif %}
     </div>
 
     <div class="tq-top-actions">

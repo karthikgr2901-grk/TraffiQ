@@ -1,0 +1,85 @@
+# TraffiQ — Root-Cause Bug & Gap Analysis Report
+
+Date: 2026-11-29  
+Scope: Inspection of existing `D:\TraffiQ 1` backend, ML pipelines, provider integrations, and frontend screenshots prior to college AI review (2026-11-30).
+
+---
+
+## BUG-01: Prediction Request `"signal is aborted without reason"` & Stuck AI Skeleton Loader
+- **Affected Page**: Operational Overview (`/`, `app/templates/overview.html`, `app/static/js/traffiq-core.js`)
+- **Steps to Reproduce**:
+  1. Open `/` and trigger overlapping prediction/area/city updates or click **Run Prediction** while initial forecast loads.
+- **Expected Behaviour**: Obsolete requests are superseded silently without error, loading skeletons always terminate, stale badges are cleared on failure, and genuine errors offer a working Retry action.
+- **Actual Behaviour**:
+  1. `traffiq-core.js` called `controllers.get(abortKey).abort()` without a reason, causing Chromium to reject `fetch()` with `AbortError: signal is aborted without reason`.
+  2. `overview.html` caught the `AbortError` inside `runForecast()` and printed `"signal is aborted without reason"` inside `#ovPredictionDetails`.
+  3. `#ovAdvisoryBox` and `#ovHourlyChart` were never cleared in `catch(err)`, leaving `#ovAdvisoryBox` stuck in skeleton loading forever and retaining the previous `#ovPredCategoryWrap` badge (`HIGH`).
+- **Root Cause**: Unfiltered `AbortError` handling in `apiFetch` / `runForecast`, lack of monotonic request sequence tracking, and incomplete error cleanup in `catch`.
+- **Proposed Fix**:
+  - Use explicit abort reason + `err.isAborted` tagging in `traffiq-core.js`.
+  - Maintain a monotonic `forecastSeq` counter in `overview.html` (and independent `AbortController` keys per request channel).
+  - Ignore `isAborted` errors when superseded; on genuine failures, clear stale category badges (`UNAVAILABLE`), terminate all skeletons, display actionable error text, and provide a **Retry** button.
+- **Status**: Diagnosed -> Implementing in Phase 2.
+
+---
+
+## BUG-02: Journey Planner Returning Identical Distance & Duration Across Car, Walking, and Cycling
+- **Affected Page**: Journey Planner (`/journey`, `app/providers/routing.py`)
+- **Steps to Reproduce**: Plan a route in Bengaluru with `Compare Supported Modes` (`car`, `walking`, `cycling`).
+- **Expected Behaviour**: Walking (~4.5 km/h) and cycling (~14–16 km/h) follow pedestrian/cycle networks with mode-appropriate durations and distances distinct from car driving routes.
+- **Actual Behaviour**: `car`, `walking`, and `cycling` all returned `8.36 km / 10.3 min` (or `6.44 km / 8.3 min` in screenshot).
+- **Root Cause**: `app/providers/routing.py` sent `/route/v1/foot/...` and `/route/v1/bicycle/...` to `https://router.project-osrm.org`, whose public demo server runs only the `driving` profile and ignores `/foot/` and `/bicycle/` profile paths (confirmed directly: both `router.project-osrm.org/route/v1/driving` and `/foot` returned `8.36 km, 10.3 min`).
+- **Proposed Fix**:
+  - Use profile-dedicated FOSSGIS OSRM endpoints (`routing.openstreetmap.de/routed-car`, `/routed-foot`, `/routed-bike`) which verifiedly return distinct mode routes (`8.36 km / 10.3 min` car, `6.38 km / 85.1 min` walk, `6.00 km / 25.3 min` cycle).
+  - Add server-side average-speed sanity checks (reject walking `> 9 km/h` or cycling `> 30 km/h`) so driving responses can never be mislabelled as walking or cycling.
+- **Status**: Diagnosed -> Implementing in Phase 3.
+
+---
+
+## BUG-03: Missing Verified Namma Metro Graph Search & BMTC Route Network Integration
+- **Affected Pages**: Journey Planner (`/journey`), AI Reasoning
+- **Expected Behaviour**: Genuine station-to-station BMRCL Namma Metro graph search (Purple, Green, Yellow, Pink Phase 1 lines with official line colours, interchanges, BFS/Dijkstra/A* traces) and verified BMTC route support when dataset available.
+- **Actual Behaviour**: Metro/bus always returned `unavailable` because no verified Namma Metro station graph or BMTC GTFS data was seeded.
+- **Root Cause**: Missing structured metro graph knowledge base and missing local AI search algorithms (BFS, Dijkstra, A*).
+- **Proposed Fix**: Build verified BMRCL Namma Metro graph (`app/ai/metro_graph.py`) with OSM-verified station coordinates and official line colours + implement BFS, Dijkstra, and A* search; integrate verified BMTC GTFS if available or transparent official BMTC linkage.
+- **Status**: Diagnosed -> Implementing in Phase 3.
+
+---
+
+## BUG-04: Empty Traffic News, Missing News Image Upload, Source URL, Alternative Route & Auto-Expiry
+- **Affected Pages**: Traffic News (`/news`), Admin Portal (`/admin`)
+- **Expected Behaviour**: Public Traffic News displays Latest Traffic News, Verified Traffic Alerts, and Official Traffic Feed; administrators can upload validated JPEG/PNG/WebP images, attach Original Source URLs, enter Recommended Alternative Routes, and set start/expiry timestamps (`Asia/Kolkata`) with automatic request-time expiry filtering and DB/image cleanup.
+- **Actual Behaviour**: `/news` was empty, image upload did not exist, and expired incidents were marked `expired` rather than cleaned up under a retention policy.
+- **Root Cause**: Missing image upload validation/storage, missing UI sections on `/news`, and incomplete expiry cleanup scheduler/hook.
+- **Proposed Fix**: Migrate DB safely (`image_path` column), add validated Pillow-checked JPEG/PNG/WebP uploads (5 MB cap), add three clear sections on `/news` + verified Bengaluru BTP/BMRCL/BMTC official social directory, and implement request-time expiry filtering + automatic cleanup of expired temporary news and orphaned images.
+- **Status**: Diagnosed -> Implementing in Phase 4.
+
+---
+
+## BUG-05: Admin Portal Clutter & Date Input Overflow
+- **Affected Page**: Administrator Portal (`/admin`, `app/templates/admin/dashboard.html`)
+- **Expected Behaviour**: Simple, clean publishing form without start/end datetime overflow, and removal of unnecessary technical tabs (`Incident Lifecycle Management`, `Models`, `Audit Log` UI tabs) and global search bar above admin pages.
+- **Actual Behaviour**: Start/End `datetime-local` inputs overflowed narrow grid columns; visible UI included Incident Lifecycle table, Models tab, Audit Log tab, and top global search bar.
+- **Root Cause**: Grid lacked `min-width: 0` / responsive stacking, and technical admin UI tabs were exposed directly in the admin layout.
+- **Proposed Fix**: Simplify `/admin` UI to **Publish Traffic News**, compact **Published News**, **Cities & Datasets**, **Feed Sources**, **Holidays**, and **Sign Out** (preserving internal audit logging and public `/models` evaluation page), and fix `min-width: 0` + responsive form grid.
+- **Status**: Diagnosed -> Implementing in Phase 5.
+
+---
+
+## BUG-06: Missing Explicit AI Knowledge Representation & Forward-Chaining Inference Trace
+- **Affected Pages**: AI Advisor (`/advisor`), AI & Analytics
+- **Expected Behaviour**: Explicit structured Knowledge Base (`City`, `Area`, `Road`, `Prediction`, `Incident`, `Holiday`, `MetroStation`, `MetroLine`), Rule Base (`R01`–`R13`), Forward-Chaining Inference Engine with priority conflict resolution and full inference trace, plus interactive "AI Reasoning and Search" visualization.
+- **Actual Behaviour**: `advisor_service.py` used imperative `if/elif` checks rather than an explicit fact-base + forward-chaining engine with traceable rule firings and intermediate conclusions.
+- **Root Cause**: Declarative knowledge base and inference engine module (`app/ai/`) had not yet been separated from service code.
+- **Proposed Fix**: Implement `app/ai/facts.py`, `app/ai/knowledge_base.py`, `app/ai/rules.py`, `app/ai/inference_engine.py`, `app/ai/search_algorithms.py`, expose `/api/ai/reason` and `/api/ai/search`, and add the interactive **AI Reasoning and Search** demonstration view.
+- **Status**: Diagnosed -> Implementing in Phase 2.
+
+---
+
+## BUG-07: Karnataka 2026 Government Holiday Accuracy
+- **Affected Pages**: Traffic Calendar (`/calendar`), Predictor & Advisor
+- **Expected Behaviour**: Reflects official Karnataka Government DPAR 2026 Notification (`No. DPAR 16 HHL 2025`), including `Basava Jayanti` (2026-04-20), `Kanakadasa Jayanti` (2026-11-27), `Makar Sankranti` (2026-01-15), and `Deepavali / Bali Padyami` (2026-11-10).
+- **Actual Behaviour**: `python-holidays` alone omitted `Basava Jayanti` and `Kanakadasa Jayanti` and had 1–2 day calendar discrepancies on lunar festivals.
+- **Root Cause**: Upstream `holidays` library approximation for Indian state lunar holidays.
+- **Proposed Fix**: Seed verified Karnataka DPAR 2026 official holidays into `holidays` DB table with source attribution and prioritize verified DB records in `holidays_provider.py` and `feature_engineering.py`.
+- **Status**: Diagnosed -> Implementing in Phase 2.

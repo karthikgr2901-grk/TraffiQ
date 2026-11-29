@@ -222,6 +222,14 @@ def init_db(db_path: Path) -> None:
     conn = connect_db(db_path)
     try:
         conn.executescript(SCHEMA_SQL)
+        # Safe additive migrations for existing databases
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(traffic_incidents)").fetchall()}
+        if "image_path" not in cols:
+            conn.execute("ALTER TABLE traffic_incidents ADD COLUMN image_path TEXT")
+        if "recommended_alt_route" not in cols:
+            conn.execute("ALTER TABLE traffic_incidents ADD COLUMN recommended_alt_route TEXT")
+        if "expiry_cleanup_eligible" not in cols:
+            conn.execute("ALTER TABLE traffic_incidents ADD COLUMN expiry_cleanup_eligible INTEGER NOT NULL DEFAULT 1")
         conn.commit()
     finally:
         conn.close()

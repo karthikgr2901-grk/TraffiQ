@@ -1,0 +1,1374 @@
+{
+  "network": "Namma Metro (BMRCL)",
+  "verified_date": "2026-11-29",
+  "sources": [
+    "BMRCL Operational Corridor Network (Purple, Green, Yellow, Pink Phase 1 Elevated)",
+    "BMTC GTFS stops.geojson / OpenStreetMap Nominatim coordinates"
+  ],
+  "lines": {
+    "Purple": {
+      "colour": "#7E3F98",
+      "station_count": 37,
+      "stations": [
+        "Whitefield (Kadugodi)",
+        "Hopefarm Channasandra",
+        "Kadugodi Tree Park",
+        "Pattandur Agrahara",
+        "Sri Sathya Sai Hospital",
+        "Nallurhalli",
+        "Kundalahalli",
+        "Seetharampalya",
+        "Hoodi",
+        "Garudacharpalya",
+        "Singayyanapalya",
+        "Krishnarajapura (KR Puram)",
+        "Benniganahalli",
+        "Baiyappanahalli",
+        "Swami Vivekananda Road",
+        "Indiranagar",
+        "Halasuru",
+        "Trinity",
+        "Mahatma Gandhi Road",
+        "Cubbon Park",
+        "Vidhana Soudha",
+        "Sir M. Visvesvaraya (Central College)",
+        "Nadaprabhu Kempegowda Station (Majestic)",
+        "KSR Railway Station",
+        "Magadi Road",
+        "Hosahalli",
+        "Vijayanagara",
+        "Attiguppe",
+        "Deepanjali Nagar",
+        "Mysuru Road",
+        "Pantharapalya (Nayandahalli)",
+        "Rajarajeshwari Nagar",
+        "Jnanabharathi",
+        "Pattanagere",
+        "Kengeri Bus Terminal",
+        "Kengeri",
+        "Challaghatta"
+      ]
+    },
+    "Green": {
+      "colour": "#00A651",
+      "station_count": 32,
+      "stations": [
+        "Madavara",
+        "Chikkabidarakallu",
+        "Manjunathanagara",
+        "Nagasandra",
+        "Dasarahalli",
+        "Jalahalli",
+        "Peenya Industry",
+        "Peenya",
+        "Goraguntepalya",
+        "Yeshwanthpur",
+        "Sandal Soap Factory",
+        "Mahalakshmi",
+        "Rajajinagara",
+        "Kuvempu Road",
+        "Srirampura",
+        "Sampige Road",
+        "Nadaprabhu Kempegowda Station (Majestic)",
+        "Chickpete",
+        "KR Market",
+        "National College",
+        "Lalbagh",
+        "South End Circle",
+        "Jayanagar",
+        "Rashtreeya Vidyalaya Road (RV Road)",
+        "Banashankari",
+        "JP Nagar",
+        "Yelachenahalli",
+        "Konanakunte Cross",
+        "Doddakallasandra",
+        "Vajarahalli",
+        "Thalaghattapura",
+        "Silk Institute"
+      ]
+    },
+    "Yellow": {
+      "colour": "#D4A017",
+      "station_count": 16,
+      "stations": [
+        "Rashtreeya Vidyalaya Road (RV Road)",
+        "Ragigudda",
+        "Jayadeva Hospital",
+        "BTM Layout",
+        "Central Silk Board",
+        "Bommanahalli",
+        "Hongasandra",
+        "Kudlu Gate",
+        "Singasandra",
+        "Hosa Road",
+        "Beratena Agrahara",
+        "Electronic City",
+        "Infosys Foundation Konappana Agrahara",
+        "Huskur Road",
+        "Biocon Hebbagodi",
+        "Bommasandra"
+      ]
+    },
+    "Pink": {
+      "colour": "#D81B60",
+      "station_count": 6,
+      "stations": [
+        "Kalena Agrahara",
+        "Hulimavu",
+        "IIMB (Bilekahalli)",
+        "JP Nagar 4th Phase",
+        "Jayadeva Hospital",
+        "Tavarekere (SG Palya)"
+      ]
+    }
+  },
+  "stations": {
+    "Whitefield (Kadugodi)": {
+      "id": "Whitefield (Kadugodi)",
+      "name": "Whitefield (Kadugodi)",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 0
+        }
+      ],
+      "lat": 12.999911,
+      "lon": 77.678198,
+      "coord_source": "OpenStreetMap Nominatim"
+    },
+    "Hopefarm Channasandra": {
+      "id": "Hopefarm Channasandra",
+      "name": "Hopefarm Channasandra",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 1
+        }
+      ],
+      "lat": 12.9843,
+      "lon": 77.75148,
+      "coord_source": "BMTC stops.geojson (Hope Farm)"
+    },
+    "Kadugodi Tree Park": {
+      "id": "Kadugodi Tree Park",
+      "name": "Kadugodi Tree Park",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 2
+        }
+      ],
+      "lat": 12.995743,
+      "lon": 77.757949,
+      "coord_source": "OpenStreetMap Nominatim (Kadugodi)"
+    },
+    "Pattandur Agrahara": {
+      "id": "Pattandur Agrahara",
+      "name": "Pattandur Agrahara",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 3
+        }
+      ],
+      "lat": 12.98754,
+      "lon": 77.7373,
+      "coord_source": "BMTC stops.geojson (ITPL)"
+    },
+    "Sri Sathya Sai Hospital": {
+      "id": "Sri Sathya Sai Hospital",
+      "name": "Sri Sathya Sai Hospital",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 4
+        }
+      ],
+      "lat": 12.98267,
+      "lon": 77.72815,
+      "coord_source": "BMTC stops.geojson (Sathya Sai Hospital)"
+    },
+    "Nallurhalli": {
+      "id": "Nallurhalli",
+      "name": "Nallurhalli",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 5
+        }
+      ],
+      "lat": 12.96934,
+      "lon": 77.73574,
+      "coord_source": "BMTC stops.geojson (Nallurahalli)"
+    },
+    "Kundalahalli": {
+      "id": "Kundalahalli",
+      "name": "Kundalahalli",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 6
+        }
+      ],
+      "lat": 12.97737,
+      "lon": 77.71639,
+      "coord_source": "BMTC GTFS stops.geojson (kundalahalli metro station)"
+    },
+    "Seetharampalya": {
+      "id": "Seetharampalya",
+      "name": "Seetharampalya",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 7
+        }
+      ],
+      "lat": 12.98042,
+      "lon": 77.72192,
+      "coord_source": "BMTC GTFS stops.geojson (seetharampalya)"
+    },
+    "Hoodi": {
+      "id": "Hoodi",
+      "name": "Hoodi",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 8
+        }
+      ],
+      "lat": 12.98863,
+      "lon": 77.7115,
+      "coord_source": "BMTC GTFS stops.geojson (hoodi metro station)"
+    },
+    "Garudacharpalya": {
+      "id": "Garudacharpalya",
+      "name": "Garudacharpalya",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 9
+        }
+      ],
+      "lat": 12.99403,
+      "lon": 77.70158,
+      "coord_source": "BMTC GTFS stops.geojson (garudacharpalya)"
+    },
+    "Singayyanapalya": {
+      "id": "Singayyanapalya",
+      "name": "Singayyanapalya",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 10
+        }
+      ],
+      "lat": 12.996545,
+      "lon": 77.692718,
+      "coord_source": "OpenStreetMap Nominatim (Singayyanapalya)"
+    },
+    "Krishnarajapura (KR Puram)": {
+      "id": "Krishnarajapura (KR Puram)",
+      "name": "Krishnarajapura (KR Puram)",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 11
+        }
+      ],
+      "lat": 13.00014,
+      "lon": 77.67664,
+      "coord_source": "BMTC GTFS stops.geojson (kr pura metro station)"
+    },
+    "Benniganahalli": {
+      "id": "Benniganahalli",
+      "name": "Benniganahalli",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 12
+        }
+      ],
+      "lat": 12.99406,
+      "lon": 77.6632,
+      "coord_source": "BMTC GTFS stops.geojson (benniganahalli)"
+    },
+    "Baiyappanahalli": {
+      "id": "Baiyappanahalli",
+      "name": "Baiyappanahalli",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 13
+        }
+      ],
+      "lat": 12.99026,
+      "lon": 77.65496,
+      "coord_source": "BMTC GTFS stops.geojson (cs-baiyappanahalli metro station)"
+    },
+    "Swami Vivekananda Road": {
+      "id": "Swami Vivekananda Road",
+      "name": "Swami Vivekananda Road",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 14
+        }
+      ],
+      "lat": 12.98518,
+      "lon": 77.64525,
+      "coord_source": "BMTC stops.geojson (Swamy Vivekananda Metro Station (Isolation))"
+    },
+    "Indiranagar": {
+      "id": "Indiranagar",
+      "name": "Indiranagar",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 15
+        }
+      ],
+      "lat": 12.97826,
+      "lon": 77.6386,
+      "coord_source": "BMTC GTFS stops.geojson (indiranagara metro station)"
+    },
+    "Halasuru": {
+      "id": "Halasuru",
+      "name": "Halasuru",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 16
+        }
+      ],
+      "lat": 12.97859,
+      "lon": 77.62923,
+      "coord_source": "BMTC GTFS stops.geojson (halasuru)"
+    },
+    "Trinity": {
+      "id": "Trinity",
+      "name": "Trinity",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 17
+        }
+      ],
+      "lat": 12.97295,
+      "lon": 77.61689,
+      "coord_source": "BMTC GTFS stops.geojson (trinity metro station)"
+    },
+    "Mahatma Gandhi Road": {
+      "id": "Mahatma Gandhi Road",
+      "name": "Mahatma Gandhi Road",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 18
+        }
+      ],
+      "lat": 12.9756,
+      "lon": 77.60671,
+      "coord_source": "BMTC GTFS stops.geojson (mg road metro station)"
+    },
+    "Cubbon Park": {
+      "id": "Cubbon Park",
+      "name": "Cubbon Park",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 19
+        }
+      ],
+      "lat": 12.98083,
+      "lon": 77.59722,
+      "coord_source": "BMTC GTFS stops.geojson (cubbon park metro station)"
+    },
+    "Vidhana Soudha": {
+      "id": "Vidhana Soudha",
+      "name": "Vidhana Soudha",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 20
+        }
+      ],
+      "lat": 12.98104,
+      "lon": 77.58853,
+      "coord_source": "BMTC GTFS stops.geojson (vidhana soudha)"
+    },
+    "Sir M. Visvesvaraya (Central College)": {
+      "id": "Sir M. Visvesvaraya (Central College)",
+      "name": "Sir M. Visvesvaraya (Central College)",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 21
+        }
+      ],
+      "lat": 12.97529,
+      "lon": 77.58598,
+      "coord_source": "BMTC stops.geojson (KR Circle)"
+    },
+    "Nadaprabhu Kempegowda Station (Majestic)": {
+      "id": "Nadaprabhu Kempegowda Station (Majestic)",
+      "name": "Nadaprabhu Kempegowda Station (Majestic)",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 22
+        },
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 16
+        }
+      ],
+      "lat": 12.975708,
+      "lon": 77.572876,
+      "coord_source": "OpenStreetMap Nominatim"
+    },
+    "KSR Railway Station": {
+      "id": "KSR Railway Station",
+      "name": "KSR Railway Station",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 23
+        }
+      ],
+      "lat": 12.97789,
+      "lon": 77.57082,
+      "coord_source": "BMTC GTFS stops.geojson (ksr railway station)"
+    },
+    "Magadi Road": {
+      "id": "Magadi Road",
+      "name": "Magadi Road",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 24
+        }
+      ],
+      "lat": 12.97553,
+      "lon": 77.55486,
+      "coord_source": "BMTC GTFS stops.geojson (magadi road metro station)"
+    },
+    "Hosahalli": {
+      "id": "Hosahalli",
+      "name": "Hosahalli",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 25
+        }
+      ],
+      "lat": 12.97408,
+      "lon": 77.544307,
+      "coord_source": "OpenStreetMap Nominatim"
+    },
+    "Vijayanagara": {
+      "id": "Vijayanagara",
+      "name": "Vijayanagara",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 26
+        }
+      ],
+      "lat": 12.97197,
+      "lon": 77.53786,
+      "coord_source": "BMTC GTFS stops.geojson (vijayanagara)"
+    },
+    "Attiguppe": {
+      "id": "Attiguppe",
+      "name": "Attiguppe",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 27
+        }
+      ],
+      "lat": 12.96245,
+      "lon": 77.53377,
+      "coord_source": "BMTC GTFS stops.geojson (attiguppe metro station)"
+    },
+    "Deepanjali Nagar": {
+      "id": "Deepanjali Nagar",
+      "name": "Deepanjali Nagar",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 28
+        }
+      ],
+      "lat": 12.943973,
+      "lon": 77.536646,
+      "coord_source": "OpenStreetMap Nominatim (Deepanjali Nagara)"
+    },
+    "Mysuru Road": {
+      "id": "Mysuru Road",
+      "name": "Mysuru Road",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 29
+        }
+      ],
+      "lat": 12.730859,
+      "lon": 77.289062,
+      "coord_source": "OpenStreetMap Nominatim (Mysuru Road)"
+    },
+    "Pantharapalya (Nayandahalli)": {
+      "id": "Pantharapalya (Nayandahalli)",
+      "name": "Pantharapalya (Nayandahalli)",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 30
+        }
+      ],
+      "lat": 12.941635,
+      "lon": 77.525527,
+      "coord_source": "OpenStreetMap Nominatim"
+    },
+    "Rajarajeshwari Nagar": {
+      "id": "Rajarajeshwari Nagar",
+      "name": "Rajarajeshwari Nagar",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 31
+        }
+      ],
+      "lat": 13.120251,
+      "lon": 77.596653,
+      "coord_source": "OpenStreetMap Nominatim (RR Nagara Gate)"
+    },
+    "Jnanabharathi": {
+      "id": "Jnanabharathi",
+      "name": "Jnanabharathi",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 32
+        }
+      ],
+      "lat": 12.935439,
+      "lon": 77.512166,
+      "coord_source": "OpenStreetMap Nominatim (Jnanabharathi)"
+    },
+    "Pattanagere": {
+      "id": "Pattanagere",
+      "name": "Pattanagere",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 33
+        }
+      ],
+      "lat": 12.91986,
+      "lon": 77.51167,
+      "coord_source": "BMTC GTFS stops.geojson (pattanagere)"
+    },
+    "Kengeri Bus Terminal": {
+      "id": "Kengeri Bus Terminal",
+      "name": "Kengeri Bus Terminal",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 34
+        }
+      ],
+      "lat": 12.92355,
+      "lon": 77.48485,
+      "coord_source": "BMTC stops.geojson (Kengeri Satellite Town)"
+    },
+    "Kengeri": {
+      "id": "Kengeri",
+      "name": "Kengeri",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 35
+        }
+      ],
+      "lat": 12.90761,
+      "lon": 77.47586,
+      "coord_source": "BMTC GTFS stops.geojson (kengeri metro station)"
+    },
+    "Challaghatta": {
+      "id": "Challaghatta",
+      "name": "Challaghatta",
+      "lines": [
+        {
+          "line": "Purple",
+          "colour": "#7E3F98",
+          "seq": 36
+        }
+      ],
+      "lat": 12.94603,
+      "lon": 77.64913,
+      "coord_source": "BMTC GTFS stops.geojson (challaghatta)"
+    },
+    "Madavara": {
+      "id": "Madavara",
+      "name": "Madavara",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 0
+        }
+      ],
+      "lat": 13.05665,
+      "lon": 77.47343,
+      "coord_source": "BMTC GTFS stops.geojson (madavara)"
+    },
+    "Chikkabidarakallu": {
+      "id": "Chikkabidarakallu",
+      "name": "Chikkabidarakallu",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 1
+        }
+      ],
+      "lat": 13.05235,
+      "lon": 77.48774,
+      "coord_source": "BMTC GTFS stops.geojson (chikkabidarakallu)"
+    },
+    "Manjunathanagara": {
+      "id": "Manjunathanagara",
+      "name": "Manjunathanagara",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 2
+        }
+      ],
+      "lat": 13.05002,
+      "lon": 77.49419,
+      "coord_source": "BMTC GTFS stops.geojson (manjunathanagara metro station)"
+    },
+    "Nagasandra": {
+      "id": "Nagasandra",
+      "name": "Nagasandra",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 3
+        }
+      ],
+      "lat": 13.04779,
+      "lon": 77.49947,
+      "coord_source": "BMTC GTFS stops.geojson (nagasandra metro station)"
+    },
+    "Dasarahalli": {
+      "id": "Dasarahalli",
+      "name": "Dasarahalli",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 4
+        }
+      ],
+      "lat": 13.09998,
+      "lon": 77.83611,
+      "coord_source": "BMTC GTFS stops.geojson (dasarahalli)"
+    },
+    "Jalahalli": {
+      "id": "Jalahalli",
+      "name": "Jalahalli",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 5
+        }
+      ],
+      "lat": 13.03976,
+      "lon": 77.51853,
+      "coord_source": "BMTC GTFS stops.geojson (jalahalli cross (jalahalli metro station))"
+    },
+    "Peenya Industry": {
+      "id": "Peenya Industry",
+      "name": "Peenya Industry",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 6
+        }
+      ],
+      "lat": 13.03599,
+      "lon": 77.52579,
+      "coord_source": "BMTC GTFS stops.geojson (peenya industry metro station)"
+    },
+    "Peenya": {
+      "id": "Peenya",
+      "name": "Peenya",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 7
+        }
+      ],
+      "lat": 13.03299,
+      "lon": 77.53297,
+      "coord_source": "BMTC GTFS stops.geojson (peenya metro station)"
+    },
+    "Goraguntepalya": {
+      "id": "Goraguntepalya",
+      "name": "Goraguntepalya",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 8
+        }
+      ],
+      "lat": 13.02895,
+      "lon": 77.5395,
+      "coord_source": "BMTC GTFS stops.geojson (goraguntepalya)"
+    },
+    "Yeshwanthpur": {
+      "id": "Yeshwanthpur",
+      "name": "Yeshwanthpur",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 9
+        }
+      ],
+      "lat": 13.017108,
+      "lon": 77.556937,
+      "coord_source": "OpenStreetMap Nominatim (Yeshwanthpura TTMC)"
+    },
+    "Sandal Soap Factory": {
+      "id": "Sandal Soap Factory",
+      "name": "Sandal Soap Factory",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 10
+        }
+      ],
+      "lat": 13.014719,
+      "lon": 77.553978,
+      "coord_source": "OpenStreetMap Nominatim (Sandal Soap Factory)"
+    },
+    "Mahalakshmi": {
+      "id": "Mahalakshmi",
+      "name": "Mahalakshmi",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 11
+        }
+      ],
+      "lat": 13.01198,
+      "lon": 77.544,
+      "coord_source": "BMTC stops.geojson (Mahalakshmi Layout)"
+    },
+    "Rajajinagara": {
+      "id": "Rajajinagara",
+      "name": "Rajajinagara",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 12
+        }
+      ],
+      "lat": 12.99983,
+      "lon": 77.54991,
+      "coord_source": "BMTC GTFS stops.geojson (rajajinagara metro station)"
+    },
+    "Kuvempu Road": {
+      "id": "Kuvempu Road",
+      "name": "Kuvempu Road",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 13
+        }
+      ],
+      "lat": 12.976138,
+      "lon": 77.68089,
+      "coord_source": "OpenStreetMap Nominatim (Kuvempu Road)"
+    },
+    "Srirampura": {
+      "id": "Srirampura",
+      "name": "Srirampura",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 14
+        }
+      ],
+      "lat": 12.99695,
+      "lon": 77.56089,
+      "coord_source": "BMTC stops.geojson (Harishchandra Ghat)"
+    },
+    "Sampige Road": {
+      "id": "Sampige Road",
+      "name": "Sampige Road",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 15
+        }
+      ],
+      "lat": 12.990554,
+      "lon": 77.571665,
+      "coord_source": "OpenStreetMap Nominatim (Mantri Square)"
+    },
+    "Chickpete": {
+      "id": "Chickpete",
+      "name": "Chickpete",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 17
+        }
+      ],
+      "lat": 12.969784,
+      "lon": 77.57569,
+      "coord_source": "OpenStreetMap Nominatim (Chickpete)"
+    },
+    "KR Market": {
+      "id": "KR Market",
+      "name": "KR Market",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 18
+        }
+      ],
+      "lat": 12.960761,
+      "lon": 77.57715,
+      "coord_source": "BMTC GTFS stops.geojson (kr market)"
+    },
+    "National College": {
+      "id": "National College",
+      "name": "National College",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 19
+        }
+      ],
+      "lat": 12.94942,
+      "lon": 77.57379,
+      "coord_source": "BMTC GTFS stops.geojson (national college)"
+    },
+    "Lalbagh": {
+      "id": "Lalbagh",
+      "name": "Lalbagh",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 20
+        }
+      ],
+      "lat": 12.94739,
+      "lon": 77.57993,
+      "coord_source": "BMTC GTFS stops.geojson (lalbagh west gate (lalbagh metro station))"
+    },
+    "South End Circle": {
+      "id": "South End Circle",
+      "name": "South End Circle",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 21
+        }
+      ],
+      "lat": 12.93827,
+      "lon": 77.58024,
+      "coord_source": "BMTC GTFS stops.geojson (south end circle metro station)"
+    },
+    "Jayanagar": {
+      "id": "Jayanagar",
+      "name": "Jayanagar",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 22
+        }
+      ],
+      "lat": 12.92939,
+      "lon": 77.58021,
+      "coord_source": "BMTC GTFS stops.geojson (jayanagara metro station)"
+    },
+    "Rashtreeya Vidyalaya Road (RV Road)": {
+      "id": "Rashtreeya Vidyalaya Road (RV Road)",
+      "name": "Rashtreeya Vidyalaya Road (RV Road)",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 23
+        },
+        {
+          "line": "Yellow",
+          "colour": "#D4A017",
+          "seq": 0
+        }
+      ],
+      "lat": 12.92168,
+      "lon": 77.580141,
+      "coord_source": "OpenStreetMap Nominatim"
+    },
+    "Banashankari": {
+      "id": "Banashankari",
+      "name": "Banashankari",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 24
+        }
+      ],
+      "lat": 12.917815,
+      "lon": 77.573,
+      "coord_source": "OpenStreetMap Nominatim (Banashankari TTMC)"
+    },
+    "JP Nagar": {
+      "id": "JP Nagar",
+      "name": "JP Nagar",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 25
+        }
+      ],
+      "lat": 12.90795,
+      "lon": 77.57299,
+      "coord_source": "BMTC GTFS stops.geojson (jp nagara metro station)"
+    },
+    "Yelachenahalli": {
+      "id": "Yelachenahalli",
+      "name": "Yelachenahalli",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 26
+        }
+      ],
+      "lat": 12.89609,
+      "lon": 77.57029,
+      "coord_source": "BMTC GTFS stops.geojson (yelachenahalli metro station)"
+    },
+    "Konanakunte Cross": {
+      "id": "Konanakunte Cross",
+      "name": "Konanakunte Cross",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 27
+        }
+      ],
+      "lat": 12.88907,
+      "lon": 77.56306,
+      "coord_source": "BMTC GTFS stops.geojson (konanakunte cross metro station)"
+    },
+    "Doddakallasandra": {
+      "id": "Doddakallasandra",
+      "name": "Doddakallasandra",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 28
+        }
+      ],
+      "lat": 12.88467,
+      "lon": 77.55312,
+      "coord_source": "BMTC GTFS stops.geojson (doddakallasandra metro station)"
+    },
+    "Vajarahalli": {
+      "id": "Vajarahalli",
+      "name": "Vajarahalli",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 29
+        }
+      ],
+      "lat": 12.8773,
+      "lon": 77.54459,
+      "coord_source": "BMTC GTFS stops.geojson (vajarahalli metro station)"
+    },
+    "Thalaghattapura": {
+      "id": "Thalaghattapura",
+      "name": "Thalaghattapura",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 30
+        }
+      ],
+      "lat": 12.87143,
+      "lon": 77.53833,
+      "coord_source": "BMTC GTFS stops.geojson (thalaghattapura metro station)"
+    },
+    "Silk Institute": {
+      "id": "Silk Institute",
+      "name": "Silk Institute",
+      "lines": [
+        {
+          "line": "Green",
+          "colour": "#00A651",
+          "seq": 31
+        }
+      ],
+      "lat": 12.86182,
+      "lon": 77.52985,
+      "coord_source": "BMTC GTFS stops.geojson (silk institute metro station)"
+    },
+    "Ragigudda": {
+      "id": "Ragigudda",
+      "name": "Ragigudda",
+      "lines": [
+        {
+          "line": "Yellow",
+          "colour": "#D4A017",
+          "seq": 1
+        }
+      ],
+      "lat": 12.916799,
+      "lon": 77.593385,
+      "coord_source": "OpenStreetMap Nominatim (Ragigudda)"
+    },
+    "Jayadeva Hospital": {
+      "id": "Jayadeva Hospital",
+      "name": "Jayadeva Hospital",
+      "lines": [
+        {
+          "line": "Yellow",
+          "colour": "#D4A017",
+          "seq": 2
+        },
+        {
+          "line": "Pink",
+          "colour": "#D81B60",
+          "seq": 4
+        }
+      ],
+      "lat": 12.916728,
+      "lon": 77.59973,
+      "coord_source": "OpenStreetMap Nominatim (Jayadeva Hospital)"
+    },
+    "BTM Layout": {
+      "id": "BTM Layout",
+      "name": "BTM Layout",
+      "lines": [
+        {
+          "line": "Yellow",
+          "colour": "#D4A017",
+          "seq": 3
+        }
+      ],
+      "lat": 12.914001,
+      "lon": 77.610282,
+      "coord_source": "OpenStreetMap Nominatim (BTM Layout)"
+    },
+    "Central Silk Board": {
+      "id": "Central Silk Board",
+      "name": "Central Silk Board",
+      "lines": [
+        {
+          "line": "Yellow",
+          "colour": "#D4A017",
+          "seq": 4
+        }
+      ],
+      "lat": 12.918153,
+      "lon": 77.62326,
+      "coord_source": "BMTC GTFS stops.geojson (central silk board)"
+    },
+    "Bommanahalli": {
+      "id": "Bommanahalli",
+      "name": "Bommanahalli",
+      "lines": [
+        {
+          "line": "Yellow",
+          "colour": "#D4A017",
+          "seq": 5
+        }
+      ],
+      "lat": 12.903458,
+      "lon": 77.623003,
+      "coord_source": "OpenStreetMap Nominatim (Bommanahalli)"
+    },
+    "Hongasandra": {
+      "id": "Hongasandra",
+      "name": "Hongasandra",
+      "lines": [
+        {
+          "line": "Yellow",
+          "colour": "#D4A017",
+          "seq": 6
+        }
+      ],
+      "lat": 12.9016,
+      "lon": 77.63199,
+      "coord_source": "BMTC GTFS stops.geojson (hongasandra metro station)"
+    },
+    "Kudlu Gate": {
+      "id": "Kudlu Gate",
+      "name": "Kudlu Gate",
+      "lines": [
+        {
+          "line": "Yellow",
+          "colour": "#D4A017",
+          "seq": 7
+        }
+      ],
+      "lat": 12.88931,
+      "lon": 77.64046,
+      "coord_source": "BMTC GTFS stops.geojson (kudlu gate)"
+    },
+    "Singasandra": {
+      "id": "Singasandra",
+      "name": "Singasandra",
+      "lines": [
+        {
+          "line": "Yellow",
+          "colour": "#D4A017",
+          "seq": 8
+        }
+      ],
+      "lat": 12.88064,
+      "lon": 77.64486,
+      "coord_source": "BMTC GTFS stops.geojson (singasandra metro station)"
+    },
+    "Hosa Road": {
+      "id": "Hosa Road",
+      "name": "Hosa Road",
+      "lines": [
+        {
+          "line": "Yellow",
+          "colour": "#D4A017",
+          "seq": 9
+        }
+      ],
+      "lat": 12.87074,
+      "lon": 77.65298,
+      "coord_source": "BMTC GTFS stops.geojson (hosa road metro station)"
+    },
+    "Beratena Agrahara": {
+      "id": "Beratena Agrahara",
+      "name": "Beratena Agrahara",
+      "lines": [
+        {
+          "line": "Yellow",
+          "colour": "#D4A017",
+          "seq": 10
+        }
+      ],
+      "lat": 12.86363,
+      "lon": 77.65799,
+      "coord_source": "BMTC GTFS stops.geojson (beratena agrahara metro station)"
+    },
+    "Electronic City": {
+      "id": "Electronic City",
+      "name": "Electronic City",
+      "lines": [
+        {
+          "line": "Yellow",
+          "colour": "#D4A017",
+          "seq": 11
+        }
+      ],
+      "lat": 12.84817,
+      "lon": 77.67062,
+      "coord_source": "BMTC GTFS stops.geojson (electronic city)"
+    },
+    "Infosys Foundation Konappana Agrahara": {
+      "id": "Infosys Foundation Konappana Agrahara",
+      "name": "Infosys Foundation Konappana Agrahara",
+      "lines": [
+        {
+          "line": "Yellow",
+          "colour": "#D4A017",
+          "seq": 12
+        }
+      ],
+      "lat": 12.852862,
+      "lon": 77.668169,
+      "coord_source": "OpenStreetMap Nominatim (Konappana Agrahara)"
+    },
+    "Huskur Road": {
+      "id": "Huskur Road",
+      "name": "Huskur Road",
+      "lines": [
+        {
+          "line": "Yellow",
+          "colour": "#D4A017",
+          "seq": 13
+        }
+      ],
+      "lat": 12.837262,
+      "lon": 77.678986,
+      "coord_source": "OpenStreetMap Nominatim (Huskur Gate)"
+    },
+    "Biocon Hebbagodi": {
+      "id": "Biocon Hebbagodi",
+      "name": "Biocon Hebbagodi",
+      "lines": [
+        {
+          "line": "Yellow",
+          "colour": "#D4A017",
+          "seq": 14
+        }
+      ],
+      "lat": 12.82899,
+      "lon": 77.68148,
+      "coord_source": "BMTC GTFS stops.geojson (biocon hebbagodi metro station)"
+    },
+    "Bommasandra": {
+      "id": "Bommasandra",
+      "name": "Bommasandra",
+      "lines": [
+        {
+          "line": "Yellow",
+          "colour": "#D4A017",
+          "seq": 15
+        }
+      ],
+      "lat": 12.82097,
+      "lon": 77.68687,
+      "coord_source": "BMTC GTFS stops.geojson (bommasandra)"
+    },
+    "Kalena Agrahara": {
+      "id": "Kalena Agrahara",
+      "name": "Kalena Agrahara",
+      "lines": [
+        {
+          "line": "Pink",
+          "colour": "#D81B60",
+          "seq": 0
+        }
+      ],
+      "lat": 12.86619,
+      "lon": 77.5919,
+      "coord_source": "BMTC GTFS stops.geojson (kalena agrahara)"
+    },
+    "Hulimavu": {
+      "id": "Hulimavu",
+      "name": "Hulimavu",
+      "lines": [
+        {
+          "line": "Pink",
+          "colour": "#D81B60",
+          "seq": 1
+        }
+      ],
+      "lat": 12.87702,
+      "lon": 77.6024,
+      "coord_source": "BMTC GTFS stops.geojson (hulimavu)"
+    },
+    "IIMB (Bilekahalli)": {
+      "id": "IIMB (Bilekahalli)",
+      "name": "IIMB (Bilekahalli)",
+      "lines": [
+        {
+          "line": "Pink",
+          "colour": "#D81B60",
+          "seq": 2
+        }
+      ],
+      "lat": 12.90079,
+      "lon": 77.60112,
+      "coord_source": "BMTC stops.geojson (Bilekahalli)"
+    },
+    "JP Nagar 4th Phase": {
+      "id": "JP Nagar 4th Phase",
+      "name": "JP Nagar 4th Phase",
+      "lines": [
+        {
+          "line": "Pink",
+          "colour": "#D81B60",
+          "seq": 3
+        }
+      ],
+      "lat": 12.904514,
+      "lon": 77.594071,
+      "coord_source": "OpenStreetMap Nominatim (JP Nagara 4th Phase)"
+    },
+    "Tavarekere (SG Palya)": {
+      "id": "Tavarekere (SG Palya)",
+      "name": "Tavarekere (SG Palya)",
+      "lines": [
+        {
+          "line": "Pink",
+          "colour": "#D81B60",
+          "seq": 5
+        }
+      ],
+      "lat": 12.9657,
+      "lon": 77.40008,
+      "coord_source": "BMTC GTFS stops.geojson (tavarekere)"
+    }
+  }
+}

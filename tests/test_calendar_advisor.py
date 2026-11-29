@@ -30,6 +30,15 @@ class TestCalendarAndAdvisor(unittest.TestCase):
         self.assertTrue(flags["is_long_weekend"])
         self.assertEqual(flags["long_weekend_length"], 3)
 
+        # Verify authoritative Karnataka DPAR 2026 DB holidays (Kanakadasa Jayanti Nov 27 Friday -> 3-day long weekend!)
+        with self.app.app_context():
+            from app.providers.holidays_provider import get_date_calendar_context
+            kanaka = get_date_calendar_context(date(2026, 11, 27), "KA")
+            self.assertTrue(kanaka["is_holiday"])
+            self.assertIn("Kanakadasa", kanaka["holiday_name"])
+            self.assertTrue(kanaka["is_long_weekend"])
+            self.assertEqual(kanaka["long_weekend_length"], 3)
+
         # Ordinary working Wednesday should not be marked holiday or long weekend
         workday = compute_calendar_flags(date(2026, 2, 11), subdiv="KA")
         self.assertFalse(workday["is_holiday"])
@@ -48,8 +57,9 @@ class TestCalendarAndAdvisor(unittest.TestCase):
         })
         self.assertEqual(adv.status_code, 200)
         aj = adv.get_json()
-        self.assertIn("RULE_9_LONG_WEEKEND_CONTEXT", aj["rules_triggered"])
-        self.assertIn("RULE_1_HIGH_TRAFFIC", aj["rules_triggered"])
+        self.assertIn("R07", aj["rules_triggered"])
+        self.assertIn("R01", aj["rules_triggered"])
+        self.assertIn("reasoning_trace", aj)
 
         q = self.client.post("/api/advisor/query", json={
             "city_id": "bengaluru", "question": "When is the best time to travel to Hebbal?"
@@ -57,12 +67,12 @@ class TestCalendarAndAdvisor(unittest.TestCase):
         self.assertEqual(q.status_code, 200)
         self.assertEqual(q.get_json()["matched_location"], "Hebbal")
 
-        # Unsupported location returns RULE_11_UNSUPPORTED
+        # Unsupported location returns R11
         unsup = self.client.post("/api/advisor", json={
             "city_id": "bengaluru", "area_name": "UnknownZone999", "date": "2026-11-30", "hour": 9
         })
-        self.assertEqual(unsup.get_json()["category"], "UNAVAILABLE")
-        self.assertIn("RULE_11_UNSUPPORTED", unsup.get_json()["rules_triggered"])
+        self.assertEqual(unsup.get_json()["predicted_category"], "UNAVAILABLE")
+        self.assertIn("R11", unsup.get_json()["rules_triggered"])
 
 
 if __name__ == "__main__":

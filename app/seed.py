@@ -35,8 +35,8 @@ CITY_CONFIGS = [
             "holiday_forecasting": True,
             "hotspot_clustering": True,
             "road_routing": True,
-            "public_transport_routing": False,
-            "public_transport_note": "Enabled when GTFS or OpenTripPlanner is configured.",
+            "public_transport_routing": True,
+            "public_transport_note": "BMRCL Namma Metro graph search (88 operational stations) & BMTC stop/route sequence network (8,428 routes; static timetables not fabricated).",
             "official_feed_registry": True,
             "granularity_note": "Daily ML forecasting (2022-2024 Kaggle CSV) + 168-hr BTP junction jam-share profiles.",
         },
@@ -169,10 +169,13 @@ CITY_CONFIGS = [
 ]
 
 OFFICIAL_FEED_SOURCES = [
-    ("bengaluru", "Bengaluru Traffic Police", "Official Portal", "https://btp.gov.in/", "btp.gov.in", "official_portal", "Traffic Police"),
+    ("bengaluru", "Bengaluru Traffic Police (Official Portal)", "Official Portal", "https://btp.gov.in/", "btp.gov.in", "official_portal", "Traffic Police"),
+    ("bengaluru", "Bengaluru Traffic Police (@blrcitytraffic)", "X / Twitter", "https://x.com/blrcitytraffic", "@blrcitytraffic", "official_profile", "Traffic Police"),
     ("bengaluru", "Bengaluru City Police", "Official Portal", "https://bcp.karnataka.gov.in/", "bcp.karnataka.gov.in", "official_portal", "City Police"),
-    ("bengaluru", "BMRCL (Namma Metro)", "Official Portal", "https://english.bmrc.co.in/", "english.bmrc.co.in", "official_portal", "Metro"),
-    ("bengaluru", "BMTC (Bengaluru Metropolitan Transport Corp)", "Official Portal", "https://mybmtc.karnataka.gov.in/", "mybmtc.karnataka.gov.in", "official_portal", "Bus"),
+    ("bengaluru", "BMRCL Namma Metro (Official Portal)", "Official Portal", "https://english.bmrc.co.in/", "english.bmrc.co.in", "official_portal", "Metro"),
+    ("bengaluru", "BMRCL Namma Metro (@cpronammametro)", "X / Twitter", "https://x.com/cpronammametro", "@cpronammametro", "official_profile", "Metro"),
+    ("bengaluru", "BMTC (Official Portal)", "Official Portal", "https://mybmtc.karnataka.gov.in/", "mybmtc.karnataka.gov.in", "official_portal", "Bus"),
+    ("bengaluru", "BMTC (@BMTC_BENGALURU)", "X / Twitter", "https://x.com/BMTC_BENGALURU", "@BMTC_BENGALURU", "official_profile", "Bus"),
     ("chennai", "Greater Chennai Police Traffic", "Official Portal", "https://eservices.tnpolice.gov.in/", "eservices.tnpolice.gov.in", "official_portal", "Traffic Police"),
     ("chennai", "Chennai Metro Rail Limited (CMRL)", "Official Portal", "https://chennaimetrorail.org/", "chennaimetrorail.org", "official_portal", "Metro"),
     ("delhi", "Delhi Traffic Police", "Official Portal", "https://traffic.delhipolice.gov.in/", "traffic.delhipolice.gov.in", "official_portal", "Traffic Police"),
@@ -288,7 +291,7 @@ def seed_database(db_path: Path) -> None:
                     ),
                 )
 
-        # 6. Verified Indian state holidays (2022-2027)
+        # 6. Verified Indian state holidays (2022-2027) + Karnataka DPAR 2026 official calendar
         for subdiv in ["KA", "TN", "DL", "TS", "MH"]:
             hol_map = get_india_subdiv_holidays(subdiv, (2022, 2023, 2024, 2025, 2026, 2027))
             for d, hname in hol_map.items():
@@ -300,6 +303,23 @@ def seed_database(db_path: Path) -> None:
                     """,
                     (subdiv, str(hname), d.isoformat()),
                 )
+
+        from app.providers.holidays_provider import KARNATAKA_DPAR_2026
+        for hdate, hname in KARNATAKA_DPAR_2026:
+            conn.execute(
+                """
+                INSERT OR IGNORE INTO holidays
+                (region, holiday_name, holiday_date, category, source, verification_status)
+                VALUES ('KA', ?, ?, 'Government of Karnataka General Holiday', 'Karnataka DPAR Notification No. DPAR 16 HHL 2025', 'verified')
+                """,
+                (hname, hdate),
+            )
+
+        # Ensure Bengaluru capabilities stay synced for existing databases
+        conn.execute(
+            "UPDATE cities SET capabilities_json = ? WHERE id = 'bengaluru'",
+            (json.dumps(CITY_CONFIGS[0]["capabilities"]),),
+        )
 
         # 7. Official feed sources (never fake social posts!)
         for cid, org, plat, url, handle, itype, cat in OFFICIAL_FEED_SOURCES:

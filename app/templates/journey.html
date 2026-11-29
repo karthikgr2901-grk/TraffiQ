@@ -4,7 +4,7 @@
   <div class="tq-page-header">
     <div>
       <h1 class="tq-page-title">Multimodal Smart Journey Planner</h1>
-      <p class="tq-page-subtitle">Genuine road routing, transparent mode capabilities, verified incident warnings, and area-level ML congestion advisories.</p>
+      <p class="tq-page-subtitle">Genuine mode-specific road routing (FOSSGIS OSRM), verified BMRCL Namma Metro graph search (A*/Dijkstra/BFS), and BMTC bus guidance.</p>
     </div>
   </div>
 
@@ -13,29 +13,29 @@
       <div class="tq-section-title"><span>Journey Parameters</span></div>
 
       <div class="tq-form-group">
-        <label class="tq-label" for="jpSrcPreset">Origin (Search or Select Supported Location)</label>
+        <label class="tq-label" for="jpSrcPreset">Origin (Supported Area / Station)</label>
         <select id="jpSrcPreset" class="tq-select"></select>
       </div>
       <div class="tq-form-group">
-        <label class="tq-label" for="jpSrcSearch">Or Geocode Custom Origin</label>
+        <label class="tq-label" for="jpSrcSearch">Or Geocode Origin</label>
         <div style="display:flex;gap:6px;">
           <input id="jpSrcSearch" type="text" class="tq-input" placeholder="e.g., Indiranagar...">
           <button id="jpUseMyLoc" type="button" class="tq-btn tq-btn-secondary tq-btn-sm">GPS</button>
         </div>
-        <div id="jpSrcCoords" style="font-size:11px;color:#52636D;"></div>
+        <div id="jpSrcCoords" style="font-size:11px;color:#4A5D68;"></div>
       </div>
 
       <div class="tq-form-group">
-        <label class="tq-label" for="jpDstPreset">Destination (Search or Select Supported Location)</label>
+        <label class="tq-label" for="jpDstPreset">Destination (Supported Area / Station)</label>
         <select id="jpDstPreset" class="tq-select"></select>
       </div>
       <div class="tq-form-group">
-        <label class="tq-label" for="jpDstSearch">Or Geocode Custom Destination</label>
+        <label class="tq-label" for="jpDstSearch">Or Geocode Destination</label>
         <input id="jpDstSearch" type="text" class="tq-input" placeholder="e.g., Whitefield...">
-        <div id="jpDstCoords" style="font-size:11px;color:#52636D;"></div>
+        <div id="jpDstCoords" style="font-size:11px;color:#4A5D68;"></div>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div class="tq-form-grid-2">
         <div class="tq-form-group">
           <label class="tq-label" for="jpDate">Date</label>
           <input id="jpDate" type="date" class="tq-input" required>
@@ -46,33 +46,54 @@
         </div>
       </div>
 
-      <div class="tq-form-group">
-        <label class="tq-label" for="jpMode">Transport Mode</label>
-        <select id="jpMode" class="tq-select">
-          <option value="compare_all">Compare Supported Modes</option>
-          <option value="car">Car (OSRM driving)</option>
-          <option value="walking">Walking (OSRM foot)</option>
-          <option value="cycling">Cycling (OSRM bicycle)</option>
-          <option value="motorcycle">Motorcycle / Scooter</option>
-          <option value="metro">Metro Rail</option>
-          <option value="bus">Public Bus</option>
-        </select>
+      <div class="tq-form-grid-2">
+        <div class="tq-form-group">
+          <label class="tq-label" for="jpMode">Transport Mode</label>
+          <select id="jpMode" class="tq-select">
+            <option value="compare_all">Compare All Supported</option>
+            <option value="car">Car (OSRM driving)</option>
+            <option value="walking">Walking (OSRM foot)</option>
+            <option value="cycling">Cycling (OSRM bicycle)</option>
+            <option value="metro">Namma Metro (BMRCL)</option>
+            <option value="bus">Public Bus (BMTC)</option>
+            <option value="motorcycle">Motorcycle / Scooter</option>
+          </select>
+        </div>
+        <div class="tq-form-group">
+          <label class="tq-label" for="jpPref">Priority Preference</label>
+          <select id="jpPref" class="tq-select">
+            <option value="fastest">Fastest Supported</option>
+            <option value="public_transport">Prefer Public Transport</option>
+            <option value="fewest_transfers">Fewest Transfers</option>
+            <option value="less_walking">Less Walking</option>
+            <option value="avoid_incidents">Avoid Verified Incidents</option>
+          </select>
+        </div>
       </div>
 
       <div style="display:flex;gap:6px;">
         <button type="submit" class="tq-btn tq-btn-primary" style="flex:1;">Plan Journey</button>
         <button type="button" id="jpPickMapBtn" class="tq-btn tq-btn-secondary">Pick on Map</button>
       </div>
-      <div id="jpModeSupportInfo" style="margin-top:10px;font-size:11.5px;color:#52636D;"></div>
+      <div id="jpModeSupportInfo" style="margin-top:10px;font-size:11.5px;color:#4A5D68;"></div>
     </form>
 
     <div style="display:flex;flex-direction:column;gap:14px;">
-      <div class="tq-section" style="padding:0;overflow:hidden;height:360px;">
+      <div class="tq-section" style="padding:0;overflow:hidden;height:390px;position:relative;">
         <div id="journeyMap" style="width:100%;height:100%;"></div>
+        <div class="tq-map-legend" style="font-size:11px;">
+          <span class="tq-legend-item"><span class="tq-dot" style="background:#176B87"></span>Car</span>
+          <span class="tq-legend-item"><span class="tq-dot" style="background:#33865B"></span>Walk</span>
+          <span class="tq-legend-item"><span class="tq-dot" style="background:#C68A28"></span>Cycle</span>
+          <span class="tq-legend-item"><span class="tq-dot" style="background:#7E3F98"></span>Purple</span>
+          <span class="tq-legend-item"><span class="tq-dot" style="background:#00A651"></span>Green</span>
+          <span class="tq-legend-item"><span class="tq-dot" style="background:#D4A017"></span>Yellow</span>
+          <span class="tq-legend-item"><span class="tq-dot" style="background:#D81B60"></span>Pink Metro</span>
+        </div>
       </div>
 
       <div id="jpResults" class="tq-section">
-        <div class="tq-notice">Select distinct origin and destination points and click Plan Journey to compare genuine route options.</div>
+        <div class="tq-notice">Select distinct origin and destination points and click Plan Journey to compare road, metro, and bus options.</div>
       </div>
     </div>
   </div>
@@ -110,7 +131,7 @@
 
     const unsupported = [...(modes.road_modes || []), ...(modes.transit_modes || [])].filter(m => !m.supported);
     document.getElementById('jpModeSupportInfo').innerHTML = unsupported.length
-      ? `<strong>Mode Limitations:</strong> ${unsupported.map(u => `${TraffiQ.escapeHtml(u.label)} unavailable (${TraffiQ.escapeHtml(u.reason)})`).join(' | ')}`
+      ? `<details><summary style="cursor:pointer;font-weight:500;">Mode Availability (${unsupported.length} unsupported)</summary><ul style="margin:4px 0 0;padding-left:16px;">${unsupported.map(u => `<li><strong>${TraffiQ.escapeHtml(u.label)}:</strong> ${TraffiQ.escapeHtml(u.reason)}</li>`).join('')}</ul></details>`
       : 'All listed modes configured.';
   }
 
@@ -169,14 +190,19 @@
           date: document.getElementById('jpDate').value,
           time: document.getElementById('jpTime').value,
           mode: document.getElementById('jpMode').value,
+          preference: document.getElementById('jpPref').value,
         }),
       });
 
       const opts = res.options || [];
-      const colors = { car: '#176B87', walking: '#33865B', cycling: '#C68A28', metro: '#14232D', bus: '#31748A' };
+      const colors = { car: '#176B87', walking: '#33865B', cycling: '#C68A28', bus: '#31748A' };
       if (mapCtrl && opts.length) {
         opts.forEach((o, i) => {
-          if (o.geometry) mapCtrl.drawRoute(o.geometry, colors[o.mode] || '#176B87', o.mode === 'walking', i === 0);
+          if (o.mode === 'metro' && (o.colored_geometries || []).length) {
+            o.colored_geometries.forEach((cg, gi) => mapCtrl.drawRoute(cg.geometry, cg.colour, false, i === 0 && gi === 0));
+          } else if (o.geometry) {
+            mapCtrl.drawRoute(o.geometry, colors[o.mode] || '#176B87', o.mode === 'walking' || o.mode === 'bus', i === 0);
+          }
         });
       }
 
@@ -188,9 +214,38 @@
       const advHtml = (res.area_advisories || []).map(a => `
         <div class="tq-section-flat">
           <strong>${TraffiQ.escapeHtml(a.role)}: ${TraffiQ.escapeHtml(a.area_name)}</strong> ${TraffiQ.badgeHtml(a.category)}
-          <div style="font-size:11.5px;color:#52636D;margin-top:4px;">Predicted congestion: ${a.predicted_congestion_level ?? 'N/A'}%. ${TraffiQ.escapeHtml(a.note)}</div>
+          <div style="font-size:11.5px;color:#4A5D68;margin-top:4px;">Predicted congestion: ${a.predicted_congestion_level ?? 'N/A'}%.</div>
         </div>
       `).join('');
+
+      const detailsHtml = opts.map((o) => {
+        if (o.mode === 'metro') {
+          return `
+            <div class="tq-section-flat" style="margin-top:8px;">
+              <strong>Namma Metro Route (BMRCL):</strong> ${TraffiQ.escapeHtml(o.boarding_station)} &rarr; ${TraffiQ.escapeHtml(o.alighting_station)}
+              (${o.hops} stops, ${o.transfers} interchange${o.transfers === 1 ? '' : 's'})
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin:5px 0;">
+                ${(o.line_segments || []).map(ls => `
+                  <span class="tq-badge" style="background:${ls.colour};color:#fff;">
+                    ${TraffiQ.escapeHtml(ls.line)} Line &rarr; ${TraffiQ.escapeHtml(ls.direction_towards)} (${ls.stations.length - 1} stops)
+                  </span>
+                `).join('')}
+              </div>
+              <div style="font-size:11.5px;color:#4A5D68;">
+                ${o.interchanges && o.interchanges.length ? `Interchange at: <strong>${TraffiQ.escapeHtml(o.interchanges.join(', '))}</strong> | ` : ''}
+                Search: ${TraffiQ.escapeHtml(o.search_diagnostics?.selected_algorithm || 'A*')} (Expanded ${o.search_diagnostics?.expanded_nodes} nodes in ${o.search_diagnostics?.execution_ms} ms)
+              </div>
+            </div>`;
+        }
+        if (o.mode === 'bus') {
+          return `
+            <div class="tq-section-flat" style="margin-top:8px;">
+              <strong>BMTC Bus Route ${TraffiQ.escapeHtml(o.route_no)}:</strong> ${TraffiQ.escapeHtml(o.boarding_stop)} &rarr; ${TraffiQ.escapeHtml(o.alighting_stop)}
+              <div style="font-size:11.5px;color:#4A5D68;margin-top:3px;">${TraffiQ.escapeHtml(o.full_name || '')}${o.transfer_stop ? ' | Transfer at ' + TraffiQ.escapeHtml(o.transfer_stop) : ''}</div>
+            </div>`;
+        }
+        return '';
+      }).join('');
 
       let tableHtml = '';
       if (opts.length) {
@@ -198,34 +253,36 @@
           <div class="tq-table-wrap" style="margin-top:10px;">
             <table class="tq-table">
               <thead>
-                <tr>
-                  <th>Mode</th><th>Distance</th><th>Est. Duration</th><th>Incidents</th><th>Score</th><th>Source / Estimate Type</th>
-                </tr>
+                <tr><th>Mode</th><th>Distance</th><th>Est. Duration</th><th>Transfers / Walk</th><th>Incidents</th><th>Source</th></tr>
               </thead>
               <tbody>
                 ${opts.map(o => `
                   <tr>
-                    <td><strong>${TraffiQ.escapeHtml(o.mode.toUpperCase())}</strong>${o.route_index > 0 ? ' (Alt ' + o.route_index + ')' : ''}</td>
+                    <td><strong>${TraffiQ.escapeHtml(o.mode.toUpperCase())}</strong>${o.route_no ? ' #' + TraffiQ.escapeHtml(o.route_no) : ''}${o.route_index > 0 && !o.route_no ? ' (Alt ' + o.route_index + ')' : ''}</td>
                     <td>${o.distance_km ?? 'N/A'} km</td>
-                    <td>${o.duration_min} min</td>
-                    <td>${(o.incident_warnings || []).length ? TraffiQ.badgeHtml('HIGH') + ' ' + o.incident_warnings.map(w => TraffiQ.escapeHtml(w.title)).join(', ') : TraffiQ.badgeHtml('LOW') + ' None nearby'}</td>
-                    <td>${o.recommendation_score ?? '-'}</td>
-                    <td style="font-size:11.5px;color:#52636D;">${TraffiQ.escapeHtml(o.data_source)}<br/>${TraffiQ.escapeHtml(o.estimate_type)}</td>
+                    <td>${o.duration_min !== null && o.duration_min !== undefined ? o.duration_min + ' min' : '<span style="color:#4A5D68;">Schedule N/A</span>'}</td>
+                    <td>${o.transfers || 0} xfer / ${o.walk_distance_km || 0} km walk</td>
+                    <td>${(o.incident_warnings || []).length ? TraffiQ.badgeHtml('HIGH') + ' ' + o.incident_warnings.map(w => TraffiQ.escapeHtml(w.title)).join(', ') : TraffiQ.badgeHtml('LOW') + ' Clear'}</td>
+                    <td style="font-size:11px;color:#4A5D68;">${TraffiQ.escapeHtml(o.data_source)}</td>
                   </tr>
                 `).join('')}
               </tbody>
             </table>
           </div>
-          <div style="font-size:11px;color:#52636D;margin-top:6px;">Scoring formula: ${TraffiQ.escapeHtml(res.scoring_formula)}</div>
+          ${detailsHtml}
+          <details style="margin-top:8px;font-size:11.5px;color:#4A5D68;">
+            <summary style="cursor:pointer;">Scoring &amp; Methodology Notes</summary>
+            <p style="margin:4px 0 0;">${TraffiQ.escapeHtml(res.scoring_formula)}</p>
+          </details>
         `;
       } else {
-        tableHtml = `<div class="tq-notice tq-notice-warn" style="margin-top:10px;">No road or transit route geometry could be retrieved for the selected modes (routing provider may be offline or mode unsupported).</div>`;
+        tableHtml = `<div class="tq-notice tq-notice-warn" style="margin-top:10px;">No route geometry returned for selected modes.</div>`;
       }
 
       box.innerHTML = `
-        <div class="tq-section-title"><span>Journey Options &amp; Comparison</span></div>
-        ${modeNotices ? `<div class="tq-notice" style="margin-bottom:10px;"><strong>Mode Availability Notices:</strong><ul style="margin:4px 0 0;padding-left:18px;">${modeNotices}</ul></div>` : ''}
-        ${advHtml ? `<div class="tq-grid-2" style="margin-bottom:10px;">${advHtml}</div>` : ''}
+        <div class="tq-section-title"><span>Journey Comparison</span></div>
+        ${modeNotices ? `<details style="margin-bottom:8px;" class="tq-notice"><summary style="cursor:pointer;">Mode Availability Notices</summary><ul style="margin:4px 0 0;padding-left:18px;">${modeNotices}</ul></details>` : ''}
+        ${advHtml ? `<div class="tq-grid-2" style="margin-bottom:8px;">${advHtml}</div>` : ''}
         ${tableHtml}
       `;
     } catch (err) {
@@ -244,7 +301,7 @@
           srcPoint = { lat, lon, area: null };
           document.getElementById('jpSrcCoords').textContent = `Map Origin: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
           pickStep = 2;
-          document.getElementById('jpPickMapBtn').textContent = 'Click Map: Destination';
+          document.getElementById('jpPickMapBtn').textContent = 'Click Map: Dest';
         } else {
           dstPoint = { lat, lon, area: null };
           document.getElementById('jpDstCoords').textContent = `Map Dest: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;

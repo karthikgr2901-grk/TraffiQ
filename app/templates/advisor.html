@@ -3,17 +3,17 @@
 <div class="tq-page">
   <div class="tq-page-header">
     <div>
-      <h1 class="tq-page-title">AI Traffic Advisor</h1>
-      <p class="tq-page-subtitle">Explainable rule-based &amp; ML-grounded decision engine combining forecasts, calendar context, hotspots, and verified incidents.</p>
+      <h1 class="tq-page-title">AI Traffic Advisor, Reasoning &amp; Graph Search</h1>
+      <p class="tq-page-subtitle">Symbolic Knowledge Representation, Forward &amp; Backward Chaining Inference Trace, and Local BMRCL Metro Graph Search (BFS / Dijkstra / A*).</p>
     </div>
     <div class="tq-seg-tabs">
-      <a href="{{ url_for('pages.advisor') }}" class="tq-seg-tab active">AI Advisor</a>
+      <a href="{{ url_for('pages.advisor') }}" class="tq-seg-tab active">AI Advisor &amp; Reasoning</a>
       <a href="{{ url_for('pages.analytics') }}" class="tq-seg-tab">Analytics</a>
       <a href="{{ url_for('pages.management') }}" class="tq-seg-tab">Management</a>
     </div>
   </div>
 
-  <div class="tq-split-main">
+  <div class="tq-split-main" style="margin-bottom:16px;">
     <div class="tq-section">
       <div class="tq-section-title"><span>Ask a Grounded Travel Question</span></div>
       <form id="advQueryForm">
@@ -21,7 +21,7 @@
           <label class="tq-label" for="advQuestion">Your Question</label>
           <textarea id="advQuestion" class="tq-textarea" rows="3" placeholder="e.g., What is the expected traffic in Whitefield?"></textarea>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 90px;gap:8px;margin-bottom:10px;">
+        <div class="tq-form-grid-2">
           <input id="advDate" type="date" class="tq-input">
           <select id="advHour" class="tq-select">
             {% for h in range(24) %}
@@ -29,24 +29,61 @@
             {% endfor %}
           </select>
         </div>
-        <button type="submit" class="tq-btn tq-btn-primary" style="width:100%;">Ask AI Advisor</button>
+        <button type="submit" class="tq-btn tq-btn-primary" style="width:100%;margin-top:10px;">Run AI Inference</button>
       </form>
 
       <div style="margin-top:12px;">
-        <div class="tq-section-title"><span>Sample Questions</span></div>
-        <div id="advSamples" style="display:flex;flex-direction:column;gap:5px;">
+        <div class="tq-section-title"><span>Sample Prompts</span></div>
+        <div style="display:flex;flex-direction:column;gap:5px;">
           <button type="button" class="tq-btn tq-btn-secondary tq-btn-sm adv-sample" style="justify-content:flex-start;">What is the expected traffic in Whitefield?</button>
           <button type="button" class="tq-btn tq-btn-secondary tq-btn-sm adv-sample" style="justify-content:flex-start;">When is the best time to travel to Hebbal?</button>
-          <button type="button" class="tq-btn tq-btn-secondary tq-btn-sm adv-sample" style="justify-content:flex-start;">Are there any metro service disruptions?</button>
           <button type="button" class="tq-btn tq-btn-secondary tq-btn-sm adv-sample" style="justify-content:flex-start;">Why is HIGH traffic predicted in Koramangala?</button>
+          <button type="button" class="tq-btn tq-btn-secondary tq-btn-sm adv-sample" style="justify-content:flex-start;">Are there any metro service disruptions?</button>
         </div>
       </div>
     </div>
 
     <div id="advOutput" class="tq-section">
-      <div class="tq-notice">Ask a question or click a sample prompt to inspect grounded recommendations, rules triggered, and supporting evidence.</div>
+      <div class="tq-notice">Submit a query to inspect the grounded ML prediction, Knowledge Base facts, Forward-Chaining rules fired, and Backward-Chaining proof.</div>
     </div>
   </div>
+
+  <!-- AI REASONING AND SEARCH SECTION (College Review Demonstration) -->
+  <section class="tq-section">
+    <div class="tq-section-title">
+      <span>AI Reasoning and Search — Live Knowledge Trace &amp; Metro Graph Search</span>
+      <span class="tq-badge tq-badge-LOW">Interactive Lab</span>
+    </div>
+
+    <div class="tq-grid-2">
+      <div>
+        <h3 style="margin:0 0 8px;font-size:14px;">Forward-Chaining Knowledge Pipeline</h3>
+        <div style="font-size:12px;color:#4A5D68;margin-bottom:8px;">
+          <code>Input Facts</code> &rarr; <code>Knowledge Base</code> &rarr; <code>Applicable Rules</code> &rarr; <code>Forward Chaining</code> &rarr; <code>Conflict Resolution</code> &rarr; <code>Recommendation</code>
+        </div>
+        <div id="aiTraceBox" class="tq-section-flat" style="font-size:12px;max-height:300px;overflow-y:auto;">
+          Run a query above to view live initial facts, rule firings, and derived conclusions.
+        </div>
+      </div>
+
+      <div>
+        <h3 style="margin:0 0 8px;font-size:14px;">Namma Metro Graph Search (BFS / Dijkstra / A*)</h3>
+        <form id="aiSearchForm" class="tq-form-grid-3" style="align-items:end;margin-bottom:8px;">
+          <div class="tq-form-group" style="margin-bottom:0;"><label class="tq-label" for="gsStart">Source Station</label><select id="gsStart" class="tq-select"></select></div>
+          <div class="tq-form-group" style="margin-bottom:0;"><label class="tq-label" for="gsGoal">Destination Station</label><select id="gsGoal" class="tq-select"></select></div>
+          <div class="tq-form-group" style="margin-bottom:0;"><label class="tq-label" for="gsAlgo">Algorithm</label>
+            <select id="gsAlgo" class="tq-select">
+              <option value="astar">A* Search</option>
+              <option value="dijkstra">Dijkstra</option>
+              <option value="bfs">BFS (Min Hops)</option>
+            </select>
+          </div>
+          <button type="submit" class="tq-btn tq-btn-primary tq-btn-sm" style="grid-column:1 / -1;">Execute Local Graph Search</button>
+        </form>
+        <div id="gsResultBox" class="tq-section-flat" style="font-size:12px;"></div>
+      </div>
+    </div>
+  </section>
 </div>
 {% endblock %}
 
@@ -74,24 +111,78 @@
         <div class="tq-section-title"><span>Grounded Advisory Response</span>${adv ? TraffiQ.badgeHtml(adv.predicted_category) : ''}</div>
         <p style="font-size:15px;font-weight:500;margin:0 0 12px;">${TraffiQ.escapeHtml(res.answer)}</p>
         ${adv ? `
-          <div class="tq-kpi-row" style="margin-bottom:12px;">
-            <div class="tq-kpi"><div class="tq-kpi-label">Location</div><div class="tq-kpi-value" style="font-size:15px;">${TraffiQ.escapeHtml(adv.location)}</div></div>
-            <div class="tq-kpi"><div class="tq-kpi-label">Recommended Window</div><div class="tq-kpi-value" style="font-size:15px;">${TraffiQ.escapeHtml(adv.recommended_departure_window || 'N/A')}</div></div>
-            <div class="tq-kpi"><div class="tq-kpi-label">Active Incidents</div><div class="tq-kpi-value" style="font-size:15px;">${(adv.relevant_incidents || []).length}</div></div>
+          <div class="tq-kpi-row" style="margin-bottom:10px;">
+            <div class="tq-kpi"><div class="tq-kpi-label">Location</div><div class="tq-kpi-value" style="font-size:14px;">${TraffiQ.escapeHtml(adv.location)}</div></div>
+            <div class="tq-kpi"><div class="tq-kpi-label">Best Window</div><div class="tq-kpi-value" style="font-size:14px;">${TraffiQ.escapeHtml(adv.recommended_departure_window || 'N/A')}</div></div>
+            <div class="tq-kpi"><div class="tq-kpi-label">Rules Fired</div><div class="tq-kpi-value" style="font-size:14px;">${(adv.rules_triggered || []).length}</div></div>
           </div>
-          <div style="font-size:12px;color:#52636D;">
-            <div><strong>Rules Triggered:</strong> ${TraffiQ.escapeHtml((adv.rules_triggered || []).join(', '))}</div>
-            <div><strong>Evidence Source:</strong> ${TraffiQ.escapeHtml(adv.source)}</div>
-            <div style="margin-top:6px;"><strong>Limitations:</strong> ${(adv.limitations || []).map(l => TraffiQ.escapeHtml(l)).join(' ')}</div>
+          <div style="font-size:12px;color:#4A5D68;">
+            <strong>Rules Triggered:</strong> ${TraffiQ.escapeHtml((adv.rules_triggered || []).join(', '))}<br/>
+            <strong>Backward Chaining (<code>${TraffiQ.escapeHtml(adv.backward_chaining?.goal || '')}</code>):</strong> ${adv.backward_chaining?.proven ? 'PROVEN' : 'NOT PROVEN'}
           </div>
         ` : ''}
       `;
+
+      if (adv && adv.reasoning_trace) {
+        const tr = adv.reasoning_trace;
+        document.getElementById('aiTraceBox').innerHTML = `
+          <div><strong>Initial Facts (${tr.initial_facts.length}):</strong></div>
+          <ul style="margin:4px 0 8px;padding-left:16px;">${tr.initial_facts.map(f => `<li><code>${TraffiQ.escapeHtml(f.predicate)}</code>: ${TraffiQ.escapeHtml(JSON.stringify(f.args))}</li>`).join('')}</ul>
+          <div><strong>Forward-Chaining Steps (${tr.inference_trace.length} fired / ${tr.rules_evaluated_count} evaluated):</strong></div>
+          <ol style="margin:4px 0 8px;padding-left:18px;">${tr.inference_trace.map(s => `<li><strong>[${s.rule_id}, P${s.priority}] ${TraffiQ.escapeHtml(s.rule_name)}</strong> &rarr; <code>${TraffiQ.escapeHtml(s.derived_fact)}</code></li>`).join('')}</ol>
+          <div><strong>Primary Conclusion:</strong> ${TraffiQ.escapeHtml(tr.primary_conclusion?.message || '')}</div>
+        `;
+      }
     } catch (err) {
       out.innerHTML = `<div class="tq-notice tq-notice-error">${TraffiQ.escapeHtml(err.message)}</div>`;
     }
   }
 
+  async function initMetroLab() {
+    const meta = await TraffiQ.apiFetch('/api/ai/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    const sts = meta.stations || [];
+    const opts = sts.map(s => `<option value="${TraffiQ.escapeHtml(s)}">${TraffiQ.escapeHtml(s)}</option>`).join('');
+    document.getElementById('gsStart').innerHTML = opts;
+    document.getElementById('gsGoal').innerHTML = opts;
+    if (sts.includes('Indiranagar')) document.getElementById('gsStart').value = 'Indiranagar';
+    if (sts.includes('Electronic City')) document.getElementById('gsGoal').value = 'Electronic City';
+    runMetroSearch();
+  }
+
+  async function runMetroSearch() {
+    const res = await TraffiQ.apiFetch('/api/ai/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        start_station: document.getElementById('gsStart').value,
+        goal_station: document.getElementById('gsGoal').value,
+        algorithm: document.getElementById('gsAlgo').value,
+      }),
+    });
+    if (!res.found) {
+      document.getElementById('gsResultBox').innerHTML = `<div class="tq-notice tq-notice-warn">${TraffiQ.escapeHtml(res.error)}</div>`;
+      return;
+    }
+    const cmp = res.comparison || {};
+    document.getElementById('gsResultBox').innerHTML = `
+      <div><strong>${TraffiQ.escapeHtml(res.algorithm)}:</strong> ${res.hops} hops | ${res.total_cost} km | Expanded: <strong>${res.expanded_nodes} nodes</strong> (${res.execution_ms} ms)</div>
+      <div style="margin:6px 0;font-size:11.5px;color:#4A5D68;">Path: ${res.path.map(p => TraffiQ.escapeHtml(p)).join(' &rarr; ')}</div>
+      <table class="tq-table" style="font-size:11px;margin-top:6px;">
+        <thead><tr><th>Algorithm</th><th>Hops</th><th>Cost (km)</th><th>Expanded Nodes</th><th>Time (ms)</th></tr></thead>
+        <tbody>
+          ${Object.entries(cmp).map(([k, v]) => `<tr><td>${k.toUpperCase()}</td><td>${v.hops}</td><td>${v.total_cost}</td><td>${v.expanded_nodes}</td><td>${v.execution_ms}</td></tr>`).join('')}
+        </tbody>
+      </table>
+    `;
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
+    askAdvisor('What is the expected traffic in Whitefield?');
+    initMetroLab();
     document.getElementById('advQueryForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const q = document.getElementById('advQuestion').value.trim();
@@ -102,6 +193,10 @@
         document.getElementById('advQuestion').value = btn.textContent;
         askAdvisor(btn.textContent);
       });
+    });
+    document.getElementById('aiSearchForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      runMetroSearch();
     });
   });
 })();

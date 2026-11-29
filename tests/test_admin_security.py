@@ -28,10 +28,11 @@ class TestAdminSecurityAndWorkflows(unittest.TestCase):
         return self.client.get("/api/admin/csrf").get_json()["csrf_token"]
 
     def test_unauthenticated_and_csrf_blocked(self):
-        r_nocsrf = self.client.post("/api/admin/login", json={"username": "x", "password": "y"})
+        anon_client = self.app.test_client()
+        r_nocsrf = anon_client.post("/api/admin/login", json={"username": "x", "password": "y"})
         self.assertEqual(r_nocsrf.status_code, 403)
 
-        r_unauth = self.client.get("/api/admin/overview")
+        r_unauth = anon_client.get("/api/admin/overview")
         self.assertEqual(r_unauth.status_code, 401)
 
     def test_e2e_single_admin_incident_lifecycle_and_city_upload(self):
@@ -98,7 +99,7 @@ class TestAdminSecurityAndWorkflows(unittest.TestCase):
         adv = self.client.post("/api/advisor", json={
             "city_id": "bengaluru", "area_name": "Indiranagar", "date": "2026-11-30", "hour": 9
         }).get_json()
-        self.assertIn("RULE_5_CLOSURE_WARNING", adv["rules_triggered"])
+        self.assertIn("R04", adv["rules_triggered"])
 
         res_resp = self.client.patch(
             f"/api/admin/incidents/{inc_id}/status",
@@ -139,6 +140,106 @@ class TestAdminSecurityAndWorkflows(unittest.TestCase):
         out = self.client.post("/api/admin/logout", headers={"X-CSRF-Token": csrf})
         self.assertEqual(out.status_code, 200)
         self.assertEqual(self.client.get("/api/admin/me").status_code, 401)
+
+    def test_news_image_upload_validation_and_automatic_expiry_cleanup(self):
+        from datetime import datetime, timezone
+        from PIL import Image
+        from app.services.incident_service import cleanup_expired_news, list_incidents
+
+        csrf = self._csrf()
+        # Sign in as existing admin1 (created in previous test or create if run standalone)
+        login_r = self.client.post(
+            "/api/admin/login",
+            headers={"X-CSRF-Token": csrf},
+            json={"username": "admin1", "password": "StrongPassword!9"},
+        )
+        if login_r.status_code != 200:
+            self.client.post(
+                "/api/admin/enroll",
+                headers={"X-CSRF-Token": csrf},
+                json={"username": "admin1", "email": "admin1@traffiq.local", "password": "StrongPassword!9"},
+            )
+
+        # Reject invalid non-image executable payload
+        bad_up = self.client.post(
+            "/api/admin/news",
+            headers={"X-CSRF-Token": csrf},
+            data={
+                "city_id": "bengaluru",
+                "title": "Bad Upload Test",
+                "category": "Road Construction",
+                "affected_area": "Hebbal",
+                "description": "Test",
+                "severity": "MEDIUM",
+                "start_datetime": "2026-11-29T10:00",
+                "end_datetime": "2026-11-30T10:00",
+                "image": (io.BytesIO(b"#!/bin/sh\necho hack\n"), "exploit.png"),
+            },
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(bad_up.status_code, 400)
+
+        # Reject expiry <= start
+        bad_dt = self.client.post(
+            "/api/admin/news",
+            headers={"X-CSRF-Token": csrf},
+            json={
+                "city_id": "bengaluru", "title": "Invalid Dates", "category": "Road Construction",
+                "affected_area": "Hebbal", "description": "Test", "severity": "MEDIUM",
+                "start_datetime": "2026-11-30T12:00", "end_datetime": "2026-11-30T10:00",
+            },
+        )
+        self.assertEqual(bad_dt.status_code, 400)
+
+        # Valid PNG image upload + temporary news with start=10:00 IST, expiry=12:00 IST
+        img_buf = io.BytesIO()
+        Image.new("RGB", (40, 40), color=(23, 107, 135)).save(img_buf, format="PNG")
+        img_buf.seek(0)
+
+        ok_up = self.client.post(
+            "/api/admin/news",
+            headers={"X-CSRF-Token": csrf},
+            data={
+                "city_id": "bengaluru",
+                "title": "Temporary Flyover Inspection",
+                "category": "Road Construction",
+                "affected_area": "Hebbal",
+                "affected_road": "Hebbal Flyover",
+                "description": "Scheduled 2-hour inspection.",
+                "severity": "MEDIUM",
+                "start_datetime": "2026-12-01T10:00",
+                "end_datetime": "2026-12-01T12:00",
+                "source_name": "BTP Advisory",
+                "source_url": "https://btp.gov.in/",
+                "recommended_alt_route": "Use Outer Ring Road service lane",
+                "image": (img_buf, "flyover.png"),
+            },
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(ok_up.status_code, 201)
+        inc = ok_up.get_json()["incident"]
+        img_rel = inc["image_path"]
+        self.assertTrue(img_rel and img_rel.startswith("uploads/news/"))
+        img_disk = Path(self.app.config["NEWS_UPLOAD_DIR"]).parent.parent / img_rel
+        self.assertTrue(img_disk.exists())
+
+        with self.app.app_context():
+            # 1) Before start (09:00 IST = 03:30 UTC): scheduled, not active
+            before = list_incidents(city_id="bengaluru", status="active", now_dt=datetime(2026, 12, 1, 3, 30, tzinfo=timezone.utc))
+            self.assertFalse(any(i["id"] == inc["id"] for i in before))
+
+            # 2) During active window (11:00 IST = 05:30 UTC): visible as active
+            during = list_incidents(city_id="bengaluru", status="active", now_dt=datetime(2026, 12, 1, 5, 30, tzinfo=timezone.utc))
+            self.assertTrue(any(i["id"] == inc["id"] for i in during))
+
+            # 3) At expiry (12:00 IST = 06:30 UTC): excluded & cleaned up from DB + orphaned image deleted
+            res_clean = cleanup_expired_news(now_dt=datetime(2026, 12, 1, 6, 30, tzinfo=timezone.utc))
+            self.assertGreaterEqual(res_clean["deleted_expired_count"], 1)
+            after = list_incidents(city_id="bengaluru", include_non_public=True, now_dt=datetime(2026, 12, 1, 6, 30, tzinfo=timezone.utc))
+            self.assertFalse(any(i["id"] == inc["id"] for i in after))
+            self.assertFalse(img_disk.exists())
+
+        self.client.post("/api/admin/logout", headers={"X-CSRF-Token": csrf})
 
 
 if __name__ == "__main__":

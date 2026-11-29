@@ -4,25 +4,26 @@
   <div class="tq-page-header">
     <div>
       <h1 class="tq-page-title">Traffic News &amp; Verified Incident Alerts</h1>
-      <p class="tq-page-subtitle">Structured, administrator-verified road construction, closures, accidents, diversions, and transit disruptions.</p>
+      <p class="tq-page-subtitle">Latest verified road advisories, active restrictions with automatic expiry, and official municipal authorities.</p>
     </div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
       <div class="tq-seg-tabs">
         <a href="{{ url_for('pages.traffic_news') }}" class="tq-seg-tab active">Traffic News</a>
         <a href="{{ url_for('pages.traffic_feed') }}" class="tq-seg-tab">Official Feed</a>
       </div>
-      <a href="{{ url_for('pages.admin_dashboard') }}" class="tq-btn tq-btn-secondary tq-btn-sm">Manage Incidents</a>
+      <a href="{{ url_for('pages.admin_dashboard') }}" class="tq-btn tq-btn-secondary tq-btn-sm">Publish News (Admin)</a>
     </div>
   </div>
 
+  <!-- Filter Bar -->
   <div class="tq-section" style="margin-bottom:14px;">
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">
       <div class="tq-form-group" style="margin-bottom:0;">
-        <label class="tq-label" for="nwStatus">Status</label>
+        <label class="tq-label" for="nwStatus">Visibility Status</label>
         <select id="nwStatus" class="tq-select">
-          <option value="">Active, Scheduled &amp; Resolved</option>
-          <option value="active">Active Only</option>
-          <option value="scheduled">Scheduled / Upcoming</option>
+          <option value="">Active &amp; Scheduled</option>
+          <option value="active">Active Now</option>
+          <option value="scheduled">Upcoming / Scheduled</option>
           <option value="resolved">Resolved</option>
         </select>
       </div>
@@ -42,12 +43,33 @@
       </div>
       <div class="tq-form-group" style="margin-bottom:0;">
         <label class="tq-label" for="nwSearch">Search</label>
-        <input id="nwSearch" type="search" class="tq-input" placeholder="Keyword or area...">
+        <input id="nwSearch" type="search" class="tq-input" placeholder="Keyword, road, or area...">
       </div>
     </div>
   </div>
 
-  <div id="nwList" style="display:flex;flex-direction:column;gap:10px;"></div>
+  <!-- Section 1 & 2: Latest Traffic News & Verified Alerts -->
+  <div class="tq-grid-2" style="grid-template-columns:minmax(0, 1.55fr) minmax(0, 1fr);align-items:start;">
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <section class="tq-section">
+        <div class="tq-section-title"><span>1. Latest Traffic News &amp; Verified Alerts</span></div>
+        <div id="nwList" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </section>
+    </div>
+
+    <!-- Section 3: Official Traffic Feed & Authorities -->
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <section class="tq-section">
+        <div class="tq-section-title"><span>2. Official Traffic Authorities</span></div>
+        <div id="nwAuthorities" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </section>
+
+      <section class="tq-section">
+        <div class="tq-section-title"><span>3. Curated Official Feed Posts</span><a href="{{ url_for('pages.traffic_feed') }}" style="font-size:11px;text-transform:none;">Open Full Feed</a></div>
+        <div id="nwFeedItems" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </section>
+    </div>
+  </div>
 </div>
 {% endblock %}
 
@@ -68,7 +90,7 @@
     if (sev) params.set('severity', sev);
     if (q) params.set('search', q);
 
-    const res = await TraffiQ.apiFetch('/api/incidents?' + params.toString());
+    const res = await TraffiQ.apiFetch('/api/news?' + params.toString());
     if (!categoriesLoaded && res.categories) {
       document.getElementById('nwCategory').innerHTML = '<option value="">All Categories</option>' +
         res.categories.map(c => `<option value="${TraffiQ.escapeHtml(c)}">${TraffiQ.escapeHtml(c)}</option>`).join('');
@@ -78,33 +100,59 @@
     const list = document.getElementById('nwList');
     const items = res.incidents || [];
     if (!items.length) {
-      list.innerHTML = `<div class="tq-section"><div class="tq-notice">No verified traffic incidents match the selected filters for this city. TraffiQ does not fabricate placeholder incidents.</div></div>`;
-      return;
-    }
-    list.innerHTML = items.map(i => `
-      <article class="tq-section">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
-          <div>
-            <h2 style="margin:0;font-size:16px;">${TraffiQ.escapeHtml(i.title)}</h2>
-            <div style="font-size:12px;color:#52636D;margin-top:2px;">
-              ${TraffiQ.escapeHtml(i.category)} | Area: <strong>${TraffiQ.escapeHtml(i.affected_area)}</strong>
-              ${i.affected_road ? ' (' + TraffiQ.escapeHtml(i.affected_road) + ')' : ''} | Status: <strong>${TraffiQ.escapeHtml(i.status.toUpperCase())}</strong>
+      list.innerHTML = `<div class="tq-notice">No active verified traffic alerts currently published for ${TraffiQ.escapeHtml(cityId)}. Expired advisories are automatically removed, and TraffiQ never fabricates incidents.</div>`;
+    } else {
+      list.innerHTML = items.map(i => `
+        <article class="tq-section-flat">
+          ${i.image_path ? `<img src="/static/${TraffiQ.escapeHtml(i.image_path)}" alt="${TraffiQ.escapeHtml(i.title)}" style="width:100%;max-height:220px;object-fit:cover;border-radius:8px;margin-bottom:8px;">` : ''}
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+            <div>
+              <h2 style="margin:0;font-size:16px;">${TraffiQ.escapeHtml(i.title)}</h2>
+              <div style="font-size:12px;color:#4A5D68;margin-top:2px;">
+                ${TraffiQ.escapeHtml(i.category)} | Area: <strong>${TraffiQ.escapeHtml(i.affected_area)}</strong>
+                ${i.affected_road ? ' (' + TraffiQ.escapeHtml(i.affected_road) + ')' : ''} | Status: <strong>${TraffiQ.escapeHtml((i.effective_status || i.status).toUpperCase())}</strong>
+              </div>
+            </div>
+            ${TraffiQ.badgeHtml(i.severity)}
+          </div>
+          <p style="margin:8px 0;font-size:13px;">${TraffiQ.escapeHtml(i.description)}</p>
+          ${(i.recommended_alt_route || i.diversion_details) ? `
+            <div class="tq-notice" style="background:rgba(212,241,224,0.65);color:#185134;margin-bottom:8px;">
+              <strong>Recommended Alternative Route:</strong> ${TraffiQ.escapeHtml(i.recommended_alt_route || i.diversion_details)}
+            </div>` : ''}
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px;color:#4A5D68;">
+            <span>Valid: ${TraffiQ.escapeHtml(i.start_datetime.slice(0, 16))} ${i.end_datetime ? 'until ' + TraffiQ.escapeHtml(i.end_datetime.slice(0, 16)) : ''} | Source: ${TraffiQ.escapeHtml(i.source_name)}</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <a href="{{ url_for('pages.traffic_map') }}" class="tq-btn tq-btn-secondary tq-btn-sm">View on Map</a>
+              <a href="{{ url_for('pages.journey') }}?city=${encodeURIComponent(cityId)}" class="tq-btn tq-btn-secondary tq-btn-sm">Plan Alternative Route</a>
+              ${i.source_url ? `<a href="${TraffiQ.escapeHtml(i.source_url)}" target="_blank" rel="noopener noreferrer" class="tq-btn tq-btn-primary tq-btn-sm">Read Original News</a>` : ''}
             </div>
           </div>
-          ${TraffiQ.badgeHtml(i.severity)}
+        </article>
+      `).join('');
+    }
+
+    const auths = res.official_sources || [];
+    document.getElementById('nwAuthorities').innerHTML = auths.map(a => `
+      <div class="tq-section-flat" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <strong style="font-size:13px;">${TraffiQ.escapeHtml(a.organisation_name)}</strong>
+          <div style="font-size:11.5px;color:#4A5D68;">${TraffiQ.escapeHtml(a.platform)} | ${TraffiQ.escapeHtml(a.verified_handle || a.category)}</div>
         </div>
-        <p style="margin:8px 0;font-size:13px;">${TraffiQ.escapeHtml(i.description)}</p>
-        ${i.diversion_details ? `<div class="tq-notice" style="margin-bottom:8px;"><strong>Diversion:</strong> ${TraffiQ.escapeHtml(i.diversion_details)}</div>` : ''}
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px;color:#52636D;">
-          <span>Window: ${TraffiQ.escapeHtml(i.start_datetime)} ${i.end_datetime ? 'to ' + TraffiQ.escapeHtml(i.end_datetime) : ''} | Source: ${TraffiQ.escapeHtml(i.source_name)}</span>
-          <div style="display:flex;gap:8px;">
-            <a href="{{ url_for('pages.traffic_map') }}" class="tq-btn tq-btn-secondary tq-btn-sm">View on Map</a>
-            <a href="{{ url_for('pages.journey') }}" class="tq-btn tq-btn-secondary tq-btn-sm">Plan Alternative</a>
-            ${i.source_url ? `<a href="${TraffiQ.escapeHtml(i.source_url)}" target="_blank" rel="noopener noreferrer" class="tq-btn tq-btn-secondary tq-btn-sm">Original Source</a>` : ''}
-          </div>
+        <a href="${TraffiQ.escapeHtml(a.account_url)}" target="_blank" rel="noopener noreferrer" class="tq-btn tq-btn-secondary tq-btn-sm">Open</a>
+      </div>
+    `).join('') || '<div class="tq-notice">No official sources configured for this city.</div>';
+
+    const fItems = res.feed_items || [];
+    document.getElementById('nwFeedItems').innerHTML = fItems.length
+      ? fItems.slice(0, 6).map(it => `
+        <div class="tq-section-flat">
+          <strong>${TraffiQ.escapeHtml(it.organisation_name)}</strong>
+          <p style="margin:4px 0;font-size:12px;">${TraffiQ.escapeHtml(it.permitted_preview)}</p>
+          <a href="${TraffiQ.escapeHtml(it.canonical_post_url)}" target="_blank" rel="noopener noreferrer" style="font-size:11.5px;">Open Original Post</a>
         </div>
-      </article>
-    `).join('');
+      `).join('')
+      : '<div class="tq-notice">Official social posts appear here when RSS or administrator-curated links are added.</div>';
   }
 
   document.addEventListener('DOMContentLoaded', () => {

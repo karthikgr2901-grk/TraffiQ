@@ -7,19 +7,14 @@ Status Legend: `Not Started` | `In Progress` | `Implemented` | `Tested` | `Block
 
 | Phase / Module | Status | Notes / Evidence |
 |---|---|---|
-| 01. Workspace & Dataset Inspection | Tested | Inspected all 7 raw files in `Data/`; generated `Data/metadata/dataset_inspection_report.json` via `ml/inspect_dataset.py`. |
-| 02. Multi-City Registry & Architecture | Tested | Implemented 6 validated cities (`bengaluru`, `chennai`, `delhi`, `hyderabad`, `mumbai`, `pune`) + admin pending-city workflow in `app/seed.py` and `app/services/city_service.py`. |
-| 03. Dataset Validation & Schema Mapping | Tested | Implemented CSV/XLSX/Parquet/GeoJSON validation and canonical preprocessing in `ml/preprocessing.py`. |
-| 04. Data Cleaning, EDA & Statistics | Tested | Generated cleaned datasets in `Data/processed/` and statistical/heatmap/holiday analytics in `app/services/analytics_service.py`. |
-| 05. Feature Engineering & Calendar Integration | Tested | Forecast-safe cyclical & regional holiday/long-weekend features in `ml/feature_engineering.py`. |
-| 06. ML Training, Evaluation & Versioning | Tested | Trained & benchmarked baselines vs candidates (`ml/train.py`), saved versioned artifacts in `ml/artifacts/`, verified rollback. |
-| 07. Hotspot Clustering & Analysis | Tested | K-Means (`k=2`, Silhouette `0.4711`) on 558 BTP junctions in `ml/hotspot_clustering.py`. |
-| 08. SQLite Relational Database Schema | Tested | 11 normalized tables with foreign keys, indexes, and parameterized SQL in `app/db.py`. |
-| 09. External Provider Adapters | Tested | Configurable geocoding, OSRM routing, GTFS/OTP transit honesty, official RSS/portal feeds, and `python-holidays`. Live external network calls depend on host connectivity/API keys. |
-| 10. Backend REST API Endpoints | Tested | Public, mobility, and protected admin REST APIs verified via 21 automated tests. |
-| 11. AI Decision Engine & Explainability | Tested | 12-rule grounded advisor & natural Q&A in `app/services/advisor_service.py`. |
-| 12. Secure Admin Portal & Audit Logs | Tested | Single-admin `scrypt` password authentication, CSRF, rate limiting, SSRF/XSS guards, tabbed portal (`Incidents`, `Cities & Datasets`, `Models`, `Feeds & Holidays`, `Audit Log`), and audit logs verified end-to-end. |
-| 13. TraffiQ Design System & Map-First UI | Implemented | Liquid Glass frosted translucent surfaces (`backdrop-filter: blur`), full-bleed interactive map with collapsible glass drawers, 6-tab primary navigation + segmented sub-tabs. |
-| 14. All 17 Required Pages | Implemented | All 17 templates implemented; all public routes and DOM element bindings verified via `unittest`. |
-| 15. Automated & Browser Testing | Tested / Blocked (Browser) | `python -m unittest discover -s tests -v`: 21/21 passing. Live Chrome DevTools inspection blocked (`DevToolsActivePort` not active in host Chrome). |
-| 16. Documentation & Final Verification | Tested | Completed `README.md`, `.env.example`, and `docs/*` reports. |
+| 01. Root-Cause Analysis & Bug Report | Tested | Diagnosed `AbortError`, OSRM single-profile bug, empty news, admin overflow, and missing KB/search in `docs/BUG_REPORT.md`. |
+| 02. Prediction Request Abort & UI State Fix | Tested | Added `AbortError` suppression, `forecastSeq` race guard, stale badge clearing, and Retry button in `traffiq-core.js` & `overview.html`. |
+| 03. Dataset Validation & Evaluation Charts | Tested | Generated `docs/DATASET_REPORT.md`, `docs/MODEL_EVALUATION.md`, and 4 diagnostic charts in `docs/review/charts/`. |
+| 04. Explicit Knowledge Base & Chaining Engine | Tested | Implemented `app/ai/facts.py`, `knowledge_base.py`, `rules.py` (`R01`–`R13`), `inference_engine.py` (Forward + Backward chaining). |
+| 05. AI Graph Search (BFS / Dijkstra / A*) | Tested | Implemented `app/ai/search_algorithms.py` and verified 88-station BMRCL Namma Metro graph (`Data/transit/bmrcl_metro_network.json`). |
+| 06. Mode-Specific Routing & BMTC Network | Tested | Switched OSRM to FOSSGIS `routed-car`/`routed-foot`/`routed-bike` + speed sanity checks + 8,428 BMTC routes (`bmtc_compact.json`). |
+| 07. Karnataka DPAR 2026 Holidays & Calendar | Tested | Seeded 20 official DPAR 2026 holidays (`app/providers/holidays_provider.py`) with long-weekend detection. |
+| 08. Traffic News Image Upload & Auto-Expiry | Tested | Pillow JPEG/PNG/WebP upload (5 MB), `Asia/Kolkata` expiry validation, request-time filtering, and orphaned image cleanup. |
+| 09. Simplified Admin Portal & Layout Fix | Tested | Removed Incident Lifecycle table, Models tab, Audit Log tab, and admin search bar; fixed `min-width: 0` grid overflow. |
+| 10. College Review Docs & Automated Suite | Tested | Created `docs/review/*` (`ASSESSMENT_TRACEABILITY.md`, `REVIEW_DEMO.md`, `VIVA_PREPARATION.md`, etc.); **28/28 `unittest` tests pass**. |
+| 11. Live Browser Chrome DevTools QA | Blocked | Host Chrome remote debugging (`DevToolsActivePort`) not enabled; verified live Flask app + FOSSGIS OSRM network integration directly in Python. |

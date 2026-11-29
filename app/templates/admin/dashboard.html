@@ -4,66 +4,152 @@
   <div class="tq-page-header">
     <div>
       <h1 class="tq-page-title">Administrator Portal</h1>
-      <p class="tq-page-subtitle">Signed in as <strong>{{ admin_username }}</strong>. Manage verified incidents, cities, datasets, models, official feeds, and holidays.</p>
+      <p class="tq-page-subtitle">Signed in as <strong>{{ admin_username }}</strong>. Publish verified traffic news, manage cities, official feeds, and regional holidays.</p>
     </div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
       <div class="tq-seg-tabs" role="tablist" aria-label="Admin Sections">
-        <button type="button" class="tq-seg-tab active" data-tab="tabIncidents">Incidents</button>
+        <button type="button" class="tq-seg-tab active" data-tab="tabNews">Publish Traffic News</button>
         <button type="button" class="tq-seg-tab" data-tab="tabCities">Cities &amp; Datasets</button>
-        <button type="button" class="tq-seg-tab" data-tab="tabModels">Models</button>
-        <button type="button" class="tq-seg-tab" data-tab="tabFeeds">Feeds &amp; Holidays</button>
-        <button type="button" class="tq-seg-tab" data-tab="tabAudit">Audit Log</button>
+        <button type="button" class="tq-seg-tab" data-tab="tabFeeds">Feed Sources</button>
+        <button type="button" class="tq-seg-tab" data-tab="tabHolidays">Holidays</button>
       </div>
       <button id="adLogoutBtn" type="button" class="tq-btn tq-btn-danger tq-btn-sm">Sign Out</button>
     </div>
   </div>
 
-  <!-- TAB 1: INCIDENTS -->
-  <div id="tabIncidents" class="ad-tab-pane">
-    <div class="tq-split-main">
-      <form id="adIncForm" class="tq-section">
-        <div class="tq-section-title"><span>Publish / Draft Verified Incident</span></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <div class="tq-form-group"><label class="tq-label" for="incCity">City</label><select id="incCity" class="tq-select"></select></div>
-          <div class="tq-form-group"><label class="tq-label" for="incCat">Category</label>
+  <!-- TAB 1: PUBLISH TRAFFIC NEWS + COMPACT PUBLISHED NEWS LIST -->
+  <div id="tabNews" class="ad-tab-pane">
+    <div class="tq-split-main" style="grid-template-columns:minmax(0, 1.35fr) minmax(0, 1fr);">
+      <form id="adIncForm" class="tq-section" enctype="multipart/form-data">
+        <div class="tq-section-title">
+          <span id="incFormHeading">Publish Traffic News</span>
+          <span style="font-size:11px;text-transform:none;color:#4A5D68;">Timezone: Asia/Kolkata (IST)</span>
+        </div>
+        <input type="hidden" id="editIncId" value="">
+
+        <div class="tq-form-grid-2">
+          <div class="tq-form-group">
+            <label class="tq-label" for="incCity">1. City</label>
+            <select id="incCity" class="tq-select" required></select>
+          </div>
+          <div class="tq-form-group">
+            <label class="tq-label" for="incCat">3. Traffic Category</label>
             <select id="incCat" class="tq-select">
-              <option>Road Construction</option><option>Road Closure</option><option>Traffic Accident</option>
-              <option>Accident-Prone Area</option><option>Traffic Diversion</option><option>Public Event</option>
-              <option>Metro Service Disruption</option><option>Bus Service Disruption</option><option>Weather-Related Disruption</option>
+              <option>Road Construction</option>
+              <option>Road Closure</option>
+              <option>Traffic Diversion</option>
+              <option>Traffic Accident</option>
+              <option>Accident-Prone Area</option>
+              <option>Public Rally</option>
+              <option>Procession</option>
+              <option>Public Event</option>
+              <option>Official VIP Traffic Restriction</option>
+              <option>Metro Service Disruption</option>
+              <option>Bus Service Disruption</option>
+              <option>Weather-Related Disruption</option>
+              <option>Other Verified Traffic Advisory</option>
             </select>
           </div>
         </div>
-        <div class="tq-form-group"><label class="tq-label" for="incTitle">Title</label><input id="incTitle" class="tq-input" required></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <div class="tq-form-group"><label class="tq-label" for="incArea">Affected Area</label><input id="incArea" class="tq-input" required placeholder="e.g., Koramangala"></div>
-          <div class="tq-form-group"><label class="tq-label" for="incRoad">Affected Road</label><input id="incRoad" class="tq-input" placeholder="e.g., Sarjapur Road"></div>
+
+        <div class="tq-form-group">
+          <label class="tq-label" for="incTitle">2. News Headline / Title</label>
+          <input id="incTitle" class="tq-input" required placeholder="e.g., Ballari Road Elevated Corridor Heavy Vehicle Restriction">
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <div class="tq-form-group"><label class="tq-label" for="incSev">Severity</label>
-            <select id="incSev" class="tq-select"><option>LOW</option><option selected>MEDIUM</option><option>HIGH</option><option>CRITICAL</option></select>
+
+        <div class="tq-form-grid-2">
+          <div class="tq-form-group">
+            <label class="tq-label" for="incArea">4. Affected Area</label>
+            <input id="incArea" class="tq-input" required placeholder="e.g., Hebbal">
           </div>
-          <div class="tq-form-group"><label class="tq-label" for="incStatus">Status</label>
-            <select id="incStatus" class="tq-select"><option value="active">Active (Publish)</option><option value="scheduled">Scheduled</option><option value="draft">Draft</option></select>
+          <div class="tq-form-group">
+            <label class="tq-label" for="incRoad">5. Affected Road</label>
+            <input id="incRoad" class="tq-input" placeholder="e.g., Ballari Road">
           </div>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <div class="tq-form-group"><label class="tq-label" for="incStart">Start</label><input id="incStart" type="datetime-local" class="tq-input" required></div>
-          <div class="tq-form-group"><label class="tq-label" for="incEnd">End</label><input id="incEnd" type="datetime-local" class="tq-input"></div>
+
+        <div class="tq-form-group">
+          <label class="tq-label" for="incDesc">6. News Description</label>
+          <textarea id="incDesc" class="tq-textarea" rows="3" required placeholder="Concise verified traffic summary and restriction scope..."></textarea>
         </div>
-        <div class="tq-form-group"><label class="tq-label" for="incSrc">Source Name</label><input id="incSrc" class="tq-input" value="Traffic Police Advisory"></div>
-        <div class="tq-form-group"><label class="tq-label" for="incDesc">Description</label><textarea id="incDesc" class="tq-textarea" rows="2" required></textarea></div>
+
+        <div class="tq-form-grid-3">
+          <div class="tq-form-group">
+            <label class="tq-label" for="incSev">7. Severity</label>
+            <select id="incSev" class="tq-select">
+              <option value="LOW">LOW</option>
+              <option value="MEDIUM" selected>MEDIUM</option>
+              <option value="HIGH">HIGH</option>
+              <option value="CRITICAL">CRITICAL</option>
+            </select>
+          </div>
+          <div class="tq-form-group">
+            <label class="tq-label" for="incStart">8. Start Date &amp; Time (IST)</label>
+            <input id="incStart" type="datetime-local" class="tq-input" required>
+          </div>
+          <div class="tq-form-group">
+            <label class="tq-label" for="incEnd">9. Expiry Date &amp; Time (IST)</label>
+            <input id="incEnd" type="datetime-local" class="tq-input" required>
+          </div>
+        </div>
+
+        <div class="tq-form-grid-2">
+          <div class="tq-form-group">
+            <label class="tq-label" for="incSrc">10. Source Organisation</label>
+            <input id="incSrc" class="tq-input" value="Bengaluru Traffic Police" required>
+          </div>
+          <div class="tq-form-group">
+            <label class="tq-label" for="incSrcUrl">11. Original News Source URL</label>
+            <input id="incSrcUrl" type="url" class="tq-input" placeholder="https://btp.gov.in/...">
+          </div>
+        </div>
+
+        <div class="tq-form-group">
+          <label class="tq-label" for="incAltRoute">13. Recommended Alternative Route (Optional)</label>
+          <input id="incAltRoute" class="tq-input" placeholder="e.g., Divert via Cantonment - Tannery Road - Nagawara Road">
+        </div>
+
+        <div class="tq-form-grid-2">
+          <div class="tq-form-group">
+            <label class="tq-label" for="incLat">14a. Latitude (Optional Map Pin)</label>
+            <input id="incLat" type="number" step="0.00001" class="tq-input" placeholder="e.g., 13.0358">
+          </div>
+          <div class="tq-form-group">
+            <label class="tq-label" for="incLon">14b. Longitude (Optional Map Pin)</label>
+            <input id="incLon" type="number" step="0.00001" class="tq-input" placeholder="e.g., 77.5970">
+          </div>
+        </div>
+
+        <div class="tq-form-group">
+          <label class="tq-label" for="incImage">12. Upload News Image (JPEG, PNG, WebP, max 5 MB)</label>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <input id="incImage" type="file" accept="image/jpeg,image/png,image/webp" class="tq-input" style="flex:1;min-width:180px;">
+            <button type="button" id="incClearImgBtn" class="tq-btn tq-btn-secondary tq-btn-sm">Remove Image</button>
+          </div>
+          <div id="incImgPreviewWrap" style="margin-top:8px;display:none;">
+            <img id="incImgPreview" alt="Uploaded news preview" style="max-height:130px;border-radius:8px;border:1px solid rgba(186,202,211,0.7);">
+          </div>
+        </div>
+
+        <div class="tq-form-group" style="flex-direction:row;align-items:center;gap:8px;margin-top:4px;">
+          <input id="incVerifyChk" type="checkbox" required>
+          <label for="incVerifyChk" class="tq-label" style="margin:0;">I confirm this traffic restriction/news comes from a verified official or reliable source.</label>
+        </div>
+
+        <div id="incPreviewBox" class="tq-section-flat" style="display:none;margin-bottom:10px;"></div>
         <div id="incMsg" style="margin-bottom:8px;"></div>
-        <button type="submit" class="tq-btn tq-btn-primary" style="width:100%;">Save Incident</button>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="incPreviewBtn" class="tq-btn tq-btn-secondary">Preview News</button>
+          <button type="submit" id="incSubmitBtn" class="tq-btn tq-btn-primary" style="flex:1;">Publish News</button>
+          <button type="button" id="incClearBtn" class="tq-btn tq-btn-secondary">Clear Form</button>
+        </div>
       </form>
 
+      <!-- Compact Published News List -->
       <section class="tq-section">
-        <div class="tq-section-title"><span>Incident Lifecycle Management</span></div>
-        <div class="tq-table-wrap">
-          <table class="tq-table">
-            <thead><tr><th>ID</th><th>City</th><th>Title</th><th>Category</th><th>Severity</th><th>Status</th><th>Actions</th></tr></thead>
-            <tbody id="adIncTable"></tbody>
-          </table>
-        </div>
+        <div class="tq-section-title"><span>Published &amp; Active News</span></div>
+        <div id="adPublishedList" style="display:flex;flex-direction:column;gap:8px;max-height:740px;overflow-y:auto;"></div>
       </section>
     </div>
   </div>
@@ -73,7 +159,7 @@
     <div class="tq-grid-2">
       <form id="adCityForm" class="tq-section">
         <div class="tq-section-title"><span>Add / Configure City</span></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="tq-form-grid-2">
           <div class="tq-form-group"><label class="tq-label" for="ctId">City ID (slug)</label><input id="ctId" class="tq-input" placeholder="e.g., mysuru" required></div>
           <div class="tq-form-group"><label class="tq-label" for="ctName">City Name</label><input id="ctName" class="tq-input" placeholder="Mysuru" required></div>
           <div class="tq-form-group"><label class="tq-label" for="ctReg">State / Region</label><input id="ctReg" class="tq-input" value="Karnataka" required></div>
@@ -95,55 +181,37 @@
     </div>
   </div>
 
-  <!-- TAB 3: MODELS -->
-  <div id="tabModels" class="ad-tab-pane" style="display:none;">
-    <section class="tq-section">
-      <div class="tq-section-title"><span>Validated Model Versions &amp; Rollback</span></div>
-      <div class="tq-table-wrap">
-        <table class="tq-table">
-          <thead><tr><th>City</th><th>Model Key</th><th>Algorithm</th><th>Active Version</th><th>Available Versions</th><th>Action</th></tr></thead>
-          <tbody id="adModelsTable"></tbody>
-        </table>
-      </div>
-    </section>
-  </div>
-
-  <!-- TAB 4: FEEDS & HOLIDAYS -->
+  <!-- TAB 3: FEED SOURCES -->
   <div id="tabFeeds" class="ad-tab-pane" style="display:none;">
     <div class="tq-grid-2">
       <form id="adFeedItemForm" class="tq-section">
         <div class="tq-section-title"><span>Curate Verified Official Post Link</span></div>
         <div class="tq-form-group"><label class="tq-label" for="fiSource">Official Source</label><select id="fiSource" class="tq-select"></select></div>
         <div class="tq-form-group"><label class="tq-label" for="fiUrl">Official Post URL</label><input id="fiUrl" type="url" class="tq-input" placeholder="https://btp.gov.in/..." required></div>
-        <div class="tq-form-group"><label class="tq-label" for="fiPreview">Permitted Summary</label><textarea id="fiPreview" class="tq-textarea" rows="2" required></textarea></div>
+        <div class="tq-form-group"><label class="tq-label" for="fiPreview">Permitted Summary</label><textarea id="fiPreview" class="tq-textarea" rows="3" required></textarea></div>
         <div id="fiMsg" style="margin-bottom:8px;"></div>
         <button type="submit" class="tq-btn tq-btn-primary">Add Verified Post</button>
       </form>
 
-      <form id="adHolForm" class="tq-section">
-        <div class="tq-section-title"><span>Add Verified Regional Holiday</span></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <div class="tq-form-group"><label class="tq-label" for="hlRegion">Region Code</label><input id="hlRegion" class="tq-input" value="KA" required></div>
-          <div class="tq-form-group"><label class="tq-label" for="hlDate">Date</label><input id="hlDate" type="date" class="tq-input" required></div>
-        </div>
-        <div class="tq-form-group"><label class="tq-label" for="hlName">Holiday Name</label><input id="hlName" class="tq-input" required></div>
-        <div id="hlMsg" style="margin-bottom:8px;"></div>
-        <button type="submit" class="tq-btn tq-btn-primary">Add Verified Holiday</button>
-      </form>
+      <section class="tq-section">
+        <div class="tq-section-title"><span>Registered Official Feed Sources</span></div>
+        <div id="adFeedSourcesList" style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto;"></div>
+      </section>
     </div>
   </div>
 
-  <!-- TAB 5: AUDIT LOG -->
-  <div id="tabAudit" class="ad-tab-pane" style="display:none;">
-    <section class="tq-section">
-      <div class="tq-section-title"><span>Administrator Audit Log</span></div>
-      <div class="tq-table-wrap">
-        <table class="tq-table">
-          <thead><tr><th>Timestamp</th><th>Admin</th><th>Action</th><th>Entity</th><th>Summary</th></tr></thead>
-          <tbody id="adAuditTable"></tbody>
-        </table>
+  <!-- TAB 4: HOLIDAYS -->
+  <div id="tabHolidays" class="ad-tab-pane" style="display:none;">
+    <form id="adHolForm" class="tq-section" style="max-width:520px;">
+      <div class="tq-section-title"><span>Add Verified Regional Holiday</span></div>
+      <div class="tq-form-grid-2">
+        <div class="tq-form-group"><label class="tq-label" for="hlRegion">Region Code</label><input id="hlRegion" class="tq-input" value="KA" required></div>
+        <div class="tq-form-group"><label class="tq-label" for="hlDate">Date</label><input id="hlDate" type="date" class="tq-input" required></div>
       </div>
-    </section>
+      <div class="tq-form-group"><label class="tq-label" for="hlName">Holiday Name</label><input id="hlName" class="tq-input" required></div>
+      <div id="hlMsg" style="margin-bottom:8px;"></div>
+      <button type="submit" class="tq-btn tq-btn-primary">Add Verified Holiday</button>
+    </form>
   </div>
 </div>
 {% endblock %}
@@ -151,7 +219,23 @@
 {% block scripts %}
 <script>
 (function () {
-  document.getElementById('incStart').value = new Date().toISOString().slice(0, 16);
+  function defaultIstLocal(offsetHours = 0) {
+    const d = new Date(Date.now() + offsetHours * 3600000);
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function resetNewsForm() {
+    document.getElementById('adIncForm').reset();
+    document.getElementById('editIncId').value = '';
+    document.getElementById('incFormHeading').textContent = 'Publish Traffic News';
+    document.getElementById('incSubmitBtn').textContent = 'Publish News';
+    document.getElementById('incStart').value = defaultIstLocal(0);
+    document.getElementById('incEnd').value = defaultIstLocal(24);
+    document.getElementById('incImgPreviewWrap').style.display = 'none';
+    document.getElementById('incPreviewBox').style.display = 'none';
+  }
+  resetNewsForm();
 
   document.querySelectorAll('.tq-seg-tab[data-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -162,11 +246,42 @@
     });
   });
 
+  document.getElementById('incImage').addEventListener('change', (e) => {
+    const f = e.target.files[0];
+    const wrap = document.getElementById('incImgPreviewWrap');
+    const img = document.getElementById('incImgPreview');
+    if (f) {
+      img.src = URL.createObjectURL(f);
+      wrap.style.display = 'block';
+    } else {
+      wrap.style.display = 'none';
+    }
+  });
+  document.getElementById('incClearImgBtn').addEventListener('click', () => {
+    document.getElementById('incImage').value = '';
+    document.getElementById('incImgPreviewWrap').style.display = 'none';
+  });
+  document.getElementById('incClearBtn').addEventListener('click', resetNewsForm);
+  document.getElementById('incPreviewBtn').addEventListener('click', () => {
+    const box = document.getElementById('incPreviewBox');
+    box.style.display = 'block';
+    box.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong>${TraffiQ.escapeHtml(document.getElementById('incTitle').value || 'Untitled News')}</strong>
+        ${TraffiQ.badgeHtml(document.getElementById('incSev').value)}
+      </div>
+      <div style="font-size:12px;color:#4A5D68;margin:4px 0;">
+        ${TraffiQ.escapeHtml(document.getElementById('incCat').value)} | ${TraffiQ.escapeHtml(document.getElementById('incArea').value)}
+        ${document.getElementById('incRoad').value ? ' (' + TraffiQ.escapeHtml(document.getElementById('incRoad').value) + ')' : ''}
+      </div>
+      <p style="margin:4px 0;font-size:12.5px;">${TraffiQ.escapeHtml(document.getElementById('incDesc').value)}</p>
+      ${document.getElementById('incAltRoute').value ? `<div style="font-size:12px;color:#185134;"><strong>Alt Route:</strong> ${TraffiQ.escapeHtml(document.getElementById('incAltRoute').value)}</div>` : ''}
+    `;
+  });
+
+  let cachedIncidents = [];
   async function refreshAdmin() {
-    const [ov, modelsRes] = await Promise.all([
-      TraffiQ.apiFetch('/api/admin/overview'),
-      TraffiQ.apiFetch('/api/models/info'),
-    ]);
+    const ov = await TraffiQ.apiFetch('/api/admin/overview');
     const cities = ov.cities || [];
     const cityOpts = cities.map(c => `<option value="${TraffiQ.escapeHtml(c.id)}">${TraffiQ.escapeHtml(c.name)} (${TraffiQ.escapeHtml(c.availability_status)})</option>`).join('');
     document.getElementById('incCity').innerHTML = cityOpts;
@@ -174,51 +289,30 @@
 
     const sources = ov.feed_sources || [];
     document.getElementById('fiSource').innerHTML = sources.map(s => `<option value="${s.id}">${TraffiQ.escapeHtml(s.city_id)} — ${TraffiQ.escapeHtml(s.organisation_name)}</option>`).join('');
-
-    document.getElementById('adIncTable').innerHTML = (ov.incidents || []).map(i => `
-      <tr>
-        <td>#${i.id}</td>
-        <td>${TraffiQ.escapeHtml(i.city_id)}</td>
-        <td><strong>${TraffiQ.escapeHtml(i.title)}</strong></td>
-        <td>${TraffiQ.escapeHtml(i.category)}</td>
-        <td>${TraffiQ.badgeHtml(i.severity)}</td>
-        <td><strong>${TraffiQ.escapeHtml(i.status)}</strong></td>
-        <td style="display:flex;gap:4px;flex-wrap:wrap;">
-          <button type="button" class="tq-btn tq-btn-secondary tq-btn-sm ad-inc-act" data-id="${i.id}" data-st="active">Publish</button>
-          <button type="button" class="tq-btn tq-btn-secondary tq-btn-sm ad-inc-act" data-id="${i.id}" data-st="resolved">Resolve</button>
-          <button type="button" class="tq-btn tq-btn-danger tq-btn-sm ad-inc-act" data-id="${i.id}" data-st="cancelled">Cancel</button>
-        </td>
-      </tr>
-    `).join('') || '<tr><td colspan="7">No incidents logged yet.</td></tr>';
-
-    const mRows = [];
-    Object.entries(modelsRes.models || {}).forEach(([cid, entry]) => {
-      Object.entries(entry.models || {}).forEach(([mkey, minfo]) => {
-        const vers = minfo.available_versions || [];
-        mRows.push(`
-          <tr>
-            <td>${TraffiQ.escapeHtml(cid)}</td>
-            <td><code>${TraffiQ.escapeHtml(mkey)}</code></td>
-            <td>${TraffiQ.escapeHtml(minfo.metadata?.model_name || '')}</td>
-            <td><strong>${TraffiQ.escapeHtml(minfo.active_version)}</strong></td>
-            <td>${TraffiQ.escapeHtml(vers.join(', '))}</td>
-            <td>
-              <button type="button" class="tq-btn tq-btn-secondary tq-btn-sm ad-mdl-act" data-city="${TraffiQ.escapeHtml(cid)}" data-key="${TraffiQ.escapeHtml(mkey)}" data-ver="${TraffiQ.escapeHtml(minfo.active_version)}">Verify Active</button>
-            </td>
-          </tr>`);
-      });
-    });
-    document.getElementById('adModelsTable').innerHTML = mRows.join('');
-
-    document.getElementById('adAuditTable').innerHTML = (ov.audit_logs || []).map(a => `
-      <tr>
-        <td style="font-size:11px;">${TraffiQ.escapeHtml((a.timestamp || '').slice(0, 19))}</td>
-        <td>${TraffiQ.escapeHtml(a.admin_username || '')}</td>
-        <td><code>${TraffiQ.escapeHtml(a.action)}</code></td>
-        <td>${TraffiQ.escapeHtml(a.entity_type || '')}</td>
-        <td>${TraffiQ.escapeHtml(a.change_summary)}</td>
-      </tr>
+    document.getElementById('adFeedSourcesList').innerHTML = sources.map(s => `
+      <div class="tq-section-flat">
+        <strong>${TraffiQ.escapeHtml(s.organisation_name)}</strong> (${TraffiQ.escapeHtml(s.city_id)})
+        <div style="font-size:11.5px;color:#4A5D68;">${TraffiQ.escapeHtml(s.platform)} | ${TraffiQ.escapeHtml(s.account_url)}</div>
+      </div>
     `).join('');
+
+    cachedIncidents = ov.incidents || [];
+    document.getElementById('adPublishedList').innerHTML = cachedIncidents.map(i => `
+      <div class="tq-section-flat">
+        <div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start;">
+          <strong>${TraffiQ.escapeHtml(i.title)}</strong>
+          ${TraffiQ.badgeHtml(i.severity)}
+        </div>
+        <div style="font-size:11.5px;color:#4A5D68;margin:3px 0;">
+          ${TraffiQ.escapeHtml(i.city_id)} | ${TraffiQ.escapeHtml(i.affected_area)} | Status: <strong>${TraffiQ.escapeHtml(i.status)}</strong>
+        </div>
+        ${i.image_path ? `<img src="/static/${TraffiQ.escapeHtml(i.image_path)}" alt="News image" style="max-height:70px;border-radius:6px;margin:4px 0;">` : ''}
+        <div style="display:flex;gap:6px;margin-top:6px;">
+          <button type="button" class="tq-btn tq-btn-secondary tq-btn-sm ad-edit-inc" data-id="${i.id}">Edit</button>
+          <button type="button" class="tq-btn tq-btn-danger tq-btn-sm ad-del-inc" data-id="${i.id}">Delete</button>
+        </div>
+      </div>
+    `).join('') || '<div class="tq-notice">No traffic news published yet.</div>';
   }
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -232,53 +326,65 @@
     document.getElementById('adIncForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const msg = document.getElementById('incMsg');
+      const editId = document.getElementById('editIncId').value;
+      const fd = new FormData();
+      fd.append('city_id', document.getElementById('incCity').value);
+      fd.append('category', document.getElementById('incCat').value);
+      fd.append('title', document.getElementById('incTitle').value);
+      fd.append('affected_area', document.getElementById('incArea').value);
+      fd.append('affected_road', document.getElementById('incRoad').value);
+      fd.append('description', document.getElementById('incDesc').value);
+      fd.append('severity', document.getElementById('incSev').value);
+      fd.append('start_datetime', document.getElementById('incStart').value);
+      fd.append('end_datetime', document.getElementById('incEnd').value);
+      fd.append('source_name', document.getElementById('incSrc').value);
+      fd.append('source_url', document.getElementById('incSrcUrl').value);
+      fd.append('recommended_alt_route', document.getElementById('incAltRoute').value);
+      fd.append('latitude', document.getElementById('incLat').value);
+      fd.append('longitude', document.getElementById('incLon').value);
+      fd.append('status', 'active');
+      const imgFile = document.getElementById('incImage').files[0];
+      if (imgFile) fd.append('image', imgFile);
+
       try {
-        await TraffiQ.apiFetch('/api/admin/incidents', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            city_id: document.getElementById('incCity').value,
-            category: document.getElementById('incCat').value,
-            title: document.getElementById('incTitle').value,
-            affected_area: document.getElementById('incArea').value,
-            affected_road: document.getElementById('incRoad').value,
-            severity: document.getElementById('incSev').value,
-            status: document.getElementById('incStatus').value,
-            source_name: document.getElementById('incSrc').value,
-            start_datetime: document.getElementById('incStart').value,
-            end_datetime: document.getElementById('incEnd').value,
-            description: document.getElementById('incDesc').value,
-          }),
-        });
-        msg.innerHTML = '<div class="tq-notice" style="background:rgba(212,241,224,0.8);color:#185134;">Incident saved.</div>';
-        e.target.reset();
-        document.getElementById('incStart').value = new Date().toISOString().slice(0, 16);
+        const url = editId ? `/api/admin/news/${editId}` : '/api/admin/news';
+        const method = editId ? 'PUT' : 'POST';
+        await TraffiQ.apiFetch(url, { method, body: fd });
+        msg.innerHTML = '<div class="tq-notice" style="background:rgba(212,241,224,0.8);color:#185134;">Traffic news published and live across public pages.</div>';
+        resetNewsForm();
         refreshAdmin();
       } catch (err) {
         msg.innerHTML = `<div class="tq-notice tq-notice-error">${TraffiQ.escapeHtml(err.message)}</div>`;
       }
     });
 
-    document.getElementById('adIncTable').addEventListener('click', async (e) => {
-      const btn = e.target.closest('.ad-inc-act');
-      if (!btn) return;
-      await TraffiQ.apiFetch(`/api/admin/incidents/${btn.dataset.id}/status`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: btn.dataset.st }),
-      });
-      refreshAdmin();
-    });
-
-    document.getElementById('adModelsTable').addEventListener('click', async (e) => {
-      const btn = e.target.closest('.ad-mdl-act');
-      if (!btn) return;
-      await TraffiQ.apiFetch('/api/admin/models/activate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ city_id: btn.dataset.city, model_key: btn.dataset.key, version: btn.dataset.ver }),
-      });
-      refreshAdmin();
+    document.getElementById('adPublishedList').addEventListener('click', async (e) => {
+      const delBtn = e.target.closest('.ad-del-inc');
+      if (delBtn) {
+        if (!confirm('Delete this traffic news record?')) return;
+        await TraffiQ.apiFetch(`/api/admin/news/${delBtn.dataset.id}`, { method: 'DELETE' });
+        refreshAdmin();
+        return;
+      }
+      const editBtn = e.target.closest('.ad-edit-inc');
+      if (editBtn) {
+        const item = cachedIncidents.find(x => String(x.id) === editBtn.dataset.id);
+        if (!item) return;
+        document.getElementById('editIncId').value = item.id;
+        document.getElementById('incFormHeading').textContent = `Edit News #${item.id}`;
+        document.getElementById('incSubmitBtn').textContent = 'Save Changes';
+        document.getElementById('incCity').value = item.city_id;
+        document.getElementById('incCat').value = item.category;
+        document.getElementById('incTitle').value = item.title;
+        document.getElementById('incArea').value = item.affected_area;
+        document.getElementById('incRoad').value = item.affected_road || '';
+        document.getElementById('incDesc').value = item.description;
+        document.getElementById('incSev').value = item.severity;
+        document.getElementById('incSrc').value = item.source_name || '';
+        document.getElementById('incSrcUrl').value = item.source_url || '';
+        document.getElementById('incAltRoute').value = item.recommended_alt_route || '';
+        document.getElementById('incVerifyChk').checked = true;
+      }
     });
 
     document.getElementById('adCityForm').addEventListener('submit', async (e) => {

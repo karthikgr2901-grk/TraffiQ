@@ -6,7 +6,11 @@ from flask import Blueprint, jsonify, request
 
 from app.providers.geocoding import geocode_query
 from app.providers.routing import fetch_road_routes, get_supported_road_modes
-from app.providers.transit import get_supported_transit_modes
+from app.providers.transit import (
+    get_supported_transit_modes,
+    search_bmrcl_metro_route,
+    search_bmtc_bus_routes,
+)
 from app.services.feed_service import get_feed_status, list_feed_items, list_feed_sources
 from app.services.incident_service import (
     INCIDENT_CATEGORIES,
@@ -59,6 +63,35 @@ def road_routes():
     return jsonify(res), status_code
 
 
+@api_mobility.post("/journey/metro")
+def journey_metro():
+    data = request.get_json(silent=True) or {}
+    city_id = str(data.get("city_id") or "bengaluru")
+    if city_id != "bengaluru":
+        return jsonify({"status": "unavailable", "journeys": [], "error": f"Metro network graph is only verified for Bengaluru, not {city_id}."})
+    try:
+        src_lat, src_lon = float(data["src_lat"]), float(data["src_lon"])
+        dst_lat, dst_lon = float(data["dst_lat"]), float(data["dst_lon"])
+    except (KeyError, TypeError, ValueError):
+        return jsonify({"error": "Valid numeric coordinates are required."}), 400
+    algo = str(data.get("algorithm") or "astar").lower()
+    return jsonify(search_bmrcl_metro_route(src_lat, src_lon, dst_lat, dst_lon, algorithm=algo))
+
+
+@api_mobility.post("/journey/bus")
+def journey_bus():
+    data = request.get_json(silent=True) or {}
+    city_id = str(data.get("city_id") or "bengaluru")
+    if city_id != "bengaluru":
+        return jsonify({"status": "unavailable", "journeys": [], "error": f"Bus network routes are only verified for Bengaluru, not {city_id}."})
+    try:
+        src_lat, src_lon = float(data["src_lat"]), float(data["src_lon"])
+        dst_lat, dst_lon = float(data["dst_lat"]), float(data["dst_lon"])
+    except (KeyError, TypeError, ValueError):
+        return jsonify({"error": "Valid numeric coordinates are required."}), 400
+    return jsonify(search_bmtc_bus_routes(src_lat, src_lon, dst_lat, dst_lon))
+
+
 @api_mobility.post("/journey/plan")
 @api_mobility.post("/journey/compare")
 def journey_plan():
@@ -81,6 +114,7 @@ def journey_plan():
             date_str=str(data.get("date") or date.today().isoformat()),
             time_str=str(data.get("time") or "09:00"),
             preferred_mode=str(data.get("mode") or "car"),
+            preference=str(data.get("preference") or "fastest"),
             src_area=data.get("src_area"),
             dst_area=data.get("dst_area"),
         )
@@ -116,20 +150,25 @@ def feed_status():
     return jsonify(get_feed_status(city_id=request.args.get("city_id")))
 
 
-# ---------- TRAFFIC NEWS & INCIDENTS ----------
+# ---------- TRAFFIC NEWS & VERIFIED INCIDENTS ----------
+@api_mobility.get("/news")
 @api_mobility.get("/incidents")
 def incidents_list():
+    city_id = request.args.get("city_id")
+    items = list_incidents(
+        city_id=city_id,
+        status=request.args.get("status"),
+        category=request.args.get("category"),
+        severity=request.args.get("severity"),
+        area=request.args.get("area"),
+        search=request.args.get("search"),
+    )
     return jsonify({
         "categories": INCIDENT_CATEGORIES,
         "severities": INCIDENT_SEVERITIES,
-        "incidents": list_incidents(
-            city_id=request.args.get("city_id"),
-            status=request.args.get("status"),
-            category=request.args.get("category"),
-            severity=request.args.get("severity"),
-            area=request.args.get("area"),
-            search=request.args.get("search"),
-        ),
+        "incidents": items,
+        "official_sources": list_feed_sources(city_id=city_id, enabled_only=True),
+        "feed_items": list_feed_items(city_id=city_id, limit=20),
     })
 
 

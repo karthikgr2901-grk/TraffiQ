@@ -24,3 +24,6 @@ Thumbs.db
 tests/__pycache__/
 htmlcov/
 .coverage
+app/static/uploads/
+Data/transit/bmtc/
+Data/transit/wp_metro_raw.txt

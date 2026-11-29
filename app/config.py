@@ -45,6 +45,8 @@ class Config:
     DATABASE_PATH = Path(os.environ.get("TRAFFIQ_DB_PATH") or (INSTANCE_DIR / "traffiq.db"))
     APP_TIMEZONE = os.environ.get("APP_TIMEZONE", "Asia/Kolkata")
     MAX_CONTENT_LENGTH = 25 * 1024 * 1024  # 25 MB upload guard
+    MAX_NEWS_IMAGE_BYTES = int(os.environ.get("MAX_NEWS_IMAGE_BYTES", str(5 * 1024 * 1024)))
+    NEWS_UPLOAD_DIR = BASE_DIR / "app" / "static" / "uploads" / "news"
 
     # Session security
     SESSION_COOKIE_HTTPONLY = True
@@ -61,9 +63,9 @@ class Config:
     GEOCODING_API_KEY = os.environ.get("GEOCODING_API_KEY", "")
     GEOCODING_USER_AGENT = os.environ.get("GEOCODING_USER_AGENT", "TraffiQ-Mobility-Platform/1.0")
 
-    ROAD_ROUTING_API_URL = os.environ.get("ROAD_ROUTING_API_URL", "https://router.project-osrm.org")
+    ROAD_ROUTING_API_URL = os.environ.get("ROAD_ROUTING_API_URL", "https://routing.openstreetmap.de")
     ROAD_ROUTING_API_KEY = os.environ.get("ROAD_ROUTING_API_KEY", "")
-    ROAD_ROUTING_PROVIDER = os.environ.get("ROAD_ROUTING_PROVIDER", "osrm")
+    ROAD_ROUTING_PROVIDER = os.environ.get("ROAD_ROUTING_PROVIDER", "osrm_multimode")
 
     TRANSIT_ROUTING_API_URL = os.environ.get("TRANSIT_ROUTING_API_URL", "")
     TRANSIT_GTFS_DIR = Path(os.environ.get("TRANSIT_GTFS_DIR") or (DATA_DIR / "transit"))

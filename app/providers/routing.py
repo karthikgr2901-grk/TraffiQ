@@ -1,4 +1,4 @@
-"""Configurable road routing provider adapter (OSRM; never fabricates routes or mislabels modes)."""
+"""Configurable road routing provider adapter with dedicated mode endpoints and speed sanity checks."""
 from __future__ import annotations
 
 from typing import Any
@@ -8,16 +8,29 @@ from flask import current_app
 from app.providers.base import http_get_json
 
 
-# Profiles genuinely supported by public OSRM (router.project-osrm.org)
+# Profiles genuinely supported by FOSSGIS OSRM dedicated routing instances
+FOSSGIS_PROFILE_PATHS = {
+    "car": ("routed-car", "driving"),
+    "walking": ("routed-foot", "foot"),
+    "cycling": ("routed-bike", "bicycle"),
+}
+
 OSRM_PROFILE_MAP = {
     "car": "driving",
     "walking": "foot",
     "cycling": "bicycle",
 }
 
+# Plausible physical average speed bounds (km/h) to detect misconfigured single-graph servers
+MAX_MODE_SPEED_KMPH = {
+    "walking": 9.0,
+    "cycling": 30.0,
+    "car": 130.0,
+}
+
 
 def get_supported_road_modes() -> list[dict[str, Any]]:
-    provider = current_app.config.get("ROAD_ROUTING_PROVIDER", "osrm").lower()
+    provider = current_app.config.get("ROAD_ROUTING_PROVIDER", "osrm_multimode").lower()
     url = current_app.config.get("ROAD_ROUTING_API_URL", "")
     configured = bool(url)
     return [
@@ -26,7 +39,7 @@ def get_supported_road_modes() -> list[dict[str, Any]]:
             "label": "Car",
             "category": "road",
             "supported": configured,
-            "profile": "driving" if provider == "osrm" else "car",
+            "profile": "driving",
             "provider": provider,
         },
         {
@@ -34,7 +47,7 @@ def get_supported_road_modes() -> list[dict[str, Any]]:
             "label": "Walking",
             "category": "road",
             "supported": configured,
-            "profile": "foot" if provider == "osrm" else "foot",
+            "profile": "foot",
             "provider": provider,
         },
         {
@@ -42,7 +55,7 @@ def get_supported_road_modes() -> list[dict[str, Any]]:
             "label": "Cycling",
             "category": "road",
             "supported": configured,
-            "profile": "bicycle" if provider == "osrm" else "bike",
+            "profile": "bicycle",
             "provider": provider,
         },
         {
@@ -52,9 +65,20 @@ def get_supported_road_modes() -> list[dict[str, Any]]:
             "supported": provider in {"valhalla", "graphhopper"},
             "reason": None
             if provider in {"valhalla", "graphhopper"}
-            else "OSRM public routing does not provide a dedicated motorcycle profile; car routes are not relabelled as motorcycle.",
+            else "Active OSRM provider does not expose a dedicated motorcycle costing profile; car routes are never relabelled as motorcycle.",
         },
     ]
+
+
+def _build_osrm_url(base_url: str, provider: str, mode: str, src_lat: float, src_lon: float, dst_lat: float, dst_lon: float, alternatives: bool) -> str:
+    alt_flag = "true" if alternatives else "false"
+    coords = f"{src_lon:.6f},{src_lat:.6f};{dst_lon:.6f},{dst_lat:.6f}"
+    query = f"?overview=full&geometries=geojson&steps=true&alternatives={alt_flag}"
+    if "routing.openstreetmap.de" in base_url or provider == "osrm_multimode":
+        prefix, profile = FOSSGIS_PROFILE_PATHS[mode]
+        return f"{base_url}/{prefix}/route/v1/{profile}/{coords}{query}"
+    profile = OSRM_PROFILE_MAP[mode]
+    return f"{base_url}/route/v1/{profile}/{coords}{query}"
 
 
 def fetch_road_routes(
@@ -65,8 +89,8 @@ def fetch_road_routes(
     mode: str = "car",
     alternatives: bool = True,
 ) -> dict[str, Any]:
-    """Query configured road routing API and return actual GeoJSON geometries and estimates."""
-    provider = current_app.config.get("ROAD_ROUTING_PROVIDER", "osrm").lower()
+    """Query configured road routing API and validate mode-specific speeds & geometries."""
+    provider = current_app.config.get("ROAD_ROUTING_PROVIDER", "osrm_multimode").lower()
     base_url = (current_app.config.get("ROAD_ROUTING_API_URL") or "").rstrip("/")
 
     if mode == "motorcycle" and provider not in {"valhalla", "graphhopper"}:
@@ -74,7 +98,7 @@ def fetch_road_routes(
             "status": "unsupported",
             "mode": mode,
             "routes": [],
-            "error": "Motorcycle/scooter routing is not supported by the active OSRM provider; car routes are intentionally not relabelled.",
+            "error": "Motorcycle/scooter routing is unsupported on OSRM (requires Valhalla or GraphHopper motorcycle profile); car routes are not relabelled.",
         }
 
     if mode not in OSRM_PROFILE_MAP:
@@ -93,16 +117,19 @@ def fetch_road_routes(
             "error": "ROAD_ROUTING_API_URL is not configured.",
         }
 
-    profile = OSRM_PROFILE_MAP[mode]
-    alt_flag = "true" if alternatives else "false"
-    # Note: Public OSRM router.project-osrm.org uses 'driving' for route/v1/driving;
-    # foot and bike may also work on /routed-foot/ or /route/v1/foot depending on host.
-    url = (
-        f"{base_url}/route/v1/{profile}/{src_lon:.6f},{src_lat:.6f};{dst_lon:.6f},{dst_lat:.6f}"
-        f"?overview=full&geometries=geojson&steps=true&alternatives={alt_flag}"
-    )
+    # Note: router.project-osrm.org only hosts driving; refuse walking/cycling if pointed at it
+    if "router.project-osrm.org" in base_url and mode in {"walking", "cycling"}:
+        return {
+            "status": "unsupported",
+            "mode": mode,
+            "provider": provider,
+            "routes": [],
+            "error": f"router.project-osrm.org serves only driving routes; configure routing.openstreetmap.de for genuine {mode} routing.",
+        }
 
-    ok, payload, err = http_get_json(url, timeout=8.0)
+    profile = OSRM_PROFILE_MAP[mode]
+    url = _build_osrm_url(base_url, provider, mode, src_lat, src_lon, dst_lat, dst_lon, alternatives)
+    ok, payload, err = http_get_json(url, timeout=9.0)
     if not ok or not isinstance(payload, dict):
         return {
             "status": "unavailable",
@@ -121,13 +148,26 @@ def fetch_road_routes(
             "error": payload.get("message") or f"Routing provider returned code {payload.get('code')}",
         }
 
+    max_spd = MAX_MODE_SPEED_KMPH.get(mode, 130.0)
     out_routes = []
+    rejected_for_speed = 0
+
     for idx, r in enumerate(payload.get("routes", [])):
         geom = r.get("geometry")
         if not geom or not geom.get("coordinates"):
             continue
         dist_m = float(r.get("distance") or 0.0)
         dur_s = float(r.get("duration") or 0.0)
+        if dist_m <= 0 or dur_s <= 0:
+            continue
+
+        dist_km = dist_m / 1000.0
+        dur_hr = dur_s / 3600.0
+        avg_speed = dist_km / dur_hr if dur_hr > 0 else 999.0
+        if avg_speed > max_spd:
+            rejected_for_speed += 1
+            continue
+
         legs_out = []
         for leg in r.get("legs", []):
             legs_out.append({
@@ -141,20 +181,26 @@ def fetch_road_routes(
             "route_index": idx,
             "mode": mode,
             "profile": profile,
-            "distance_km": round(dist_m / 1000.0, 2),
+            "distance_km": round(dist_km, 2),
             "duration_min": round(dur_s / 60.0, 1),
+            "avg_speed_kmph": round(avg_speed, 1),
             "geometry": geom,
             "legs": legs_out,
             "estimate_type": "standard_road_routing_estimate",
-            "data_source": f"{provider} ({profile})",
+            "data_source": f"OSRM {profile} ({'FOSSGIS' if 'routing.openstreetmap.de' in base_url else provider})",
         })
 
     if not out_routes:
+        msg = (
+            f"Routing response failed {mode} speed sanity check (> {max_spd} km/h); driving route not mislabelled as {mode}."
+            if rejected_for_speed > 0
+            else "Routing response contained no valid route geometry."
+        )
         return {
-            "status": "no_route",
+            "status": "unavailable" if rejected_for_speed > 0 else "no_route",
             "mode": mode,
             "routes": [],
-            "error": "Routing response contained no valid route geometry.",
+            "error": msg,
         }
 
     return {

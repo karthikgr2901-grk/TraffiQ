@@ -51,9 +51,12 @@ window.TraffiQ = (function () {
   }
 
   async function apiFetch(url, options = {}, abortKey = null) {
+    let ctrl = null;
     if (abortKey) {
-      if (controllers.has(abortKey)) controllers.get(abortKey).abort();
-      const ctrl = new AbortController();
+      if (controllers.has(abortKey)) {
+        controllers.get(abortKey).abort(new DOMException('Superseded by newer request', 'AbortError'));
+      }
+      ctrl = new AbortController();
       controllers.set(abortKey, ctrl);
       options.signal = ctrl.signal;
     }
@@ -63,14 +66,28 @@ window.TraffiQ = (function () {
       headers['X-CSRF-Token'] = csrfMeta.getAttribute('content');
     }
     options.headers = headers;
-    const resp = await fetch(url, options);
-    const contentType = resp.headers.get('content-type') || '';
-    const data = contentType.includes('application/json') ? await resp.json() : await resp.text();
-    if (!resp.ok) {
-      const msg = (data && data.error) ? data.error : `Request failed (${resp.status})`;
-      throw new Error(msg);
+    try {
+      const resp = await fetch(url, options);
+      const contentType = resp.headers.get('content-type') || '';
+      const data = contentType.includes('application/json') ? await resp.json() : await resp.text();
+      if (!resp.ok) {
+        const msg = (data && data.error) ? data.error : `Request failed (${resp.status})`;
+        throw new Error(msg);
+      }
+      return data;
+    } catch (err) {
+      if (err && (err.name === 'AbortError' || (ctrl && ctrl.signal.aborted))) {
+        const abortErr = new Error('Request superseded');
+        abortErr.name = 'AbortError';
+        abortErr.isAborted = true;
+        throw abortErr;
+      }
+      throw err;
+    } finally {
+      if (abortKey && ctrl && controllers.get(abortKey) === ctrl) {
+        controllers.delete(abortKey);
+      }
     }
-    return data;
   }
 
   function skeletonHtml(lines = 3) {

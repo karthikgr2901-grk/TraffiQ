@@ -1,0 +1,7 @@
+{
+  "bengaluru_daily_test_batch_ms": 1.611,
+  "bengaluru_daily_per_row_ms": 0.0012,
+  "test_rows": 1341,
+  "residual_mean": -0.094,
+  "residual_std": 20.623
+}

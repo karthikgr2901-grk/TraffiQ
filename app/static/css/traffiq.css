@@ -549,6 +549,26 @@ a:hover { text-decoration: underline; }
   flex-direction: column;
   gap: 4px;
   margin-bottom: 10px;
+  min-width: 0;
+}
+.tq-form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.tq-form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.tq-input, .tq-select, .tq-textarea {
+  max-width: 100%;
+  min-width: 0;
+}
+@media (max-width: 768px) {
+  .tq-form-grid-2, .tq-form-grid-3 {
+    grid-template-columns: 1fr;
+  }
 }
 .tq-label {
   font-size: 12px;

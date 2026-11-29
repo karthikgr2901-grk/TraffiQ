@@ -22,7 +22,14 @@ from app.services.feed_service import (
     convert_feed_item_to_incident,
     list_feed_sources,
 )
-from app.services.incident_service import create_incident, list_incidents, update_incident_status
+from app.services.incident_service import (
+    cleanup_expired_news,
+    create_incident,
+    delete_incident,
+    list_incidents,
+    update_incident,
+    update_incident_status,
+)
 
 
 api_admin = Blueprint("api_admin", __name__, url_prefix="/api/admin")
@@ -163,16 +170,58 @@ def admin_activate_model():
         return jsonify({"error": str(exc)}), 400
 
 
+@api_admin.post("/news")
 @api_admin.post("/incidents")
 @csrf_protected
 @admin_required
 def admin_create_incident():
-    data = request.get_json(silent=True) or {}
+    if request.content_type and "multipart/form-data" in request.content_type:
+        data = request.form.to_dict()
+        image_file = request.files.get("image")
+    else:
+        data = request.get_json(silent=True) or {}
+        image_file = None
     try:
-        inc = create_incident(data, session["admin_user_id"], session["admin_username"])
+        inc = create_incident(data, session["admin_user_id"], session["admin_username"], image_file=image_file)
         return jsonify({"ok": True, "incident": inc}), 201
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
+
+
+@api_admin.put("/news/<int:inc_id>")
+@csrf_protected
+@admin_required
+def admin_update_news(inc_id: int):
+    if request.content_type and "multipart/form-data" in request.content_type:
+        data = request.form.to_dict()
+        image_file = request.files.get("image")
+    else:
+        data = request.get_json(silent=True) or {}
+        image_file = None
+    try:
+        inc = update_incident(inc_id, data, session["admin_user_id"], session["admin_username"], image_file=image_file)
+        return jsonify({"ok": True, "incident": inc})
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@api_admin.delete("/news/<int:inc_id>")
+@csrf_protected
+@admin_required
+def admin_delete_news(inc_id: int):
+    try:
+        delete_incident(inc_id, session["admin_user_id"], session["admin_username"])
+        return jsonify({"ok": True})
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@api_admin.post("/news/cleanup")
+@csrf_protected
+@admin_required
+def admin_cleanup_news():
+    res = cleanup_expired_news()
+    return jsonify({"ok": True, **res})
 
 
 @api_admin.patch("/incidents/<int:inc_id>/status")
