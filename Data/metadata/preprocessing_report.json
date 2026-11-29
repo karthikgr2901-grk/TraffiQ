@@ -1,0 +1,78 @@
+{
+  "bengaluru_daily": {
+    "city_id": "bengaluru",
+    "source_file": "Banglore_traffic_Dataset.csv",
+    "output_file": "D:\\TraffiQ 1\\Data\\processed\\bengaluru\\bengaluru_daily_clean.csv",
+    "initial_rows": 8936,
+    "cleaned_rows": 8936,
+    "invalid_dates_removed": 0,
+    "duplicate_rows_removed": 0,
+    "impossible_values_removed": 0,
+    "category_distribution": {
+      "HIGH": 5557,
+      "NEUTRAL": 2074,
+      "LOW": 1305
+    }
+  },
+  "bengaluru_hotspots": {
+    "city_id": "bengaluru",
+    "junctions": 558,
+    "hourly_observations": 93744,
+    "invalid_coords_removed": 0
+  },
+  "chennai": {
+    "city_id": "chennai",
+    "segments_clean": 5000,
+    "hourly_observations": 85067,
+    "invalid_removed": 0,
+    "category_distribution": {
+      "LOW": 3916,
+      "NEUTRAL": 993,
+      "HIGH": 91
+    }
+  },
+  "delhi": {
+    "city_id": "delhi",
+    "segments_clean": 4993,
+    "hourly_observations": 86523,
+    "invalid_removed": 7,
+    "category_distribution": {
+      "LOW": 3640,
+      "NEUTRAL": 1260,
+      "HIGH": 93
+    }
+  },
+  "hyderabad": {
+    "city_id": "hyderabad",
+    "segments_clean": 5000,
+    "hourly_observations": 94971,
+    "invalid_removed": 0,
+    "category_distribution": {
+      "LOW": 2764,
+      "NEUTRAL": 1917,
+      "HIGH": 319
+    }
+  },
+  "mumbai": {
+    "city_id": "mumbai",
+    "segments_clean": 2671,
+    "hourly_observations": 27783,
+    "invalid_removed": 0,
+    "category_distribution": {
+      "LOW": 2179,
+      "NEUTRAL": 461,
+      "HIGH": 31
+    }
+  },
+  "pune": {
+    "city_id": "pune",
+    "segments_clean": 3264,
+    "hourly_observations": 39911,
+    "invalid_removed": 5,
+    "category_distribution": {
+      "LOW": 2785,
+      "NEUTRAL": 436,
+      "HIGH": 43
+    }
+  }
+}

@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="tq-page">
+  <div class="tq-page-header">
+    <div>
+      <h1 class="tq-page-title">Historical Traffic Analytics</h1>
+      <p class="tq-page-subtitle">Reproducible statistical summaries, area comparisons, hourly/monthly trends, holiday comparisons, and hour-by-day heatmaps.</p>
+    </div>
+    <a id="anExportBtn" href="/api/analytics/export?city_id=bengaluru" class="tq-btn tq-btn-primary">Export Analytics CSV</a>
+  </div>
+
+  <div id="anKpis" class="tq-kpi-row" style="margin-bottom:14px;"></div>
+
+  <div class="tq-grid-2" style="margin-bottom:14px;">
+    <div class="tq-section">
+      <div class="tq-section-title"><span>Area / Corridor Comparison</span></div>
+      <div id="anLocChart" style="height:240px;"></div>
+    </div>
+    <div class="tq-section">
+      <div class="tq-section-title"><span>Hourly Pattern</span><span id="anHourlySrc" style="font-size:11px;text-transform:none;"></span></div>
+      <div id="anHourlyChart" style="height:240px;"></div>
+    </div>
+  </div>
+
+  <div class="tq-grid-2" style="margin-bottom:14px;">
+    <div class="tq-section">
+      <div class="tq-section-title"><span>Monthly Historical Trend</span></div>
+      <div id="anMonthlyChart" style="height:220px;"></div>
+    </div>
+    <div class="tq-section">
+      <div class="tq-section-title"><span>Holiday vs Weekday &amp; Weekend Comparison</span></div>
+      <div id="anHolidayBox"></div>
+    </div>
+  </div>
+
+  <div class="tq-section">
+    <div class="tq-section-title"><span>Hour-by-Day Traffic Heatmap</span><span id="anHeatMetric" style="font-size:11px;text-transform:none;"></span></div>
+    <div id="anHeatmapTable" class="tq-table-wrap"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  async function loadAnalytics() {
+    const cityId = TraffiQ.getSelectedCity();
+    document.getElementById('anExportBtn').href = `/api/analytics/export?city_id=${cityId}`;
+
+    const [sum, locs, hourly, monthly, hols, heat] = await Promise.all([
+      TraffiQ.apiFetch(`/api/analytics/summary?city_id=${cityId}`),
+      TraffiQ.apiFetch(`/api/analytics/locations?city_id=${cityId}`),
+      TraffiQ.apiFetch(`/api/analytics/hourly?city_id=${cityId}`),
+      TraffiQ.apiFetch(`/api/analytics/monthly?city_id=${cityId}`),
+      TraffiQ.apiFetch(`/api/analytics/holidays?city_id=${cityId}`),
+      TraffiQ.apiFetch(`/api/analytics/heatmap?city_id=${cityId}`),
+    ]);
+
+    const stats = sum.statistics || {};
+    const cong = stats.congestion_level || stats.congestion_pct || {};
+    const spd = stats.avg_speed_kmph || stats.speed_kmph || {};
+    const dist = sum.category_distribution || {};
+    document.getElementById('anKpis').innerHTML = `
+      <div class="tq-kpi"><div class="tq-kpi-label">Observations</div><div class="tq-kpi-value">${(sum.record_count || 0).toLocaleString()}</div><div class="tq-kpi-note">${TraffiQ.escapeHtml(sum.date_range || '')}</div></div>
+      <div class="tq-kpi"><div class="tq-kpi-label">Mean Congestion</div><div class="tq-kpi-value">${cong.mean ?? 'N/A'}%</div><div class="tq-kpi-note">Median: ${cong.median ?? 'N/A'}%</div></div>
+      <div class="tq-kpi"><div class="tq-kpi-label">Mean Speed</div><div class="tq-kpi-value">${spd.mean ?? 'N/A'} km/h</div><div class="tq-kpi-note">Std: ${spd.std ?? 'N/A'}</div></div>
+      <div class="tq-kpi"><div class="tq-kpi-label">Category Split</div><div class="tq-kpi-value" style="font-size:13px;">LOW ${dist.LOW || 0} | NEU ${dist.NEUTRAL || 0} | HIGH ${dist.HIGH || 0}</div></div>
+    `;
+
+    const locList = (locs.locations || []).slice(0, 12);
+    TraffiQCharts.renderBarOrLine('anLocChart', locList.map(l => l.name.slice(0, 18)), locList.map(l => l.mean_congestion), {
+      type: 'bar',
+      label: 'Mean Congestion (%)',
+      color: '#176B87',
+    });
+
+    document.getElementById('anHourlySrc').textContent = hourly.source || '';
+    const hrSeries = hourly.series || [];
+    TraffiQCharts.renderBarOrLine('anHourlyChart', hrSeries.map(s => s.label), hrSeries.map(s => s.value), {
+      type: 'line',
+      label: 'Hourly Intensity',
+      color: '#31748A',
+    });
+
+    const mSeries = monthly.series || [];
+    if (mSeries.length) {
+      TraffiQCharts.renderBarOrLine('anMonthlyChart', mSeries.map(s => s.month), mSeries.map(s => s.congestion_level), {
+        type: 'line',
+        label: 'Monthly Mean Congestion (%)',
+        color: '#176B87',
+      });
+    } else {
+      document.getElementById('anMonthlyChart').innerHTML = `<div class="tq-notice">${TraffiQ.escapeHtml(monthly.note || 'Monthly series unavailable.')}</div>`;
+    }
+
+    if (hols.available && (hols.comparison || []).length) {
+      document.getElementById('anHolidayBox').innerHTML = `
+        <table class="tq-table">
+          <thead><tr><th>Day Group</th><th>Count</th><th>Mean Congestion</th><th>Mean Speed</th></tr></thead>
+          <tbody>
+            ${hols.comparison.map(r => `<tr><td><strong>${TraffiQ.escapeHtml(r.group)}</strong></td><td>${r.observations}</td><td>${r.mean_congestion}%</td><td>${r.mean_speed_kmph} km/h</td></tr>`).join('')}
+          </tbody>
+        </table>`;
+    } else {
+      document.getElementById('anHolidayBox').innerHTML = `<div class="tq-notice">${TraffiQ.escapeHtml(hols.note || 'Holiday comparison unavailable for this dataset.')}</div>`;
+    }
+
+    document.getElementById('anHeatMetric').textContent = heat.metric || '';
+    const mat = heat.matrix || [];
+    const maxV = Math.max(...mat.flatMap(r => r.hours), 1);
+    document.getElementById('anHeatmapTable').innerHTML = `
+      <table class="tq-table" style="font-size:11px;">
+        <thead><tr><th>Day</th>${Array.from({ length: 24 }, (_, h) => `<th>${String(h).padStart(2, '0')}</th>`).join('')}</tr></thead>
+        <tbody>
+          ${mat.map(r => `<tr><td><strong>${TraffiQ.escapeHtml(r.day)}</strong></td>${r.hours.map(v => {
+            const ratio = v / maxV;
+            const bg = ratio > 0.66 ? '#F9E6E6' : (ratio > 0.33 ? '#FBF1DF' : '#E4F2EA');
+            return `<td style="background:${bg};text-align:center;padding:5px 3px;">${v}</td>`;
+          }).join('')}</tr>`).join('')}
+        </tbody>
+      </table>`;
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    loadAnalytics();
+    window.addEventListener('traffiq:city-changed', loadAnalytics);
+  });
+})();
+</script>
+{% endblock %}

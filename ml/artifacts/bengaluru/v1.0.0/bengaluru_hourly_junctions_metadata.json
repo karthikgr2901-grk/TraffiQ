@@ -1,0 +1,114 @@
+{
+  "city_id": "bengaluru",
+  "model_key": "bengaluru_hourly_junctions",
+  "model_name": "RandomForestRegressor",
+  "version": "v1.0.0",
+  "dataset_version": "bengaluru_hotspots_v1",
+  "training_date": "2026-11-29T10:05:23.110605+00:00",
+  "split_sizes": {
+    "train": 65520,
+    "val": 14112,
+    "test": 14112
+  },
+  "target_definition": "Hourly Junction Jam Share (%) across 168 hours of week",
+  "feature_schema": [
+    "corridor",
+    "police_station",
+    "lat",
+    "lon",
+    "day_of_week",
+    "hour",
+    "is_weekend",
+    "is_morning_peak",
+    "is_evening_peak",
+    "sin_hour",
+    "cos_hour",
+    "sin_dow",
+    "cos_dow"
+  ],
+  "candidate_comparison": {
+    "HourOfWeekMeanBaseline": {
+      "val": {
+        "mae": 8.2172,
+        "rmse": 15.341,
+        "mse": 235.3469,
+        "r2": 0.1702,
+        "wape_pct": 106.46
+      },
+      "test": {
+        "mae": 7.4629,
+        "rmse": 13.9109,
+        "mse": 193.5131,
+        "r2": 0.1826,
+        "wape_pct": 109.29
+      }
+    },
+    "Ridge": {
+      "val": {
+        "mae": 9.1026,
+        "rmse": 15.4329,
+        "mse": 238.1758,
+        "r2": 0.1603,
+        "wape_pct": 117.93
+      },
+      "test": {
+        "mae": 8.5017,
+        "rmse": 14.0118,
+        "mse": 196.3295,
+        "r2": 0.1707,
+        "wape_pct": 124.5
+      }
+    },
+    "HistGradientBoostingRegressor": {
+      "val": {
+        "mae": 8.31,
+        "rmse": 16.0058,
+        "mse": 256.1846,
+        "r2": 0.0968,
+        "wape_pct": 107.67
+      },
+      "test": {
+        "mae": 7.6938,
+        "rmse": 13.9349,
+        "mse": 194.1827,
+        "r2": 0.1798,
+        "wape_pct": 112.67
+      }
+    },
+    "RandomForestRegressor": {
+      "val": {
+        "mae": 8.0305,
+        "rmse": 15.4847,
+        "mse": 239.7761,
+        "r2": 0.1546,
+        "wape_pct": 104.04
+      },
+      "test": {
+        "mae": 7.179,
+        "rmse": 13.3548,
+        "mse": 178.3495,
+        "r2": 0.2467,
+        "wape_pct": 105.13
+      }
+    }
+  },
+  "evaluation_metrics": {
+    "mae": 7.179,
+    "rmse": 13.3548,
+    "mse": 178.3495,
+    "r2": 0.2467,
+    "wape_pct": 105.13
+  },
+  "validation_metrics": {
+    "mae": 8.0305,
+    "rmse": 15.4847,
+    "mse": 239.7761,
+    "r2": 0.1546,
+    "wape_pct": 104.04
+  },
+  "prediction_interval_p80": 11.65,
+  "forecast_horizon": "Hour-of-week junction congestion profile (0-167)",
+  "known_limitations": [
+    "Models recurring weekly jam-share patterns from BTP junction profiles; does not contain specific calendar dates or holiday observations."
+  ]
+}

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{{ page_title }} | TraffiQ</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icons/favicon.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/traffiq.css') }}">
+  <style>
+    .tq-search-wrap { position: relative; flex: 1; min-width: 170px; display: flex; }
+    .tq-search-dropdown {
+      position: absolute; top: 36px; left: 0; right: 0; background: #FFFFFF; color: #17252E;
+      border: 1px solid #CED8DD; border-radius: 5px; z-index: 1200; display: none; max-height: 280px; overflow-y: auto;
+    }
+    .tq-search-item {
+      display: block; width: 100%; text-align: left; padding: 8px 10px; border: none;
+      border-bottom: 1px solid #E9EEF0; background: #FFFFFF; cursor: pointer; font-family: inherit; font-size: 12.5px;
+    }
+    .tq-search-item:hover { background: #F4F6F7; }
+  </style>
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <header class="tq-topbar">
+    <a class="tq-brand" href="{{ url_for('pages.overview') }}" aria-label="TraffiQ Home">
+      <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="6" fill="#243641"/>
+        <circle cx="15" cy="15" r="8" fill="none" stroke="#E9EEF0" stroke-width="2.6"/>
+        <path d="M18 18 L25 25" stroke="#31748A" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="15" cy="15" r="2.6" fill="#33865B"/>
+      </svg>
+      <span>TraffiQ</span>
+      <span class="tq-brand-sub">Smart Traffic. Smarter Decisions.</span>
+    </a>
+
+    <div class="tq-top-controls">
+      <label for="globalCitySelect" class="sr-only" style="position:absolute;left:-9999px;">Select City</label>
+      <select id="globalCitySelect" class="tq-top-select" aria-label="Select City">
+        {% for c in cities %}
+          <option value="{{ c.id }}">{{ c.name }} ({{ c.region }})</option>
+        {% endfor %}
+      </select>
+
+      <div class="tq-search-wrap">
+        <input id="globalLocationSearch" class="tq-top-input" type="search" placeholder="Search area, road, or corridor..." aria-label="Search area or corridor">
+        <div id="globalSearchResults" class="tq-search-dropdown" role="listbox"></div>
+      </div>
+    </div>
+
+    <div class="tq-top-actions">
+      <span class="tq-status-pill" title="Forecast & Historical Intelligence Active">
+        <span class="tq-status-dot" aria-hidden="true"></span>
+        <span id="globalTimeContext" class="tabular">IST</span>
+      </span>
+      <a class="tq-top-link" href="{{ url_for('pages.traffic_news') }}" title="Verified Traffic Alerts">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        Alerts
+      </a>
+      {% if is_admin %}
+        <a class="tq-top-link" href="{{ url_for('pages.admin_dashboard') }}">Admin ({{ admin_username }})</a>
+      {% else %}
+        <a class="tq-top-link" href="{{ url_for('pages.admin_login_page') }}">Admin</a>
+      {% endif %}
+    </div>
+  </header>
+
+  <nav class="tq-subnav" aria-label="Primary Navigation">
+    {% set nav_items = [
+      ('overview', 'pages.overview', 'Overview'),
+      ('map', 'pages.traffic_map', 'Traffic Map'),
+      ('prediction', 'pages.prediction', 'Prediction'),
+      ('journey', 'pages.journey', 'Journey Planner'),
+      ('peak_hours', 'pages.peak_hours', 'Peak Hours'),
+      ('calendar', 'pages.traffic_calendar', 'Traffic Calendar'),
+      ('feed', 'pages.traffic_feed', 'Traffic Feed'),
+      ('news', 'pages.traffic_news', 'Traffic News'),
+      ('analytics', 'pages.analytics', 'Analytics'),
+      ('advisor', 'pages.advisor', 'AI Advisor'),
+      ('management', 'pages.management', 'Management'),
+      ('models', 'pages.models_info', 'Data & Models'),
+      ('about', 'pages.about', 'About')
+    ] %}
+    {% for key, endpoint, label in nav_items %}
+      <a class="tq-nav-item {% if active_page == key %}active{% endif %}" href="{{ url_for(endpoint) }}">{{ label }}</a>
+    {% endfor %}
+  </nav>
+
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block footer %}
+  <footer class="tq-footer">
+    <div>
+      <strong>TraffiQ</strong> — Multi-City Predictive Traffic Intelligence &amp; Travel Guidance Platform. Predictions are statistical estimates based on historical datasets, not guaranteed road conditions.
+    </div>
+    <div style="display:flex;gap:14px;">
+      <a href="{{ url_for('pages.privacy') }}">Privacy Policy</a>
+      <a href="{{ url_for('pages.terms') }}">Terms of Use</a>
+      <a href="{{ url_for('pages.models_info') }}">Model Transparency</a>
+    </div>
+  </footer>
+  {% endblock %}
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" crossorigin=""></script>
+  <script src="{{ url_for('static', filename='js/traffiq-core.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/traffiq-map.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/traffiq-charts.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

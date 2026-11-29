@@ -1,0 +1,559 @@
+junction_id,name,corridor,police_station,agency,lat,lon,jam_share_pct,peak_jam_share_pct,peak_hour_of_week,typical_queue_m,severe_or_high_pct,recurring_pct,alerts
+btp:10,Indiranasgar13th Main Junction,IRR(Thanisandra road),Jeevanbheemanagar,Bengaluru Traffic Police,12.96467,77.64172,95.0,95.0,158,270.0,6.0,92.0,3186
+btp:25,Varthur - Sarjapur Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.93795,77.74575,90.0,90.0,158,436.0,41.0,84.0,2274
+btp:3,Shivajinagar (BRV) Junction,Old Madras Road,Cubbon Park,Bengaluru Traffic Police,12.97826,77.60129,88.0,100.0,138,270.0,4.0,89.0,4153
+btp:1,Goruguntepalya Junction,Tumkur Road,Yeshwanthpura,Bengaluru Traffic Police,13.03183,77.54083,85.0,100.0,63,406.0,41.0,96.0,5712
+btp:13,TC Palya - OM Road Junction,Non-corridor,K.R. Pura,Bengaluru Traffic Police,13.02025,77.71004,80.0,100.0,19,348.0,25.0,83.0,2975
+btp:0,Gokuldas Images Junction,Tumkur Road,Yeshwanthpura,Bengaluru Traffic Police,13.0302,77.53628,72.0,100.0,35,388.0,22.0,95.0,6375
+btp:11,Johnson Market,Mysore Road,Ashok Nagar,Bengaluru Traffic Police,12.96409,77.60662,68.0,94.0,67,368.0,18.0,88.0,3139
+btp:4,Arts and Crafts Circle,Old Madras Road,Shivajinagar,Bengaluru Traffic Police,12.976,77.60683,65.0,100.0,137,280.0,8.0,92.0,4045
+btp:6,ISRO Junction - Airport rd,Old Airport Road,Jeevanbheemanagar,Bengaluru Traffic Police,12.95928,77.65361,58.0,100.0,67,338.0,21.0,72.0,3701
+btp:102,Coles Park Junction,Non-corridor,Shivajinagar,Bengaluru Traffic Police,12.98541,77.6064,58.0,100.0,160,338.0,18.0,86.0,859
+btp:5,Kundanahalli Gate Junction,Varthur Road,Whitefield,Bengaluru Traffic Police,12.95606,77.71626,55.0,94.0,64,406.0,33.0,82.0,3799
+btp:7,Hopefarm Junction,Non-corridor,Mahadevapura,Bengaluru Traffic Police,12.98491,77.753,48.0,100.0,91,300.0,12.0,93.0,3547
+btp:40,Varthur Main Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.94293,77.74725,48.0,66.0,132,388.0,28.0,89.0,1711
+btp:81,Yelhanka Circle,Non-corridor,Yelahanka,Bengaluru Traffic Police,13.09734,77.59241,48.0,74.0,134,464.0,47.0,15.0,1036
+btp:9,D'Souza Circle,Mysore Road,Ashok Nagar,Bengaluru Traffic Police,12.96731,77.60855,45.0,97.0,65,348.0,25.0,92.0,3417
+btp:38,Indiranasgar13th Main Junction,IRR(Thanisandra road),Jeevanbheemanagar,Bengaluru Traffic Police,12.97028,77.64133,42.0,100.0,140,353.0,10.0,70.0,1718
+btp:16,Vishweswaraiah Junctio (Uttamsagar),Non-corridor,Banaswadi,Bengaluru Traffic Police,13.00574,77.63979,40.0,100.0,32,406.0,24.0,92.0,2682
+btp:29,Mekhri Circle,Bellary Road 1,R.T. Nagar,Bengaluru Traffic Police,13.01439,77.58559,40.0,92.0,91,310.0,16.0,49.0,2031
+btp:140,CMR Circle,Non-corridor,Banaswadi,Bengaluru Traffic Police,13.02292,77.63734,40.0,88.0,164,320.0,19.0,40.0,654
+btp:19,Basaweshwara Circle,Bellary Road 1,Cubbon Park,Bengaluru Traffic Police,12.98391,77.58992,38.0,80.0,42,348.0,16.0,85.0,2658
+btp:75,Kanakapura Road - Ring Road Junction,ORR West 1,J.P. Nagar,Bengaluru Traffic Police,12.90671,77.57705,38.0,67.0,67,270.0,6.0,36.0,1072
+btp:85,Mysore Road - - Madhu Petrol Bunk Junction,Mysore Road,Kengeri,Bengaluru Traffic Police,12.91156,77.48461,35.0,74.0,162,310.0,11.0,51.0,1023
+btp:12,Kanakapura Road - Ring Road Junction,ORR West 1,J.P. Nagar,Bengaluru Traffic Police,12.90638,77.57353,32.0,100.0,67,320.0,15.0,89.0,3029
+btp:33,Mekhri Circle,Bellary Road 1,Sadashivanagar,Bengaluru Traffic Police,13.01485,77.58323,32.0,83.0,114,484.0,41.0,40.0,1780
+btp:51,Market cricle,Non-corridor,Bellandur,Bengaluru Traffic Police,12.91436,77.67704,32.0,69.0,63,378.0,29.0,41.0,1363
+btp:23,Kadubeesanahalli - ORR Junction,Non-corridor,HAL Old Airport,Bengaluru Traffic Police,12.93795,77.69747,30.0,83.0,65,368.0,22.0,78.0,2281
+btp:24,29th Main Road BTM Layout Junction,Non-corridor,Mico Layout,Bengaluru Traffic Police,12.91499,77.61494,28.0,87.0,139,270.0,2.0,79.0,2278
+btp:26,Market cricle,Non-corridor,Bellandur,Bengaluru Traffic Police,12.91202,77.68069,25.0,94.0,67,396.0,31.0,70.0,2141
+btp:27,Elite Junction,Non-corridor,Upparpet,Bengaluru Traffic Police,12.97801,77.57342,25.0,97.0,118,328.0,12.0,72.0,2110
+btp:28,Varthur - Sarjapur Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.9198,77.73643,25.0,92.0,133,426.0,35.0,18.0,2097
+btp:30,Varthur Road,Varthur Road,Whitefield,Bengaluru Traffic Police,12.95581,77.72309,25.0,89.0,65,484.0,49.0,74.0,1917
+btp:35,Banashankari Bus Stand Junction,Non-corridor,K.S. Layout,Bengaluru Traffic Police,12.91629,77.57331,25.0,89.0,106,328.0,14.0,50.0,1747
+btp:121,Yeshwanthpura Circle,Tumkur Road,Yeshwanthpura,Bengaluru Traffic Police,13.02021,77.55598,25.0,78.0,94,300.0,13.0,12.0,755
+btp:50,Hebbal Flyover Junction,Bellary Road 1,Kodigehalli,Bengaluru Traffic Police,13.04296,77.58902,22.0,91.0,114,378.0,24.0,96.0,1386
+btp:135,Chaudraya Circle / Udaya TV Circle (Cantonment Junction),Non-corridor,High ground,Bengaluru Traffic Police,12.99424,77.59653,22.0,72.0,19,320.0,8.0,34.0,673
+btp:32,Trinity Circle,Old Madras Road,Halasur,Bengaluru Traffic Police,12.97111,77.61653,20.0,81.0,67,280.0,8.0,86.0,1849
+btp:66,MS Ramaiah Hospital Junction,Non-corridor,Sadashivanagar,Bengaluru Traffic Police,13.02982,77.57087,20.0,71.0,65,290.0,1.0,31.0,1161
+btp:68,ESI (k r puram),Non-corridor,Mahadevapura,Bengaluru Traffic Police,12.99491,77.69833,20.0,88.0,163,416.0,37.0,53.0,1128
+btp:232,Ballari Road,Non-corridor,Devanahalli Airport,Bengaluru Traffic Police,13.22947,77.68979,20.0,72.0,136,260.0,0.0,5.0,334
+btp:8,Old Madras Road - NGEF Junction,Old Madras Road,Banaswadi,Bengaluru Traffic Police,12.98809,77.65082,18.0,98.0,34,562.0,61.0,93.0,3481
+btp:69,Yelhanka Circle,Non-corridor,Yelahanka,Bengaluru Traffic Police,13.09592,77.59387,18.0,61.0,62,396.0,32.0,0.0,1123
+btp:89,Vibgyor High School Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.94594,77.71772,18.0,87.0,33,436.0,39.0,0.0,957
+btp:128,Hennur Bagalur Road,Non-corridor,Hennuru,Bengaluru Traffic Police,13.05174,77.64563,18.0,61.0,88,290.0,11.0,9.0,718
+btp:139,3rd Cross Road,Airport New South Road,Hennuru,Bengaluru Traffic Police,13.03827,77.64121,18.0,62.0,18,300.0,16.0,68.0,656
+btp:157,Yelahanka Road,Non-corridor,Yelahanka,Bengaluru Traffic Police,13.08108,77.54804,18.0,71.0,139,378.0,15.0,7.0,537
+btp:164,K H Road - Siddaiah Road Junction (BMTC - Big Bazaar),Non-corridor,Wilson Garden,Bengaluru Traffic Police,12.95338,77.592,18.0,50.0,34,320.0,18.0,36.0,518
+btp:39,Shantala Junction,Non-corridor,Chamarajpet,Bengaluru Traffic Police,12.97074,77.57035,15.0,89.0,90,388.0,29.0,86.0,1715
+btp:46,5th Main HSR,ORR East 1,HSR Layout,Bengaluru Traffic Police,12.91658,77.63361,15.0,69.0,66,328.0,6.0,2.0,1449
+btp:52,Rajalakshmi Kalyana Mantapa,Non-corridor,Jayanagara,Bengaluru Traffic Police,12.91729,77.58177,15.0,94.0,67,328.0,13.0,54.0,1361
+btp:55,BM Shri Junction (CMH - 100 Ft Road) Junction,IRR(Thanisandra road),Jeevanbheemanagar,Bengaluru Traffic Police,12.9778,77.64073,15.0,91.0,90,270.0,14.0,43.0,1356
+btp:70,Yelhanka Circle,Bellary Road 2,Yelahanka,Bengaluru Traffic Police,13.09613,77.59563,15.0,81.0,67,348.0,19.0,25.0,1121
+btp:71,Jyothi School Junction,Airport New South Road,Banaswadi,Bengaluru Traffic Police,13.01435,77.62722,15.0,97.0,33,310.0,9.0,51.0,1093
+btp:162,Ring road - Near Kengunte Junction,Non-corridor,Jnanabharathi,Bengaluru Traffic Police,12.95949,77.50379,15.0,44.0,113,280.0,2.0,3.0,520
+btp:279,Geethanjali jn,Non-corridor,Malleshwaram,Bengaluru Traffic Police,13.00185,77.57108,15.0,40.0,138,328.0,15.0,0.0,253
+btp:2,Ayyappa Temple Junction,Hosur Road,Madiwala,Bengaluru Traffic Police,12.92691,77.61906,12.0,100.0,166,338.0,19.0,97.0,4382
+btp:15,Gear School road,Non-corridor,Bellandur,Bengaluru Traffic Police,12.91608,77.69824,12.0,100.0,65,388.0,27.0,77.0,2686
+btp:22,Panathur Main Road,Non-corridor,HAL Old Airport,Bengaluru Traffic Police,12.93611,77.70609,12.0,100.0,33,348.0,11.0,86.0,2304
+btp:44,"Veerannapalya Junction (BEL,HO)",ORR North 1,Hennuru,Bengaluru Traffic Police,13.0417,77.61559,12.0,80.0,41,416.0,43.0,54.0,1463
+btp:47,Jigani Industrial Estate Road,Non-corridor,Electronic City,Bengaluru Traffic Police,12.81696,77.67713,12.0,72.0,66,363.0,29.0,99.0,1440
+btp:61,Kodigehalli Road,Non-corridor,K.R. Pura,Bengaluru Traffic Police,13.00444,77.71356,12.0,78.0,133,310.0,11.0,81.0,1234
+btp:62,"Veerannapalya Junction (BEL,HO)",ORR North 1,Hebbala,Bengaluru Traffic Police,13.04337,77.60833,12.0,80.0,132,572.0,52.0,57.0,1228
+btp:76,Vinayaka Circle,Bellary Road 1,High ground,Bengaluru Traffic Police,12.99248,77.58524,12.0,60.0,114,280.0,8.0,52.0,1066
+btp:86,Banaswadi Road,Non-corridor,Banaswadi,Bengaluru Traffic Police,13.00239,77.63357,12.0,69.0,19,348.0,20.0,67.0,1015
+btp:101,Subedar Chatram Road near Sheshadripuram PS,Non-corridor,Sheshadripuram,Bengaluru Traffic Police,12.98704,77.57237,12.0,58.0,135,315.0,11.0,70.0,860
+btp:122,Ramamurthy Nagar Junction,ORR North 1,Banaswadi,Bengaluru Traffic Police,13.01347,77.66202,12.0,54.0,120,401.0,26.0,0.0,748
+btp:143,Lower Agaram (India Garage) Junction,Non-corridor,Ashok Nagar,Bengaluru Traffic Police,12.96271,77.61842,12.0,44.0,66,310.0,4.0,4.0,642
+btp:165,27th Cross Jayanagar (Ganapathi Temple),Non-corridor,Jayanagara,Bengaluru Traffic Police,12.93226,77.58031,12.0,51.0,33,320.0,1.0,19.0,517
+btp:183,Maratahalli Bridge Junction,Varthur Road,HAL Old Airport,Bengaluru Traffic Police,12.95673,77.70292,12.0,34.0,65,358.0,32.0,0.0,474
+btp:258,Devasandra (k r puram),Non-corridor,K.R. Pura,Bengaluru Traffic Police,13.01249,77.69931,12.0,51.0,32,426.0,36.0,10.0,286
+btp:275,Indiranasgar13th Main Junction,IRR(Thanisandra road),Jeevanbheemanagar,Bengaluru Traffic Police,12.97002,77.6388,12.0,70.0,141,290.0,1.0,23.0,256
+btp:360,Hesaraghatta Junction,Non-corridor,Peenya,Bengaluru Traffic Police,13.03863,77.5086,12.0,22.0,140,333.0,26.0,0.0,130
+btp:14,Outer Ring Road,Non-corridor,Banaswadi,Bengaluru Traffic Police,12.99842,77.67253,10.0,97.0,33,484.0,46.0,82.0,2810
+btp:34,Gear School road,Non-corridor,Bellandur,Bengaluru Traffic Police,12.91165,77.69803,10.0,97.0,32,328.0,18.0,72.0,1756
+btp:36,Hoodi Junction,Non-corridor,Mahadevapura,Bengaluru Traffic Police,12.99282,77.71639,10.0,98.0,34,436.0,35.0,64.0,1725
+btp:37,Wilson Garden12th Cross Junction,Non-corridor,Wilson Garden,Bengaluru Traffic Police,12.94485,77.59662,10.0,72.0,88,300.0,16.0,71.0,1721
+btp:42,Arbindo Circle,Non-corridor,Jayanagara,Bengaluru Traffic Police,12.91696,77.58602,10.0,94.0,91,320.0,18.0,50.0,1541
+btp:48,Varthur Lake Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.94117,77.74669,10.0,74.0,65,920.0,81.0,45.0,1395
+btp:98,Hopefarm Junction,Non-corridor,Whitefield,Bengaluru Traffic Police,12.98123,77.75171,10.0,55.0,42,338.0,18.0,68.0,880
+btp:108,Devanga Hostel Junction,Mysore Road,Halasuru Gate,Bengaluru Traffic Police,12.96438,77.58908,10.0,50.0,115,310.0,4.0,81.0,834
+btp:118,Manipal Centre Junction,Old Madras Road,Halasur,Bengaluru Traffic Police,12.97605,77.61451,10.0,50.0,91,290.0,3.0,59.0,775
+btp:120,KCG Hospital Junction,Non-corridor,Malleshwaram,Bengaluru Traffic Police,12.99708,77.5713,10.0,81.0,82,358.0,16.0,41.0,771
+btp:126,Santhe Circle,Bellary Road 2,Yelahanka,Bengaluru Traffic Police,13.09984,77.59971,10.0,51.0,64,348.0,20.0,64.0,727
+btp:127,Itmadu Junction,ORR West 1,Banashankari,Bengaluru Traffic Police,12.92727,77.54516,10.0,51.0,133,338.0,22.0,62.0,718
+btp:132,DM Road Junction (Basavangudi),Non-corridor,Basavanagudi,Bengaluru Traffic Police,12.9436,77.57121,10.0,51.0,33,260.0,1.0,0.0,693
+btp:133,Old Madras Road,Non-corridor,K.R. Pura,Bengaluru Traffic Police,13.02259,77.71386,10.0,78.0,133,572.0,54.0,30.0,686
+btp:141,1st Main Road,Non-corridor,K.R. Pura,Bengaluru Traffic Police,13.00469,77.71051,10.0,79.0,32,358.0,6.0,75.0,651
+btp:149,BEL Circle,ORR North 2,Jalahalli,Bengaluru Traffic Police,13.04346,77.55868,10.0,56.0,43,260.0,1.0,0.0,575
+btp:163,Hosa Road,Non-corridor,Electronic City,Bengaluru Traffic Police,12.87579,77.67099,10.0,55.0,139,320.0,11.0,20.0,520
+btp:195,Sadahalli Gate Junction (Airport Road),Bellary Road 2,Chikkajala,Bengaluru Traffic Police,13.18991,77.64515,10.0,60.0,90,270.0,7.0,23.0,431
+btp:213,Sarjapura Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.89579,77.72176,10.0,40.0,163,328.0,2.0,0.0,369
+btp:218,Thambuchettypalya Main Road,Non-corridor,Banaswadi,Bengaluru Traffic Police,13.01962,77.67344,10.0,42.0,139,320.0,15.0,6.0,365
+btp:248,Thambuchettypalya Main Road,Non-corridor,Banaswadi,Bengaluru Traffic Police,13.02096,77.67736,10.0,38.0,133,300.0,2.0,3.0,300
+btp:263,Whitefield - Hoskote Road,Non-corridor,K.R. Pura,Bengaluru Traffic Police,13.05191,77.76137,10.0,45.0,136,300.0,3.0,0.0,275
+btp:404,Malathhalli Main Road,Non-corridor,Jnanabharathi,Bengaluru Traffic Police,12.96781,77.50276,10.0,34.0,139,300.0,1.0,18.0,95
+btp:413,Bangalore-Mysore Road,Mysore Road,Kengeri,Bengaluru Traffic Police,12.92373,77.49392,10.0,17.0,115,270.0,3.0,0.0,86
+btp:18,Old Madras Road - 80 Feet Road Junction,Old Madras Road,Banaswadi,Bengaluru Traffic Police,12.98571,77.64524,8.0,94.0,67,348.0,17.0,88.0,2660
+btp:20,Sadashivnagar Junction,Non-corridor,Sadashivanagar,Bengaluru Traffic Police,13.01611,77.57288,8.0,100.0,90,260.0,6.0,82.0,2414
+btp:21,Naganathapura Junction,Hosur Road,Electronic City,Bengaluru Traffic Police,12.87119,77.65271,8.0,100.0,132,378.0,17.0,72.0,2337
+btp:54,Naganathapura Junction,Hosur Road,Electronic City,Bengaluru Traffic Police,12.86859,77.65412,8.0,89.0,132,280.0,15.0,52.0,1356
+btp:56,Ibblur Junction',Non-corridor,Bellandur,Bengaluru Traffic Police,12.91838,77.66837,8.0,83.0,57,368.0,29.0,66.0,1306
+btp:74,CMP Gate Junction,Hosur Road,Ashok Nagar,Bengaluru Traffic Police,12.9566,77.60559,8.0,78.0,91,358.0,9.0,39.0,1073
+btp:90,UCO Bank (Forum),Hosur Road,Adugodi,Bengaluru Traffic Police,12.93327,77.61322,8.0,100.0,145,300.0,11.0,43.0,938
+btp:96,Outer Ring Road,ORR North 2,Jalahalli,Bengaluru Traffic Police,13.04057,77.54516,8.0,64.0,91,388.0,33.0,25.0,901
+btp:113,Kadubeesanahalli - ORR Junction,ORR East 1,HAL Old Airport,Bengaluru Traffic Police,12.94443,77.69773,8.0,78.0,94,582.0,56.0,43.0,791
+btp:130,UCO Bank (Forum),Hosur Road,Adugodi,Bengaluru Traffic Police,12.93389,77.61151,8.0,55.0,34,348.0,14.0,61.0,700
+btp:134,Konanakunte Junction (Kanakapurar Road),Non-corridor,Thalagattapura,Bengaluru Traffic Police,12.89064,77.56456,8.0,89.0,139,320.0,10.0,60.0,683
+btp:142,Ring road - Near Kengunte Junction,Non-corridor,Jnanabharathi,Bengaluru Traffic Police,12.96041,77.50551,8.0,72.0,67,348.0,7.0,12.0,647
+btp:145,Indian Express Junction,CBD 2,Shivajinagar,Bengaluru Traffic Police,12.98579,77.59803,8.0,52.0,18,320.0,11.0,25.0,624
+btp:146,BEL Circle,ORR North 2,Jalahalli,Bengaluru Traffic Police,13.04287,77.55604,8.0,57.0,115,396.0,35.0,33.0,612
+btp:148,Neeladri Road,Non-corridor,Electronic City,Bengaluru Traffic Police,12.84164,77.64524,8.0,74.0,139,320.0,18.0,28.0,575
+btp:150,Hesaraghatta Junction,Tumkur Road,Chikkabanavara,Bengaluru Traffic Police,13.0471,77.50795,8.0,68.0,138,348.0,8.0,14.0,568
+btp:160,Sarjapura Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.89759,77.71841,8.0,50.0,63,310.0,13.0,0.0,527
+btp:166,Bhashyam Circle - Sadashiv Nagar,Non-corridor,Sadashivanagar,Bengaluru Traffic Police,13.00724,77.57984,8.0,44.0,82,310.0,17.0,6.0,511
+btp:168,Horamavu Junction,ORR North 1,Hennuru,Bengaluru Traffic Police,13.02062,77.65357,8.0,37.0,139,320.0,15.0,7.0,509
+btp:172,Whitefield - Hoskote Road,Non-corridor,Mahadevapura,Bengaluru Traffic Police,13.01494,77.76171,8.0,62.0,163,388.0,32.0,22.0,499
+btp:176,Whitefield Road,Non-corridor,Mahadevapura,Bengaluru Traffic Police,12.99687,77.69116,8.0,62.0,138,426.0,38.0,15.0,485
+btp:206,Old Madras Road - Double Road Junction,Old Madras Road,Jeevanbheemanagar,Bengaluru Traffic Police,12.98366,77.63876,8.0,44.0,92,358.0,50.0,18.0,400
+btp:236,Avalahalli Main Road,Non-corridor,Hennuru,Bengaluru Traffic Police,13.05592,77.65344,8.0,45.0,139,320.0,7.0,6.0,325
+btp:240,Tumkur Road,Tumkur Road,Yeshwanthpura,Bengaluru Traffic Police,13.02414,77.54842,8.0,37.0,126,310.0,15.0,0.0,312
+btp:253,Kothanur Main Road,Non-corridor,Hennuru,Bengaluru Traffic Police,13.0662,77.64155,8.0,53.0,115,310.0,9.0,15.0,295
+btp:259,Hennur Bagalur Road,Non-corridor,Hennuru,Bengaluru Traffic Police,13.06478,77.65189,8.0,42.0,63,378.0,23.0,0.0,283
+btp:291,Nandi Cross (Rani Cross),Non-corridor,Devanahalli Airport,Bengaluru Traffic Police,13.26999,77.72038,8.0,38.0,163,542.0,96.0,0.0,235
+btp:305,Mysore Road - - Madhu Petrol Bunk Junction,Mysore Road,Kengeri,Bengaluru Traffic Police,12.91349,77.48598,8.0,26.0,132,295.0,19.0,16.0,216
+btp:552,Hesaraghatta Road,Non-corridor,Chikkabanavara,Bengaluru Traffic Police,13.10143,77.48014,8.0,18.0,139,338.0,6.0,0.0,31
+btp:17,Maratahalli Bridge Junction,ORR East 1,HAL Old Airport,Bengaluru Traffic Police,12.9533,77.69897,5.0,91.0,64,378.0,28.0,62.0,2679
+btp:53,Channasandra Main Road,Non-corridor,Mahadevapura,Bengaluru Traffic Police,12.98497,77.76746,5.0,86.0,91,348.0,17.0,68.0,1358
+btp:58,Haralur Road,Non-corridor,HSR Layout,Bengaluru Traffic Police,12.90068,77.65975,5.0,75.0,138,338.0,17.0,29.0,1292
+btp:64,University Junction (Janabharti),Mysore Road,Jnanabharathi,Bengaluru Traffic Police,12.93548,77.51207,5.0,89.0,90,300.0,26.0,3.0,1189
+btp:77,Rajeshwari Junction,Mysore Road,Byatarayanapura,Bengaluru Traffic Police,12.93603,77.51594,5.0,80.0,115,320.0,9.0,13.0,1060
+btp:78,Biryand Circle,Mysore Road,V.V.Puram (C.Pet),Bengaluru Traffic Police,12.96262,77.57241,5.0,52.0,35,290.0,4.0,38.0,1056
+btp:80,Hains Junction,Non-corridor,Pulikeshinagar(F.Town),Bengaluru Traffic Police,12.99424,77.60803,5.0,75.0,136,310.0,4.0,77.0,1040
+btp:84,Kalyan Nagar - ORR Junction,ORR North 1,Hennuru,Bengaluru Traffic Police,13.02359,77.64494,5.0,87.0,139,454.0,27.0,21.0,1029
+btp:87,Electronic City Gate - 2 Junction,Non-corridor,Electronic City,Bengaluru Traffic Police,12.85545,77.66417,5.0,80.0,41,300.0,17.0,24.0,994
+btp:88,Maratahalli Bridge Junction,Varthur Road,HAL Old Airport,Bengaluru Traffic Police,12.95656,77.70605,5.0,67.0,33,426.0,38.0,73.0,962
+btp:99,Subbanna Junction,Non-corridor,Upparpet,Bengaluru Traffic Police,12.97987,77.57864,5.0,60.0,136,338.0,19.0,19.0,878
+btp:109,Gangammagudi Junction,Non-corridor,Jalahalli,Bengaluru Traffic Police,13.05571,77.54782,5.0,75.0,18,310.0,7.0,59.0,828
+btp:110,Budigere Road,Non-corridor,K.R. Pura,Bengaluru Traffic Police,13.04831,77.74944,5.0,72.0,18,348.0,16.0,0.0,823
+btp:115,Mekhri Circle,Bellary Road 1,Kodigehalli,Bengaluru Traffic Police,13.02376,77.58481,5.0,66.0,58,446.0,41.0,8.0,781
+btp:116,Jaipuria - Adugodi,IRR(Thanisandra road),Adugodi,Bengaluru Traffic Police,12.93573,77.62546,5.0,72.0,33,338.0,16.0,68.0,779
+btp:155,Neeladri Road,Non-corridor,Electronic City,Bengaluru Traffic Police,12.84328,77.64284,5.0,65.0,133,310.0,11.0,9.0,541
+btp:156,TC Palya - OM Road Junction,Non-corridor,K.R. Pura,Bengaluru Traffic Police,13.01707,77.7091,5.0,59.0,133,378.0,19.0,49.0,540
+btp:177,Kanakapura Road,Non-corridor,Thalagattapura,Bengaluru Traffic Police,12.88508,77.544,5.0,66.0,139,300.0,2.0,30.0,484
+btp:178,Kodigehalli Cross,Bellary Road 1,Kodigehalli,Bengaluru Traffic Police,13.05776,77.59198,5.0,46.0,43,300.0,15.0,16.0,483
+btp:222,Jakkur Cross Junction,Bellary Road 2,Kodigehalli,Bengaluru Traffic Police,13.07247,77.59125,5.0,55.0,139,396.0,15.0,0.0,352
+btp:224,Whitefield Main Road,Varthur Road,Whitefield,Bengaluru Traffic Police,12.95836,77.74588,5.0,60.0,135,328.0,11.0,46.0,348
+btp:268,Ramaiah Circle - Ulsoor Police Station,Old Madras Road,Halasur,Bengaluru Traffic Police,12.97709,77.62661,5.0,31.0,132,300.0,9.0,9.0,264
+btp:272,Bagalur Road,Hennur Main Road,Chikkajala,Bengaluru Traffic Police,13.1222,77.63134,5.0,29.0,132,358.0,18.0,0.0,258
+btp:312,BEL Circle,Non-corridor,Jalahalli,Bengaluru Traffic Police,13.04885,77.55108,5.0,23.0,115,300.0,7.0,0.0,195
+btp:458,Vijayapura Cross / Devanahalli Cross,Non-corridor,Devanahalli Airport,Bengaluru Traffic Police,13.25808,77.71665,5.0,22.0,138,406.0,29.0,0.0,63
+btp:483,Attiguppe Circle Junction,West of Chord Road,Byatarayanapura,Bengaluru Traffic Police,12.96074,77.53306,5.0,11.0,64,320.0,6.0,0.0,51
+btp:484,Yelahanka Road,Non-corridor,Yelahanka,Bengaluru Traffic Police,13.0983,77.57112,5.0,9.0,79,388.0,33.0,0.0,51
+btp:501,Devanahalli Cross Junction,Non-corridor,Devanahalli Airport,Bengaluru Traffic Police,13.24138,77.70236,5.0,12.0,136,320.0,13.0,0.0,45
+btp:541,Siddapura Junction,Non-corridor,Wilson Garden,Bengaluru Traffic Police,12.94753,77.59404,5.0,11.0,114,290.0,3.0,0.0,33
+btp:43,Thanisandra Main Road,Hennur Main Road,Hennuru,Bengaluru Traffic Police,13.0852,77.63503,2.0,89.0,89,358.0,19.0,56.0,1510
+btp:57,Maratahalli Bridge Junction,ORR East 2,HAL Old Airport,Bengaluru Traffic Police,12.95827,77.70103,2.0,69.0,66,358.0,33.0,61.0,1299
+btp:59,K R Market Junction,Mysore Road,City Market,Bengaluru Traffic Police,12.96417,77.57791,2.0,92.0,124,348.0,14.0,52.0,1267
+btp:73,Bommanahalli,Hosur Road,Madiwala,Bengaluru Traffic Police,12.90592,77.6288,2.0,92.0,67,310.0,9.0,71.0,1079
+btp:79,Graphite India Junction,Non-corridor,Mahadevapura,Bengaluru Traffic Police,12.97755,77.70833,2.0,71.0,65,378.0,28.0,40.0,1051
+btp:93,Kundanahalli Gate Junction,Non-corridor,HAL Old Airport,Bengaluru Traffic Police,12.96304,77.71734,2.0,81.0,89,338.0,20.0,54.0,909
+btp:100,K R Circle,Non-corridor,Cubbon Park,Bengaluru Traffic Police,12.97722,77.58593,2.0,47.0,113,290.0,9.0,32.0,872
+btp:111,Big Bazaar Junction (Old Madras Road),ORR North 1,Banaswadi,Bengaluru Traffic Police,12.99503,77.66391,2.0,79.0,33,388.0,29.0,43.0,820
+btp:114,Kudlu Gate Junction,Hosur Road,HSR Layout,Bengaluru Traffic Police,12.89001,77.64082,2.0,67.0,43,328.0,10.0,47.0,782
+btp:124,Vydehi Hospital Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.9699,77.73365,2.0,56.0,43,368.0,26.0,8.0,731
+btp:125,Veerasandra Gate Junction,Non-corridor,Electronic City,Bengaluru Traffic Police,12.83654,77.67901,2.0,50.0,91,358.0,20.0,0.0,730
+btp:129,Whitefield - Hoskote Road,Non-corridor,Mahadevapura,Bengaluru Traffic Police,12.99307,77.75686,2.0,77.0,65,426.0,38.0,22.0,708
+btp:152,Bannerghatta Road,Bannerghata Road,Thalagattapura,Bengaluru Traffic Police,12.85562,77.58859,2.0,58.0,139,310.0,10.0,54.0,560
+btp:154,Big Bazaar (Whitefield) Junction,Non-corridor,Mahadevapura,Bengaluru Traffic Police,12.9896,77.72614,2.0,61.0,139,338.0,26.0,30.0,553
+btp:169,Kamakya Junction,ORR West 1,Banashankari,Bengaluru Traffic Police,12.92327,77.55503,2.0,71.0,139,338.0,17.0,28.0,502
+btp:171,HMT Link Road,Non-corridor,Jalahalli,Bengaluru Traffic Police,13.03748,77.53563,2.0,41.0,33,348.0,18.0,0.0,500
+btp:173,Old Madras Road - BMTC Depot Junction,Old Madras Road,Jeevanbheemanagar,Bengaluru Traffic Police,12.98244,77.63537,2.0,62.0,43,348.0,27.0,11.0,496
+btp:174,Devanahalli new bus stand,Non-corridor,Devanahalli Airport,Bengaluru Traffic Police,13.2448,77.71317,2.0,50.0,89,320.0,11.0,0.0,493
+btp:180,Bannerghatta Road,Non-corridor,Thalagattapura,Bengaluru Traffic Police,12.84784,77.58808,2.0,51.0,133,315.0,11.0,10.0,478
+btp:184,Agara Junction,ORR East 1,HSR Layout,Bengaluru Traffic Police,12.9234,77.64606,2.0,52.0,35,406.0,46.0,44.0,472
+btp:187,Begur-Koppa Road,Non-corridor,Hulimavu,Bengaluru Traffic Police,12.87286,77.62464,2.0,43.0,132,290.0,6.0,17.0,465
+btp:188,Veerasandra Gate Junction,Non-corridor,Electronic City,Bengaluru Traffic Police,12.84482,77.67309,2.0,56.0,119,388.0,42.0,0.0,459
+btp:189,JP Nagar 15th cross junction,ORR West 1,J.P. Nagar,Bengaluru Traffic Police,12.90499,77.58559,2.0,58.0,67,328.0,2.0,40.0,458
+btp:193,Central Jail Road,Non-corridor,Electronic City,Bengaluru Traffic Police,12.88077,77.67228,2.0,44.0,67,406.0,29.0,17.0,441
+btp:198,Richmond circle jn,Mysore Road,Ashok Nagar,Bengaluru Traffic Police,12.96396,77.59662,2.0,43.0,114,320.0,15.0,64.0,425
+btp:211,Devasandra (k r puram),Non-corridor,K.R. Pura,Bengaluru Traffic Police,13.0082,77.69468,2.0,37.0,139,320.0,9.0,2.0,375
+btp:214,RT Nagar Police Station Junction,Non-corridor,R.T. Nagar,Bengaluru Traffic Police,13.02205,77.60048,2.0,33.0,40,310.0,8.0,27.0,367
+btp:219,Kanaka Nagar 2nd Main Road,Non-corridor,K.G. Halli,Bengaluru Traffic Police,13.03426,77.6082,2.0,39.0,66,300.0,4.0,0.0,365
+btp:223,Arakere Gate Junction,Bannerghata Road,J.P. Nagar,Bengaluru Traffic Police,12.89236,77.59808,2.0,45.0,139,320.0,8.0,84.0,352
+btp:228,Magadi Road,Magadi Road,Kamakshipalya,Bengaluru Traffic Police,12.98955,77.49946,2.0,49.0,132,300.0,15.0,0.0,337
+btp:229,Varthur - Sarjapur Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.92218,77.73643,2.0,46.0,132,388.0,25.0,3.0,335
+btp:230,JSS Junction,Non-corridor,Jayanagara,Bengaluru Traffic Police,12.92352,77.57808,2.0,33.0,91,368.0,2.0,0.0,335
+btp:233,Sindhi Colony Junction,Non-corridor,Pulikeshinagar(F.Town),Bengaluru Traffic Police,12.99298,77.61859,2.0,53.0,67,280.0,7.0,43.0,333
+btp:235,Ramamurthy Nagar Junction,Non-corridor,Banaswadi,Bengaluru Traffic Police,13.01548,77.66914,2.0,47.0,115,348.0,16.0,11.0,327
+btp:238,Vijayanagar Bus Stand Junction,West of Chord Road,Vijayanagara,Bengaluru Traffic Police,12.97316,77.53954,2.0,66.0,139,295.0,2.0,8.0,314
+btp:239,Whitefield Main Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.96262,77.74832,2.0,38.0,138,310.0,11.0,24.0,313
+btp:241,Mysore Road - - Madhu Petrol Bunk Junction,Mysore Road,Kengeri,Bengaluru Traffic Police,12.91466,77.48731,2.0,43.0,132,388.0,16.0,6.0,309
+btp:247,ISRO Junction - Airport rd,Old Airport Road,Jeevanbheemanagar,Bengaluru Traffic Police,12.95915,77.65781,2.0,46.0,33,698.0,71.0,11.0,300
+btp:249,State Bankof Mysore Junction,Non-corridor,Halasuru Gate,Bengaluru Traffic Police,12.97199,77.58258,2.0,35.0,136,328.0,23.0,13.0,299
+btp:250,Bairasandra Main Road,Non-corridor,Banaswadi,Bengaluru Traffic Police,12.97529,77.66575,2.0,33.0,115,338.0,17.0,0.0,298
+btp:261,Hebbal Flyover Junction,Bellary Road 1,Kodigehalli,Bengaluru Traffic Police,13.05207,77.59357,2.0,28.0,91,328.0,15.0,63.0,278
+btp:262,Panathur Main Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.93874,77.71717,2.0,29.0,90,378.0,23.0,0.0,277
+btp:265,Malleshpalya Main Road,Non-corridor,Banaswadi,Bengaluru Traffic Police,12.97312,77.67777,2.0,33.0,115,320.0,8.0,25.0,271
+btp:273,Sarjapura Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.8878,77.73712,2.0,69.0,132,320.0,20.0,5.0,257
+btp:274,BEML Gate Junction (Suranjandas Road),Non-corridor,Jeevanbheemanagar,Bengaluru Traffic Police,12.96806,77.65172,2.0,46.0,90,338.0,7.0,0.0,257
+btp:276,Hebbal Flyover Junction,ORR North 1,Hebbala,Bengaluru Traffic Police,13.0436,77.60262,2.0,20.0,16,532.0,69.0,1.0,256
+btp:285,Jakkur Main Road,Non-corridor,Yelahanka,Bengaluru Traffic Police,13.07966,77.61005,2.0,44.0,19,310.0,8.0,0.0,245
+btp:294,Jawaharlal Nehru Road,Non-corridor,Kengeri,Bengaluru Traffic Police,12.91625,77.5207,2.0,55.0,139,290.0,3.0,0.0,231
+btp:299,Ramamurthinagar Main Road,Non-corridor,Banaswadi,Bengaluru Traffic Police,13.01168,77.67876,2.0,25.0,80,320.0,12.0,1.0,219
+btp:303,Ullasappa Circle,Non-corridor,Banaswadi,Bengaluru Traffic Police,13.01285,77.63515,2.0,19.0,57,328.0,6.0,0.0,218
+btp:313,Begur Road,Non-corridor,Madiwala,Bengaluru Traffic Police,12.89399,77.62576,2.0,30.0,140,328.0,10.0,16.0,195
+btp:320,Kanakapura Road,Non-corridor,Thalagattapura,Bengaluru Traffic Police,12.87474,77.54233,2.0,24.0,134,320.0,2.0,0.0,187
+btp:331,Veerasandra Gate Junction,Non-corridor,Electronic City,Bengaluru Traffic Police,12.84277,77.67498,2.0,35.0,143,260.0,2.0,0.0,175
+btp:337,Yelhanka Bypass,Non-corridor,Yelahanka,Bengaluru Traffic Police,13.08731,77.59061,2.0,26.0,139,388.0,19.0,0.0,159
+btp:344,Doddaballapur Road,Non-corridor,Yelahanka,Bengaluru Traffic Police,13.11288,77.57936,2.0,36.0,32,368.0,25.0,0.0,150
+btp:349,Veerasandra Gate Junction,Non-corridor,Electronic City,Bengaluru Traffic Police,12.84683,77.68245,2.0,21.0,9,290.0,6.0,0.0,144
+btp:352,Outer Ring Road,ORR North 2,Kodigehalli,Bengaluru Traffic Police,13.04375,77.58426,2.0,20.0,65,426.0,1.0,0.0,141
+btp:387,Kanakapura Road,Non-corridor,Thalagattapura,Bengaluru Traffic Police,12.87286,77.53932,2.0,26.0,132,310.0,1.0,0.0,108
+btp:399,Andrahalli Main Road,Non-corridor,Peenya,Bengaluru Traffic Police,13.03158,77.5034,2.0,17.0,91,280.0,1.0,0.0,99
+btp:408,MS Ramaiah Junction (Toll Gate),Tumkur Road,Yeshwanthpura,Bengaluru Traffic Police,13.01676,77.56061,2.0,21.0,139,557.0,52.0,0.0,88
+btp:410,Bellahalli Main Road,Hennur Main Road,Chikkajala,Bengaluru Traffic Police,13.10256,77.63477,2.0,21.0,56,416.0,23.0,0.0,88
+btp:412,3rd Main Road,Non-corridor,Byatarayanapura,Bengaluru Traffic Police,12.96835,77.52392,2.0,26.0,90,310.0,2.0,0.0,87
+btp:418,Devanahalli new bus stand,Non-corridor,Devanahalli Airport,Bengaluru Traffic Police,13.24864,77.71562,2.0,36.0,162,270.0,4.0,0.0,85
+btp:424,Thanisandra Main Road,Hennur Main Road,Hennuru,Bengaluru Traffic Police,13.04574,77.6276,2.0,20.0,58,454.0,40.0,0.0,82
+btp:432,Sandeep Unnikrishnan - Yelhanka,Non-corridor,Yelahanka,Bengaluru Traffic Police,13.10085,77.58267,2.0,22.0,163,300.0,4.0,0.0,77
+btp:437,Kogillu Cross Junction,Bellary Road 2,Yelahanka,Bengaluru Traffic Police,13.10636,77.60215,2.0,17.0,91,406.0,41.0,0.0,74
+btp:438,Varthur - Sarjapur Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.92898,77.7397,2.0,15.0,163,343.0,12.0,0.0,74
+btp:455,Varthur Lake Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.94941,77.7454,2.0,14.0,66,378.0,31.0,0.0,64
+btp:485,MS Ramaiah Road,Non-corridor,Yeshwanthpura,Bengaluru Traffic Police,13.03371,77.55795,2.0,9.0,90,328.0,4.0,0.0,50
+btp:499,Sarjapura Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.88721,77.73815,2.0,8.0,133,300.0,0.0,0.0,45
+btp:531,Yelahanka Road,Non-corridor,Yelahanka,Bengaluru Traffic Police,13.09454,77.56104,2.0,18.0,16,406.0,31.0,0.0,36
+btp:537,Geeta Circle,Non-corridor,Jayanagara,Bengaluru Traffic Police,12.92846,77.58615,2.0,6.0,64,388.0,3.0,0.0,34
+btp:538,Amruth Nagar Main Road,Bannerghata Road,Thalagattapura,Bengaluru Traffic Police,12.8711,77.59134,2.0,11.0,133,348.0,15.0,0.0,33
+btp:542,Vidyaranyapura Road,Non-corridor,Yelahanka,Bengaluru Traffic Police,13.07489,77.5613,2.0,9.0,90,290.0,3.0,0.0,33
+btp:555,Jakkur Road,Non-corridor,Hebbala,Bengaluru Traffic Police,13.07005,77.60365,2.0,7.0,115,260.0,3.0,0.0,30
+btp:556,JSS Junction,Non-corridor,Banashankari,Bengaluru Traffic Police,12.92382,77.57331,2.0,8.0,18,256.0,0.0,0.0,30
+btp:31,Silk Board Junction,ORR East 1,Madiwala,Bengaluru Traffic Police,12.91717,77.6234,0.0,97.0,33,454.0,42.0,92.0,1871
+btp:41,Graphite India Junction,Non-corridor,HAL Old Airport,Bengaluru Traffic Police,12.96798,77.71408,0.0,91.0,58,348.0,19.0,68.0,1567
+btp:45,Bagalur Cross Junction,Bellary Road 2,Yelahanka,Bengaluru Traffic Police,13.1207,77.60979,0.0,97.0,88,300.0,19.0,25.0,1458
+btp:49,Unknown Junction,Non-corridor,Chikkajala,Bengaluru Traffic Police,13.18644,77.68022,0.0,89.0,80,454.0,40.0,34.0,1390
+btp:60,Nagavara - ORR Junction,Hennur Main Road,Hennuru,Bengaluru Traffic Police,13.04166,77.62503,0.0,75.0,34,358.0,21.0,76.0,1252
+btp:63,Agara Junction,ORR East 1,Bellandur,Bengaluru Traffic Police,12.92444,77.65138,0.0,79.0,32,514.0,53.0,39.0,1199
+btp:65,Hudson Circle,Mysore Road,Halasuru Gate,Bengaluru Traffic Police,12.96781,77.58722,0.0,78.0,66,348.0,14.0,75.0,1188
+btp:67,Deverabeesanahalli - ORR Junction,ORR East 1,HAL Old Airport,Bengaluru Traffic Police,12.92729,77.68537,0.0,77.0,40,411.0,38.0,55.0,1154
+btp:72,Naga Theater Junction - Ulsoor,Non-corridor,Pulikeshinagar(F.Town),Bengaluru Traffic Police,12.98847,77.61958,0.0,70.0,35,270.0,5.0,24.0,1092
+btp:82,Goshala Road,Non-corridor,Mahadevapura,Bengaluru Traffic Police,12.99006,77.69893,0.0,64.0,88,348.0,16.0,14.0,1034
+btp:83,Doddenakundi (k r puram),ORR East 2,Mahadevapura,Bengaluru Traffic Police,12.97709,77.69425,0.0,71.0,58,368.0,27.0,65.0,1030
+btp:91,Sattelite Bus Stand Junction,Mysore Road,Byatarayanapura,Bengaluru Traffic Police,12.95535,77.54516,0.0,60.0,138,328.0,17.0,42.0,931
+btp:92,Krupanidhi College,Non-corridor,Madiwala,Bengaluru Traffic Police,12.92384,77.62262,0.0,67.0,115,348.0,15.0,57.0,924
+btp:94,Big Bazaar (Whitefield) Junction,Non-corridor,Mahadevapura,Bengaluru Traffic Police,12.98658,77.73064,0.0,89.0,65,348.0,23.0,77.0,908
+btp:95,Big Bazaar Junction (Old Madras Road),Non-corridor,Banaswadi,Bengaluru Traffic Police,12.99072,77.66378,0.0,82.0,9,358.0,19.0,67.0,902
+btp:97,Shivanda Circle,Non-corridor,High ground,Bengaluru Traffic Police,12.98663,77.57979,0.0,89.0,90,328.0,12.0,66.0,882
+btp:103,Cash Pharmacy Junction,Mysore Road,Cubbon Park,Bengaluru Traffic Police,12.9699,77.59979,0.0,64.0,87,348.0,23.0,84.0,854
+btp:104,Deverabeesanahalli - ORR Junction,ORR East 1,HAL Old Airport,Bengaluru Traffic Police,12.93502,77.69107,0.0,74.0,40,338.0,18.0,39.0,851
+btp:105,Kempapura Main Road,Non-corridor,HAL Old Airport,Bengaluru Traffic Police,12.94489,77.67936,0.0,61.0,70,338.0,13.0,43.0,848
+btp:106,"Bellandur Junction, Outer ring road",ORR East 1,Bellandur,Bengaluru Traffic Police,12.92879,77.67766,0.0,72.0,67,328.0,22.0,28.0,846
+btp:107,Outer Ring Road,ORR East 2,Mahadevapura,Bengaluru Traffic Police,13.00005,77.67944,0.0,67.0,67,348.0,24.0,50.0,834
+btp:112,ESI (k r puram),Non-corridor,Mahadevapura,Bengaluru Traffic Police,12.99307,77.70798,0.0,68.0,17,358.0,30.0,42.0,807
+btp:117,Gear School road,Non-corridor,Bellandur,Bengaluru Traffic Police,12.9267,77.69489,0.0,58.0,91,388.0,31.0,45.0,776
+btp:119,Graphite India Junction,ORR East 2,HAL Old Airport,Bengaluru Traffic Police,12.96827,77.70493,0.0,60.0,65,358.0,20.0,1.0,774
+btp:123,KIMCO Junction,West of Chord Road,Byatarayanapura,Bengaluru Traffic Police,12.95317,77.53928,0.0,55.0,134,348.0,16.0,52.0,734
+btp:131,Kadugodi Main Road,Non-corridor,Mahadevapura,Bengaluru Traffic Police,13.00331,77.75759,0.0,72.0,33,320.0,21.0,57.0,698
+btp:136,Service Road,ORR East 2,HAL Old Airport,Bengaluru Traffic Police,12.96858,77.70122,0.0,61.0,57,416.0,24.0,11.0,670
+btp:137,Leprosyhospital Junction,Magadi Road,Magadi Road,Bengaluru Traffic Police,12.97722,77.56542,0.0,78.0,82,328.0,14.0,29.0,669
+btp:138,Srinivagilu (Ejipura) Junction,IRR(Thanisandra road),Ashok Nagar,Bengaluru Traffic Police,12.93891,77.63494,0.0,69.0,60,446.0,6.0,67.0,666
+btp:144,Yemalur cross junc,Old Airport Road,HAL Old Airport,Bengaluru Traffic Police,12.95501,77.68927,0.0,69.0,66,542.0,66.0,65.0,638
+btp:147,Kaggadasapura To outer Ring Road,Non-corridor,Mahadevapura,Bengaluru Traffic Police,12.98508,77.6794,0.0,64.0,89,348.0,12.0,44.0,611
+btp:151,Bagalur Cross Junction,Bellary Road 2,Yelahanka,Bengaluru Traffic Police,13.12162,77.61374,0.0,56.0,89,436.0,37.0,0.0,562
+btp:153,Deverabeesanahalli - ORR Junction,Non-corridor,HAL Old Airport,Bengaluru Traffic Police,12.93343,77.67747,0.0,63.0,65,499.0,50.0,28.0,554
+btp:158,BTM16th Main - ORR Junction,Non-corridor,Mico Layout,Bengaluru Traffic Police,12.91512,77.60996,0.0,58.0,141,280.0,2.0,53.0,537
+btp:159,Haralur Road,Non-corridor,HSR Layout,Bengaluru Traffic Police,12.89361,77.65142,0.0,50.0,139,338.0,17.0,8.0,535
+btp:161,Chaudraya Circle / Udaya TV Circle (Cantonment Junction),Bellary Road 1,High ground,Bengaluru Traffic Police,12.99687,77.58709,0.0,77.0,90,328.0,21.0,49.0,522
+btp:167,ISRO Junction - New BEL Road,Non-corridor,Yeshwanthpura,Bengaluru Traffic Police,13.03003,77.5607,0.0,58.0,67,348.0,22.0,0.0,510
+btp:170,Haralur Road,Non-corridor,Bellandur,Bengaluru Traffic Police,12.90499,77.66258,0.0,69.0,43,572.0,62.0,0.0,501
+btp:175,Hennur Road - Davis Road Junction,Airport New South Road,Pulikeshinagar(F.Town),Bengaluru Traffic Police,13.00496,77.61943,0.0,64.0,67,320.0,13.0,26.0,486
+btp:179,Vydehi Hospital Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.97161,77.72725,0.0,44.0,67,358.0,18.0,0.0,481
+btp:181,Minerva Circle,Non-corridor,City Market,Bengaluru Traffic Police,12.95489,77.58009,0.0,39.0,67,280.0,6.0,64.0,476
+btp:182,"Bellandur Junction, Outer ring road",ORR East 1,Bellandur,Bengaluru Traffic Police,12.92294,77.67043,0.0,50.0,12,436.0,41.0,3.0,476
+btp:185,Bannerghatta Road,Non-corridor,Thalagattapura,Bengaluru Traffic Police,12.83968,77.58868,0.0,75.0,138,416.0,27.0,13.0,467
+btp:186,Siddapura Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.96258,77.73253,0.0,49.0,65,320.0,18.0,1.0,467
+btp:190,Sagar Hospital Junction,Bannerghata Road,Mico Layout,Bengaluru Traffic Police,12.9272,77.60035,0.0,47.0,66,320.0,6.0,26.0,456
+btp:191,Bellanduru-Doddakannelli Road,Non-corridor,Bellandur,Bengaluru Traffic Police,12.91825,77.68652,0.0,53.0,59,348.0,15.0,0.0,456
+btp:192,Sirsi Circle,Mysore Road,Chamarajpet,Bengaluru Traffic Police,12.96304,77.56078,0.0,47.0,66,358.0,19.0,4.0,455
+btp:194,Graphite India Junction,Non-corridor,HAL Old Airport,Bengaluru Traffic Police,12.97772,77.71163,0.0,61.0,66,416.0,35.0,55.0,435
+btp:196,J D Mara Junction,Bannerghata Road,J.P. Nagar,Bengaluru Traffic Police,12.90746,77.59945,0.0,79.0,139,300.0,4.0,80.0,429
+btp:197,toll gate mysore road,Mysore Road,Magadi Road,Bengaluru Traffic Police,12.95829,77.55147,0.0,38.0,140,348.0,15.0,15.0,428
+btp:199,Srinivagilu (Ejipura) Junction,IRR(Thanisandra road),Ashok Nagar,Bengaluru Traffic Police,12.93998,77.63588,0.0,89.0,66,600.0,81.0,52.0,424
+btp:200,Whitefield Road,Non-corridor,Mahadevapura,Bengaluru Traffic Police,12.98658,77.74283,0.0,77.0,33,358.0,26.0,47.0,423
+btp:201,Thanisandra Main Road,Hennur Main Road,Hennuru,Bengaluru Traffic Police,13.06014,77.63305,0.0,38.0,33,300.0,9.0,0.0,418
+btp:202,Hennur Road - Davis Road Junction,Non-corridor,Pulikeshinagar(F.Town),Bengaluru Traffic Police,13.00156,77.62855,0.0,72.0,67,464.0,36.0,35.0,416
+btp:203,Varthur Road,Varthur Road,Whitefield,Bengaluru Traffic Police,12.95643,77.73231,0.0,41.0,33,426.0,35.0,6.0,415
+btp:204,Sumanhalli,Magadi Road,Kamakshipalya,Bengaluru Traffic Police,12.98658,77.52021,0.0,54.0,19,320.0,10.0,0.0,414
+btp:205,Jyothi School Junction,Airport New South Road,K.G. Halli,Bengaluru Traffic Police,13.02125,77.62846,0.0,56.0,66,328.0,17.0,57.0,409
+btp:207,Yeshwanthpura Circle,West of Chord Road,Malleshwaram,Bengaluru Traffic Police,13.01393,77.55426,0.0,58.0,139,333.0,14.0,22.0,394
+btp:208,Bommanahalli,Non-corridor,Madiwala,Bengaluru Traffic Police,12.89922,77.6261,0.0,42.0,68,328.0,14.0,42.0,394
+btp:209,MC Circle,West of Chord Road,Magadi Road,Bengaluru Traffic Police,12.97559,77.54894,0.0,49.0,90,290.0,3.0,0.0,391
+btp:210,NTTF Junction Peenya,Non-corridor,Peenya,Bengaluru Traffic Police,13.0241,77.51036,0.0,52.0,18,290.0,8.0,11.0,384
+btp:212,Central Jail Road,Non-corridor,Electronic City,Bengaluru Traffic Police,12.88872,77.67296,0.0,39.0,139,328.0,12.0,5.0,371
+btp:215,Arabic College Main Road,Non-corridor,K.G. Halli,Bengaluru Traffic Police,13.02502,77.61962,0.0,38.0,141,338.0,11.0,0.0,367
+btp:216,Pattandur Agrahara Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.97876,77.73386,0.0,37.0,65,310.0,8.0,8.0,367
+btp:217,Yemalur cross junc,Old Airport Road,HAL Old Airport,Bengaluru Traffic Police,12.95878,77.69133,0.0,75.0,89,610.0,96.0,3.0,366
+btp:220,RT Nagar Police Station Junction,Bellary Road 1,Kodigehalli,Bengaluru Traffic Police,13.03376,77.58812,0.0,52.0,18,600.0,67.0,0.0,357
+btp:221,Jalahalli Cross (SM Circle),Tumkur Road,Peenya,Bengaluru Traffic Police,13.0394,77.51808,0.0,31.0,90,348.0,23.0,7.0,355
+btp:225,Wipro Gate Junction,Non-corridor,Electronic City,Bengaluru Traffic Police,12.84047,77.65181,0.0,41.0,43,333.0,18.0,23.0,348
+btp:226,Hulimave Road - Banneraghatta Road Junction,Bannerghata Road,Hulimavu,Bengaluru Traffic Police,12.88403,77.59649,0.0,39.0,67,320.0,3.0,0.0,343
+btp:227,Hennur Road - ORR Junction,Airport New South Road,Hennuru,Bengaluru Traffic Police,13.02911,77.6338,0.0,32.0,144,328.0,26.0,21.0,342
+btp:231,Geeta Circle,Non-corridor,Jayanagara,Bengaluru Traffic Police,12.9308,77.58615,0.0,65.0,137,416.0,6.0,0.0,335
+btp:234,Wipro Junction - Koramangala,Non-corridor,Adugodi,Bengaluru Traffic Police,12.92796,77.63318,0.0,53.0,67,310.0,9.0,43.0,329
+btp:237,Kanakapura Road - Ring Road Junction,Non-corridor,K.S. Layout,Bengaluru Traffic Police,12.90119,77.57314,0.0,29.0,139,338.0,27.0,16.0,314
+btp:242,Jalahalli Road,Non-corridor,Jalahalli,Bengaluru Traffic Police,13.04747,77.52349,0.0,37.0,115,378.0,21.0,0.0,306
+btp:243,Brigade Millenium,Non-corridor,J.P. Nagar,Bengaluru Traffic Police,12.89207,77.58318,0.0,52.0,17,270.0,0.0,4.0,305
+btp:244,Garebhavipalya Junction,Hosur Road,HSR Layout,Bengaluru Traffic Police,12.89579,77.63614,0.0,50.0,67,310.0,26.0,4.0,304
+btp:245,Ibblur Junction',ORR East 1,Bellandur,Bengaluru Traffic Police,12.92126,77.66361,0.0,39.0,57,368.0,19.0,3.0,303
+btp:246,Unknown Junction,Non-corridor,Mahadevapura,Bengaluru Traffic Police,12.99294,77.76648,0.0,71.0,90,388.0,28.0,20.0,301
+btp:251,Market cricle,Non-corridor,Bellandur,Bengaluru Traffic Police,12.90914,77.68858,0.0,40.0,34,416.0,36.0,0.0,297
+btp:252,Bilekahalli Junction,Bannerghata Road,Mico Layout,Bengaluru Traffic Police,12.90328,77.60159,0.0,42.0,67,300.0,12.0,17.0,296
+btp:254,Chunchagatta Main Road,Non-corridor,Thalagattapura,Bengaluru Traffic Police,12.89173,77.57331,0.0,39.0,139,300.0,6.0,10.0,294
+btp:255,Channasandra Main Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.96689,77.7633,0.0,38.0,133,343.0,13.0,0.0,292
+btp:256,HSR14th Main Junction,ORR East 1,HSR Layout,Bengaluru Traffic Police,12.92034,77.64339,0.0,62.0,33,678.0,65.0,35.0,292
+btp:257,Uttarahalli Junction,Non-corridor,K.S. Layout,Bengaluru Traffic Police,12.90709,77.5457,0.0,57.0,115,348.0,18.0,21.0,286
+btp:260,Deverachikkanahalli Main Road,Non-corridor,Madiwala,Bengaluru Traffic Police,12.89374,77.62009,0.0,50.0,115,300.0,6.0,0.0,279
+btp:264,Chandapura-Dommasandra Main Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.88604,77.73789,0.0,30.0,133,328.0,13.0,0.0,274
+btp:266,Peenya14th Cross Junction,Non-corridor,Peenya,Bengaluru Traffic Police,13.01431,77.49924,0.0,46.0,90,388.0,30.0,0.0,271
+btp:267,Whitefield Main Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.96979,77.75025,0.0,28.0,91,320.0,12.0,6.0,270
+btp:269,Shantipura Main road,Non-corridor,Electronic City,Bengaluru Traffic Police,12.84503,77.68704,0.0,26.0,33,358.0,17.0,0.0,263
+btp:270,Bhartiya City Back Gate Road,Non-corridor,Chikkajala,Bengaluru Traffic Police,13.08116,77.65303,0.0,33.0,32,328.0,3.0,0.0,262
+btp:271,ESI (k r puram),Non-corridor,Mahadevapura,Bengaluru Traffic Police,12.98692,77.70781,0.0,33.0,57,338.0,10.0,0.0,259
+btp:277,Govindapura Cross,ORR North 1,K.G. Halli,Bengaluru Traffic Police,13.03279,77.62878,0.0,22.0,20,358.0,28.0,0.0,254
+btp:278,Batrayanapura (Amrutahalli) Junction,Bellary Road 2,Kodigehalli,Bengaluru Traffic Police,13.06833,77.59305,0.0,27.0,115,338.0,30.0,0.0,254
+btp:280,Tin Factory Flyover,ORR East 2,K.R. Pura,Bengaluru Traffic Police,13.00235,77.68167,0.0,38.0,119,464.0,44.0,0.0,253
+btp:281,Gowdanapalya Junction,Non-corridor,K.S. Layout,Bengaluru Traffic Police,12.91119,77.55209,0.0,28.0,91,358.0,25.0,7.0,252
+btp:282,PES - Devegowda Circle,Non-corridor,Byatarayanapura,Bengaluru Traffic Police,12.94343,77.53433,0.0,57.0,115,338.0,22.0,5.0,252
+btp:283,Sumanhalli,Magadi Road,Kamakshipalya,Bengaluru Traffic Police,12.98541,77.52649,0.0,41.0,133,358.0,18.0,0.0,249
+btp:284,Avalahalli Main Road,Non-corridor,K.R. Pura,Bengaluru Traffic Police,13.05228,77.67996,0.0,25.0,88,484.0,43.0,0.0,247
+btp:286,Bagalur Road,Hennur Main Road,Yelahanka,Bengaluru Traffic Police,13.12216,77.6276,0.0,47.0,139,348.0,26.0,0.0,242
+btp:287,Ramamurthy Nagar Junction,ORR North 1,Banaswadi,Bengaluru Traffic Police,13.00595,77.66305,0.0,42.0,9,388.0,26.0,0.0,241
+btp:288,Vidyanagar Junction,Bellary Road 2,Chikkajala,Bengaluru Traffic Police,13.16036,77.62825,0.0,49.0,114,348.0,20.0,0.0,241
+btp:289,Bommanahalli,Hosur Road,HSR Layout,Bengaluru Traffic Police,12.90646,77.63187,0.0,37.0,115,300.0,4.0,7.0,240
+btp:290,PES - Devegowda Circle,ORR West 1,Banashankari,Bengaluru Traffic Police,12.93598,77.53392,0.0,53.0,67,338.0,19.0,0.0,237
+btp:292,Dr Rajkumar Road - 10th Cross Road Junction,Non-corridor,Malleshwaram,Bengaluru Traffic Police,13.0057,77.55422,0.0,50.0,139,300.0,6.0,22.0,233
+btp:293,Somasundarapalya Main Rd,Non-corridor,HSR Layout,Bengaluru Traffic Police,12.89686,77.65099,0.0,45.0,34,358.0,19.0,0.0,232
+btp:295,ORR Service Road,ORR East 2,Mahadevapura,Bengaluru Traffic Police,12.98822,77.68966,0.0,32.0,34,474.0,45.0,0.0,231
+btp:296,Arkavathy Layout Main Road,Non-corridor,Hebbala,Bengaluru Traffic Police,13.07097,77.60928,0.0,22.0,18,368.0,26.0,0.0,227
+btp:297,CIL Cross Junction - Jayamahal Road,Non-corridor,R.T. Nagar,Bengaluru Traffic Police,13.00783,77.5931,0.0,47.0,91,328.0,18.0,12.0,227
+btp:298,Gowdanapalya Junction,Non-corridor,K.S. Layout,Bengaluru Traffic Police,12.91399,77.55943,0.0,33.0,67,333.0,5.0,0.0,224
+btp:300,FTI Junction (Kanteerava Studio),Non-corridor,Yeshwanthpura,Bengaluru Traffic Police,13.02125,77.53508,0.0,22.0,36,300.0,7.0,0.0,219
+btp:301,Horamavu Main Road,Non-corridor,Banaswadi,Bengaluru Traffic Police,13.02895,77.66425,0.0,47.0,139,280.0,8.0,0.0,218
+btp:302,Trinity Circle,Old Madras Road,Halasur,Bengaluru Traffic Police,12.97287,77.62215,0.0,30.0,34,338.0,13.0,11.0,218
+btp:304,Srigandakaval,Magadi Road,Kamakshipalya,Bengaluru Traffic Police,12.98976,77.50546,0.0,36.0,91,310.0,14.0,0.0,217
+btp:306,RT Nagar Police Station Junction,Non-corridor,R.T. Nagar,Bengaluru Traffic Police,13.0252,77.59046,0.0,42.0,91,353.0,23.0,0.0,216
+btp:307,Borewell Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.96915,77.74098,0.0,28.0,33,358.0,16.0,7.0,213
+btp:308,Unknown Junction,Non-corridor,Chikkajala,Bengaluru Traffic Police,13.18352,77.68095,0.0,58.0,93,328.0,11.0,12.0,210
+btp:309,Hosapalya Main Road,Non-corridor,HSR Layout,Bengaluru Traffic Police,12.90006,77.64537,0.0,32.0,44,328.0,16.0,0.0,207
+btp:310,HAL Old Airport Road,Old Airport Road,HAL Old Airport,Bengaluru Traffic Police,12.95443,77.68103,0.0,31.0,87,378.0,23.0,2.0,201
+btp:311,Kodigehalli Road,Non-corridor,K.R. Pura,Bengaluru Traffic Police,13.00402,77.72665,0.0,20.0,42,310.0,9.0,0.0,200
+btp:314,Devasandra (k r puram),Non-corridor,K.R. Pura,Bengaluru Traffic Police,13.00657,77.68483,0.0,22.0,57,290.0,23.0,1.0,194
+btp:315,Batrayanapura (Amrutahalli) Junction,Bellary Road 2,Hebbala,Bengaluru Traffic Police,13.06687,77.5949,0.0,29.0,132,290.0,3.0,0.0,193
+btp:316,Adugodi Junction,Hosur Road,Adugodi,Bengaluru Traffic Police,12.94422,77.60554,0.0,40.0,42,280.0,5.0,0.0,193
+btp:317,Central Jail Road,Non-corridor,Bellandur,Bengaluru Traffic Police,12.90018,77.67558,0.0,28.0,8,358.0,24.0,0.0,190
+btp:318,SH104,Hennur Main Road,Chikkajala,Bengaluru Traffic Police,13.1357,77.66854,0.0,60.0,42,348.0,23.0,2.0,189
+btp:319,Huskur Main Road,Non-corridor,Electronic City,Bengaluru Traffic Police,12.84141,77.68816,0.0,34.0,139,320.0,6.0,0.0,188
+btp:321,Jalahalli Road,Non-corridor,Jalahalli,Bengaluru Traffic Police,13.05437,77.53834,0.0,30.0,115,348.0,14.0,0.0,187
+btp:322,Kogilu Main Road,Non-corridor,Yelahanka,Bengaluru Traffic Police,13.10398,77.61533,0.0,31.0,113,338.0,17.0,0.0,187
+btp:323,Horamavu Agara Road,Non-corridor,Hennuru,Bengaluru Traffic Police,13.0375,77.65391,0.0,32.0,139,338.0,23.0,0.0,186
+btp:324,Devegowda Petrol Bunk Junction,ORR West 1,Banashankari,Bengaluru Traffic Police,12.92373,77.5607,0.0,36.0,19,280.0,2.0,0.0,185
+btp:325,Unknown Junction,Non-corridor,Hennuru,Bengaluru Traffic Police,13.04948,77.61962,0.0,38.0,34,358.0,15.0,0.0,184
+btp:326,Horamavu Junction,Non-corridor,Hennuru,Bengaluru Traffic Police,13.02234,77.65777,0.0,27.0,115,333.0,9.0,12.0,182
+btp:327,Wipro Gate Junction,Non-corridor,Electronic City,Bengaluru Traffic Police,12.8402,77.66404,0.0,56.0,33,310.0,7.0,0.0,182
+btp:328,Nagarbhavi,Non-corridor,Byatarayanapura,Bengaluru Traffic Police,12.95936,77.51993,0.0,36.0,67,368.0,16.0,0.0,181
+btp:329,Silver County Road,Non-corridor,Bellandur,Bengaluru Traffic Police,12.89449,77.65837,0.0,26.0,33,388.0,31.0,0.0,179
+btp:330,Gunjur Hosahalli Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.92005,77.73922,0.0,43.0,132,426.0,40.0,6.0,178
+btp:332,Bharati Nursing Home,Non-corridor,Basavanagudi,Bengaluru Traffic Police,12.93573,77.57396,0.0,36.0,67,320.0,6.0,0.0,173
+btp:333,Sarjapura Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.89518,77.72305,0.0,29.0,56,522.0,68.0,6.0,170
+btp:334,FTI Junction (Kanteerava Studio),Non-corridor,Yeshwanthpura,Bengaluru Traffic Police,13.02154,77.52894,0.0,40.0,42,338.0,20.0,7.0,166
+btp:335,Raghuvanahalli - Hosakote Road,Non-corridor,K.R. Pura,Bengaluru Traffic Police,13.05356,77.76064,0.0,28.0,163,280.0,2.0,0.0,162
+btp:336,MS Ramaiah Hospital Junction,Non-corridor,Sadashivanagar,Bengaluru Traffic Police,13.02631,77.57164,0.0,36.0,67,464.0,35.0,0.0,161
+btp:338,"Narayanapura cross, Hegde nagar",Hennur Main Road,Hennuru,Bengaluru Traffic Police,13.06683,77.6337,0.0,22.0,66,368.0,24.0,0.0,156
+btp:339,HMT Main Road,Non-corridor,Jalahalli,Bengaluru Traffic Police,13.04896,77.54441,0.0,41.0,19,348.0,12.0,0.0,156
+btp:340,Garebhavipalya Junction,Hosur Road,HSR Layout,Bengaluru Traffic Police,12.8929,77.63747,0.0,33.0,43,358.0,35.0,0.0,153
+btp:341,Seeta Circle - Banashankari,Non-corridor,Banashankari,Bengaluru Traffic Police,12.94288,77.54694,0.0,24.0,133,315.0,4.0,7.0,152
+btp:342,9th Cross Tatanagar,Non-corridor,Kodigehalli,Bengaluru Traffic Police,13.05437,77.57009,0.0,40.0,90,260.0,1.0,9.0,151
+btp:343,Sir MVIT College Road,Non-corridor,Chikkajala,Bengaluru Traffic Police,13.16049,77.59638,0.0,21.0,32,333.0,19.0,0.0,150
+btp:345,Bhadrappa Layout,ORR North 2,Kodigehalli,Bengaluru Traffic Police,13.04722,77.5752,0.0,32.0,18,320.0,17.0,13.0,150
+btp:346,Bairasandra Main Road,Non-corridor,Banaswadi,Bengaluru Traffic Police,12.97542,77.66674,0.0,17.0,93,320.0,11.0,0.0,149
+btp:347,Bengaluru-Mysuru Expressway,Non-corridor,Kengeri,Bengaluru Traffic Police,12.89972,77.46469,0.0,59.0,162,416.0,42.0,0.0,149
+btp:348,Whitefield - Hoskote Road,Non-corridor,Mahadevapura,Bengaluru Traffic Police,13.03342,77.75905,0.0,35.0,131,446.0,46.0,0.0,146
+btp:350,Pottery Circle,Non-corridor,K.G. Halli,Bengaluru Traffic Police,13.00394,77.61211,0.0,18.0,92,338.0,9.0,0.0,143
+btp:351,Pipeline Road,Non-corridor,Chikkabanavara,Bengaluru Traffic Police,13.04613,77.52151,0.0,23.0,90,280.0,4.0,0.0,142
+btp:353,NICE Peripheral Ring Road,Mysore Road,Kengeri,Bengaluru Traffic Police,12.90081,77.47165,0.0,38.0,128,338.0,15.0,0.0,141
+btp:354,Gangammagudi Junction,Non-corridor,Jalahalli,Bengaluru Traffic Police,13.05667,77.55126,0.0,31.0,67,464.0,31.0,0.0,137
+btp:355,Shettihalli Main Road,Non-corridor,Chikkabanavara,Bengaluru Traffic Police,13.06649,77.51585,0.0,25.0,91,280.0,0.0,0.0,136
+btp:356,Hoodi Junction,Non-corridor,Mahadevapura,Bengaluru Traffic Police,12.99045,77.71802,0.0,31.0,66,383.0,32.0,11.0,136
+btp:357,Hennur Bagalur Main Road,Non-corridor,Chikkajala,Bengaluru Traffic Police,13.09266,77.65451,0.0,26.0,65,383.0,25.0,0.0,134
+btp:358,Peenya2nd Stage Bus Stand,Non-corridor,Peenya,Bengaluru Traffic Police,13.0105,77.50654,0.0,39.0,91,338.0,14.0,0.0,131
+btp:359,Ivy Lane,Non-corridor,Bellandur,Bengaluru Traffic Police,12.9093,77.70399,0.0,36.0,33,310.0,5.0,0.0,131
+btp:361,Whitefield - Hoskote Road,Non-corridor,Mahadevapura,Bengaluru Traffic Police,13.02056,77.76218,0.0,52.0,163,474.0,46.0,0.0,130
+btp:362,"Priyadarshini Hotel,Jayamahal,RT Nagar",Non-corridor,R.T. Nagar,Bengaluru Traffic Police,13.00436,77.59481,0.0,21.0,19,290.0,7.0,0.0,129
+btp:363,Andrahalli Main Road,Non-corridor,Peenya,Bengaluru Traffic Police,13.00875,77.49903,0.0,25.0,91,320.0,2.0,0.0,128
+btp:364,Begur Main Road,Non-corridor,Hulimavu,Bengaluru Traffic Police,12.86813,77.61696,0.0,55.0,139,290.0,4.0,0.0,127
+btp:365,Thavarekere Main Road,Non-corridor,Madiwala,Bengaluru Traffic Police,12.92574,77.60919,0.0,21.0,118,320.0,9.0,0.0,123
+btp:366,NTTF Junction Peenya,Non-corridor,Peenya,Bengaluru Traffic Police,13.03037,77.50916,0.0,34.0,90,280.0,2.0,0.0,123
+btp:367,Mahalaxmi Layout Entrance Junction,West of Chord Road,Rajajinagar,Bengaluru Traffic Police,13.00808,77.54735,0.0,32.0,139,290.0,3.0,11.0,121
+btp:368,Old Madras Road - NGEF Junction,Non-corridor,Jeevanbheemanagar,Bengaluru Traffic Police,12.98282,77.64975,0.0,28.0,66,784.0,65.0,0.0,121
+btp:369,Arvind Super Bazaar (Banashankari) Junction,Non-corridor,Banashankari,Bengaluru Traffic Police,12.93118,77.56722,0.0,32.0,139,300.0,5.0,0.0,120
+btp:370,Gunjur Varthur Main Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.91788,77.72738,0.0,28.0,89,378.0,28.0,0.0,119
+btp:371,ISRO Junction - Airport rd,Non-corridor,HAL Old Airport,Bengaluru Traffic Police,12.95064,77.6506,0.0,22.0,10,411.0,16.0,0.0,118
+btp:372,Arehalli Main Road,Non-corridor,K.S. Layout,Bengaluru Traffic Police,12.91056,77.5392,0.0,18.0,138,290.0,1.0,15.0,117
+btp:373,Leprosyhospital Junction,Magadi Road,Magadi Road,Bengaluru Traffic Police,12.97366,77.56632,0.0,18.0,16,358.0,20.0,0.0,117
+btp:374,TVS Cross Junction,Non-corridor,Peenya,Bengaluru Traffic Police,13.03028,77.51821,0.0,22.0,18,338.0,12.0,0.0,117
+btp:375,Vidyaranyapura Road,Non-corridor,Jalahalli,Bengaluru Traffic Police,13.05801,77.55881,0.0,27.0,115,358.0,13.0,0.0,117
+btp:376,Inner Ring Road,IRR(Thanisandra road),Halasur,Bengaluru Traffic Police,12.95225,77.64039,0.0,22.0,66,552.0,53.0,0.0,117
+btp:377,Hosyala Circle - Kengeri Upanagara,Non-corridor,Kengeri,Bengaluru Traffic Police,12.92377,77.48484,0.0,30.0,163,368.0,18.0,0.0,116
+btp:378,Sarjapura Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.9019,77.70747,0.0,24.0,133,378.0,27.0,8.0,115
+btp:379,Govindapura Cross,Non-corridor,K.G. Halli,Bengaluru Traffic Police,13.02794,77.62052,0.0,15.0,166,290.0,1.0,0.0,115
+btp:380,Doddakammanahalli Main Road,Non-corridor,Hulimavu,Bengaluru Traffic Police,12.8633,77.59962,0.0,42.0,139,305.0,13.0,0.0,114
+btp:381,Kadubeesanahalli - ORR Junction,ORR East 1,HAL Old Airport,Bengaluru Traffic Police,12.94004,77.69167,0.0,17.0,62,388.0,24.0,0.0,111
+btp:382,BEML Gate Junction (Suranjandas Road),Non-corridor,Jeevanbheemanagar,Bengaluru Traffic Police,12.96747,77.65923,0.0,22.0,57,416.0,36.0,0.0,110
+btp:383,Dinnur Main Road,Non-corridor,Mahadevapura,Bengaluru Traffic Police,12.99215,77.75545,0.0,23.0,115,678.0,61.0,12.0,109
+btp:384,Budigere Road,Non-corridor,K.R. Pura,Bengaluru Traffic Police,13.05659,77.74459,0.0,17.0,111,426.0,44.0,0.0,109
+btp:385,MICO Bande,Non-corridor,Wilson Garden,Bengaluru Traffic Police,12.94945,77.60099,0.0,23.0,115,328.0,6.0,0.0,109
+btp:386,Mysore Road - Ring Road Junction (Nayandanahallii),ORR West 1,Byatarayanapura,Bengaluru Traffic Police,12.94205,77.53078,0.0,33.0,115,368.0,29.0,0.0,108
+btp:388,Agara Junction,Non-corridor,HSR Layout,Bengaluru Traffic Police,12.92047,77.65153,0.0,25.0,34,310.0,7.0,0.0,108
+btp:389,National College,Non-corridor,V.V.Puram (C.Pet),Bengaluru Traffic Police,12.95079,77.57349,0.0,12.0,34,388.0,2.0,0.0,107
+btp:390,Dr. Vishnuvardhan Road,Non-corridor,Kengeri,Bengaluru Traffic Police,12.90548,77.50283,0.0,32.0,9,310.0,15.0,0.0,106
+btp:391,Kengeri Main Road,Non-corridor,Jnanabharathi,Bengaluru Traffic Police,12.97301,77.50851,0.0,50.0,139,290.0,6.0,0.0,104
+btp:392,NITTE Meenakshi College Road,Non-corridor,Yelahanka,Bengaluru Traffic Police,13.13537,77.58906,0.0,34.0,9,348.0,36.0,0.0,104
+btp:393,Hennur Bagalur Road,Non-corridor,Hennuru,Bengaluru Traffic Police,13.07458,77.65168,0.0,23.0,65,396.0,27.0,0.0,102
+btp:394,Bannerghatta Road,Bannerghata Road,Hulimavu,Bengaluru Traffic Police,12.86688,77.59224,0.0,19.0,133,328.0,15.0,0.0,101
+btp:395,Banaswadi Road,Non-corridor,Pulikeshinagar(F.Town),Bengaluru Traffic Police,13.00026,77.62554,0.0,26.0,19,320.0,14.0,0.0,101
+btp:396,Navarang Theatre Junction,West of Chord Road,Malleshwaram,Bengaluru Traffic Police,12.9985,77.55314,0.0,13.0,139,310.0,2.0,0.0,99
+btp:397,Begur Main Road,Non-corridor,Hulimavu,Bengaluru Traffic Police,12.87637,77.61636,0.0,27.0,133,338.0,18.0,0.0,99
+btp:398,Kothnur Main Road,Non-corridor,Thalagattapura,Bengaluru Traffic Police,12.87587,77.58396,0.0,42.0,139,328.0,6.0,17.0,99
+btp:400,Seeta Circle - Banashankari,Non-corridor,Basavanagudi,Bengaluru Traffic Police,12.94196,77.55374,0.0,32.0,139,373.0,21.0,0.0,98
+btp:401,Arabic College Main Road,Non-corridor,K.G. Halli,Bengaluru Traffic Police,13.01335,77.61559,0.0,19.0,91,300.0,6.0,15.0,98
+btp:402,"Kuvempu Circle Junction,HAL Main Gate",Old Airport Road,HAL Old Airport,Bengaluru Traffic Police,12.95823,77.66932,0.0,14.0,114,358.0,27.0,0.0,96
+btp:403,Deverachikkanahalli Main Road,Non-corridor,Madiwala,Bengaluru Traffic Police,12.89654,77.62089,0.0,19.0,105,305.0,6.0,0.0,96
+btp:405,Domlur Water Tank,Non-corridor,Halasur,Bengaluru Traffic Police,12.96166,77.6358,0.0,21.0,32,270.0,3.0,0.0,94
+btp:406,Dodda Gubbi Road,Non-corridor,Hennuru,Bengaluru Traffic Police,13.07003,77.67356,0.0,69.0,67,300.0,0.0,78.0,90
+btp:407,Thambuchettypalya Main Road,Non-corridor,K.R. Pura,Bengaluru Traffic Police,13.02372,77.69485,0.0,27.0,115,338.0,15.0,20.0,89
+btp:409,Sir MVIT College Road,Bellary Road 2,Chikkajala,Bengaluru Traffic Police,13.1524,77.61958,0.0,19.0,63,310.0,10.0,0.0,88
+btp:411,Rachenahalli Main Road,Non-corridor,Hennuru,Bengaluru Traffic Police,13.0573,77.62745,0.0,22.0,34,270.0,5.0,0.0,88
+btp:414,Hunsemarammanahalli Junction,Bellary Road 2,Chikkajala,Bengaluru Traffic Police,13.14553,77.61799,0.0,31.0,91,411.0,34.0,0.0,86
+btp:415,Lalbagh West Gate,Non-corridor,Basavanagudi,Bengaluru Traffic Police,12.94707,77.57975,0.0,14.0,133,320.0,20.0,0.0,85
+btp:416,17th Cross Road,Non-corridor,HSR Layout,Bengaluru Traffic Police,12.91135,77.65073,0.0,32.0,140,300.0,7.0,0.0,85
+btp:417,Kalkere Channasandra Main Road,Non-corridor,K.R. Pura,Bengaluru Traffic Police,13.03769,77.68515,0.0,26.0,139,328.0,1.0,0.0,85
+btp:419,Andrahalli Main Road,Non-corridor,Peenya,Bengaluru Traffic Police,13.02819,77.48984,0.0,31.0,91,338.0,15.0,0.0,84
+btp:420,NICE Peripheral Ring Road,Non-corridor,Electronic City,Bengaluru Traffic Police,12.85955,77.65575,0.0,18.0,27,300.0,13.0,0.0,83
+btp:421,Bagalakunte Cross Junction,Non-corridor,Chikkabanavara,Bengaluru Traffic Police,13.05542,77.50735,0.0,24.0,139,280.0,2.0,0.0,83
+btp:422,Bellary Road,Bellary Road 2,Yelahanka,Bengaluru Traffic Police,13.11102,77.60479,0.0,17.0,91,586.0,55.0,0.0,82
+btp:423,K. Narayanapura Main Road,Non-corridor,Hennuru,Bengaluru Traffic Police,13.05575,77.645,0.0,22.0,113,315.0,15.0,0.0,82
+btp:425,Peenya Police Station,Tumkur Road,Peenya,Bengaluru Traffic Police,13.03652,77.52542,0.0,17.0,67,1222.0,96.0,0.0,81
+btp:426,NICE Peripheral Ring Road,Non-corridor,Kengeri,Bengaluru Traffic Police,12.89303,77.47911,0.0,14.0,104,557.0,62.0,0.0,80
+btp:427,Kodigehalli Road,Non-corridor,Kodigehalli,Bengaluru Traffic Police,13.06336,77.57261,0.0,23.0,115,343.0,19.0,0.0,80
+btp:428,CIL Cross Junction - Jayamahal Road,Non-corridor,R.T. Nagar,Bengaluru Traffic Police,13.01065,77.59499,0.0,18.0,43,363.0,8.0,0.0,80
+btp:429,Kempapura Main Road,Non-corridor,HAL Old Airport,Bengaluru Traffic Police,12.94606,77.67399,0.0,17.0,66,378.0,25.0,0.0,79
+btp:430,16th B Cross Road,Non-corridor,Yelahanka,Bengaluru Traffic Police,13.09433,77.58153,0.0,24.0,139,333.0,14.0,0.0,78
+btp:431,GKVK Road Underpass,Non-corridor,Hennuru,Bengaluru Traffic Police,13.06971,77.62022,0.0,25.0,67,348.0,19.0,0.0,78
+btp:433,Naganathapura Junction,Non-corridor,Electronic City,Bengaluru Traffic Police,12.87047,77.65957,0.0,17.0,91,368.0,9.0,0.0,76
+btp:434,Wind Tunnel Road,Non-corridor,HAL Old Airport,Bengaluru Traffic Police,12.94748,77.65166,0.0,39.0,9,464.0,37.0,17.0,76
+btp:435,Gowdanapalya Junction,Non-corridor,K.S. Layout,Bengaluru Traffic Police,12.9106,77.56492,0.0,19.0,81,320.0,4.0,0.0,76
+btp:436,Kalkere Channasandra Main Road,Non-corridor,Banaswadi,Bengaluru Traffic Police,13.03844,77.68262,0.0,29.0,139,328.0,7.0,0.0,75
+btp:439,Nagarbhavi,Non-corridor,Byatarayanapura,Bengaluru Traffic Police,12.95564,77.51836,0.0,21.0,43,338.0,26.0,0.0,74
+btp:440,SBM Junction Peenya,Non-corridor,Peenya,Bengaluru Traffic Police,13.02079,77.51632,0.0,20.0,18,300.0,5.0,0.0,74
+btp:441,Thanisandra Railway Station Road,Non-corridor,Hennuru,Bengaluru Traffic Police,13.06455,77.62691,0.0,25.0,66,320.0,9.0,0.0,74
+btp:442,Pipeline Road,Non-corridor,K.S. Layout,Bengaluru Traffic Police,12.88905,77.55014,0.0,50.0,139,290.0,8.0,0.0,73
+btp:443,Dairy Circle,Bannerghata Road,Mico Layout,Bengaluru Traffic Police,12.93477,77.60087,0.0,19.0,67,388.0,29.0,0.0,73
+btp:444,Kodigehalli Road,Non-corridor,Kodigehalli,Bengaluru Traffic Police,13.05893,77.58151,0.0,13.0,39,310.0,6.0,0.0,72
+btp:445,Kanakapura Road,Non-corridor,Thalagattapura,Bengaluru Traffic Police,12.88451,77.54999,0.0,18.0,139,300.0,12.0,0.0,72
+btp:446,Seeta Circle - Banashankari,Non-corridor,Basavanagudi,Bengaluru Traffic Police,12.93837,77.55507,0.0,12.0,138,300.0,1.0,0.0,72
+btp:447,Jakkur Cross Junction,Non-corridor,Hebbala,Bengaluru Traffic Police,13.07293,77.60005,0.0,19.0,67,300.0,13.0,0.0,71
+btp:448,Bettadasanapura Road,Non-corridor,Electronic City,Bengaluru Traffic Police,12.85102,77.65382,0.0,34.0,139,280.0,1.0,0.0,70
+btp:449,Kengeri Main Road,Non-corridor,Jnanabharathi,Bengaluru Traffic Police,12.94439,77.49465,0.0,24.0,139,280.0,1.0,0.0,70
+btp:450,Old Madras Road,Non-corridor,K.R. Pura,Bengaluru Traffic Police,13.02698,77.72167,0.0,23.0,132,310.0,6.0,10.0,69
+btp:451,Gorappanapalya Junction,Bannerghata Road,Jayanagara,Bengaluru Traffic Police,12.91934,77.59984,0.0,28.0,110,290.0,4.0,0.0,69
+btp:452,Devarachikkanahalli Road,Non-corridor,Mico Layout,Bengaluru Traffic Police,12.88842,77.61078,0.0,24.0,139,406.0,9.0,0.0,66
+btp:453,Panathur Main Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.93971,77.72652,0.0,18.0,134,368.0,25.0,0.0,65
+btp:454,"Narayanapura cross, Hegde nagar",Hennur Main Road,Hennuru,Bengaluru Traffic Police,13.07347,77.63357,0.0,13.0,32,310.0,22.0,0.0,65
+btp:456,7th Road,Non-corridor,Mahadevapura,Bengaluru Traffic Police,12.97822,77.72302,0.0,11.0,58,333.0,14.0,0.0,64
+btp:457,Unknown Junction,Non-corridor,Whitefield,Bengaluru Traffic Police,12.88173,77.70845,0.0,20.0,34,416.0,5.0,0.0,63
+btp:459,Dr. Vishnuvardhan Road,Non-corridor,Kengeri,Bengaluru Traffic Police,12.90307,77.52109,0.0,18.0,139,328.0,17.0,0.0,63
+btp:460,Channasandra Main Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.97858,77.75751,0.0,13.0,32,358.0,10.0,8.0,62
+btp:461,MC Circle,West of Chord Road,Vijayanagara,Bengaluru Traffic Police,12.97408,77.54576,0.0,22.0,18,275.0,6.0,0.0,62
+btp:462,MS Ramaiah Junction (Toll Gate),Non-corridor,Yeshwanthpura,Bengaluru Traffic Police,13.0238,77.56205,0.0,23.0,90,426.0,26.0,0.0,62
+btp:463,Magadi Road,Magadi Road,Kamakshipalya,Bengaluru Traffic Police,12.98755,77.49104,0.0,26.0,139,310.0,15.0,0.0,61
+btp:464,Bagalur Cross Junction,Bellary Road 2,Yelahanka,Bengaluru Traffic Police,13.12325,77.61207,0.0,11.0,113,522.0,79.0,0.0,61
+btp:465,Buchery Junction,Non-corridor,Ashok Nagar,Bengaluru Traffic Police,12.95326,77.61855,0.0,26.0,90,280.0,2.0,0.0,61
+btp:466,Hebbagodi road,Non-corridor,Electronic City,Bengaluru Traffic Police,12.82627,77.68118,0.0,23.0,162,348.0,35.0,0.0,60
+btp:467,Kudlu Gate Junction,Hosur Road,Electronic City,Bengaluru Traffic Police,12.88309,77.64327,0.0,14.0,80,610.0,73.0,0.0,60
+btp:468,Baiyappanahalli Road,Non-corridor,Banaswadi,Bengaluru Traffic Police,12.99921,77.64048,0.0,25.0,26,300.0,2.0,0.0,60
+btp:469,Kaggadasapura Main Road,Non-corridor,Banaswadi,Bengaluru Traffic Police,12.97814,77.67936,0.0,23.0,115,300.0,3.0,0.0,59
+btp:470,Arehalli Main Road,Non-corridor,Banashankari,Bengaluru Traffic Police,12.91922,77.54229,0.0,15.0,43,290.0,3.0,0.0,59
+btp:471,Kogillu Cross Junction,Bellary Road 2,Yelahanka,Bengaluru Traffic Police,13.10448,77.60426,0.0,16.0,139,338.0,25.0,0.0,59
+btp:472,Dinnur Main Road,Non-corridor,K.G. Halli,Bengaluru Traffic Police,13.0218,77.60396,0.0,11.0,133,280.0,11.0,0.0,57
+btp:473,Arkavathy Layout Main Road,Non-corridor,Hennuru,Bengaluru Traffic Police,13.07113,77.61859,0.0,26.0,65,348.0,16.0,0.0,57
+btp:474,toll gate mysore road,Mysore Road,Magadi Road,Bengaluru Traffic Police,12.95689,77.54881,0.0,17.0,82,431.0,32.0,0.0,56
+btp:475,Electronic City Gate - 2 Junction,Non-corridor,Electronic City,Bengaluru Traffic Police,12.85357,77.66747,0.0,17.0,115,396.0,35.0,0.0,55
+btp:476,Thambuchettypalya Main Road,Non-corridor,K.R. Pura,Bengaluru Traffic Police,13.02426,77.69137,0.0,18.0,43,310.0,4.0,9.0,55
+btp:477,Central Jail Road,Non-corridor,Bellandur,Bengaluru Traffic Police,12.89644,77.67487,0.0,18.0,116,577.0,57.0,0.0,54
+btp:478,Hosur Road,Non-corridor,Electronic City,Bengaluru Traffic Police,12.86181,77.65992,0.0,11.0,63,514.0,52.0,0.0,54
+btp:479,Magadi Road,Magadi Road,Kamakshipalya,Bengaluru Traffic Police,12.98257,77.53038,0.0,14.0,90,363.0,19.0,0.0,54
+btp:480,Channasandra Main Road,Non-corridor,Mahadevapura,Bengaluru Traffic Police,12.98462,77.77514,0.0,13.0,139,396.0,26.0,0.0,53
+btp:481,Konanakunte Junction (Kanakapurar Road),Non-corridor,Thalagattapura,Bengaluru Traffic Police,12.88447,77.56636,0.0,26.0,139,358.0,15.0,0.0,52
+btp:482,Kadabeesanahalli Main Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.92691,77.72734,0.0,14.0,64,542.0,67.0,0.0,51
+btp:486,Belathur Main Road,Non-corridor,Mahadevapura,Bengaluru Traffic Police,13.00498,77.75538,0.0,17.0,132,280.0,0.0,52.0,50
+btp:487,Chunchagatta Main Raod,Non-corridor,Thalagattapura,Bengaluru Traffic Police,12.88579,77.571,0.0,26.0,139,270.0,2.0,0.0,50
+btp:488,Devarachikkanahalli Road,Non-corridor,Hulimavu,Bengaluru Traffic Police,12.88186,77.60988,0.0,23.0,132,315.0,6.0,0.0,50
+btp:489,Begur Road,Non-corridor,Hulimavu,Bengaluru Traffic Police,12.87951,77.62481,0.0,11.0,68,300.0,6.0,0.0,50
+btp:490,Halasahalli Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.93272,77.75806,0.0,14.0,133,324.0,18.0,0.0,50
+btp:491,Devarachikkanahalli Road,Non-corridor,Mico Layout,Bengaluru Traffic Police,12.89734,77.60717,0.0,19.0,68,300.0,0.0,0.0,49
+btp:492,Ibblur Junction',ORR East 1,Bellandur,Bengaluru Traffic Police,12.92206,77.65949,0.0,17.0,25,426.0,39.0,0.0,49
+btp:493,Doddaballapur Road,Non-corridor,Yelahanka,Bengaluru Traffic Police,13.11635,77.57752,0.0,14.0,91,320.0,16.0,0.0,49
+btp:494,Budigere Road,Non-corridor,K.R. Pura,Bengaluru Traffic Police,13.06369,77.73983,0.0,14.0,65,479.0,44.0,0.0,48
+btp:495,Chamrajpet5th Main Junction,Non-corridor,Basavanagudi,Bengaluru Traffic Police,12.95418,77.56726,0.0,11.0,107,310.0,6.0,0.0,47
+btp:496,Hirandahalli Main Road,Non-corridor,K.R. Pura,Bengaluru Traffic Police,13.03677,77.73446,0.0,19.0,57,310.0,13.0,0.0,47
+btp:497,toll gate mysore road,Non-corridor,Basavanagudi,Bengaluru Traffic Police,12.94866,77.55806,0.0,17.0,108,310.0,4.0,0.0,46
+btp:498,Hegganahalli Main Road,Non-corridor,Kamakshipalya,Bengaluru Traffic Police,12.99708,77.50293,0.0,17.0,67,310.0,2.0,0.0,46
+btp:500,Bhadrappa Layout,ORR North 2,Kodigehalli,Bengaluru Traffic Police,13.04555,77.58215,0.0,10.0,7,338.0,20.0,0.0,45
+btp:502,Hesaraghatta Junction,Non-corridor,Peenya,Bengaluru Traffic Police,13.0473,77.5019,0.0,8.0,43,338.0,42.0,0.0,45
+btp:503,1st Main road BSK 5th stage,Non-corridor,K.S. Layout,Bengaluru Traffic Police,12.89571,77.55563,0.0,16.0,139,270.0,0.0,0.0,45
+btp:504,Channasandra Main Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.96693,77.76686,0.0,11.0,111,300.0,4.0,0.0,45
+btp:505,JP Nagar 15th cross junction,Non-corridor,J.P. Nagar,Bengaluru Traffic Police,12.90022,77.58194,0.0,18.0,139,348.0,7.0,0.0,45
+btp:506,Doddaballapur Road,Non-corridor,Yelahanka,Bengaluru Traffic Police,13.13073,77.57241,0.0,14.0,113,310.0,4.0,0.0,45
+btp:507,Halli Thindi,Non-corridor,Basavanagudi,Bengaluru Traffic Police,12.94171,77.55986,0.0,9.0,90,285.0,7.0,0.0,44
+btp:508,Manyata Gate 4 Road,Non-corridor,Hebbala,Bengaluru Traffic Police,13.05456,77.61344,0.0,12.0,18,324.0,11.0,0.0,44
+btp:509,Muthanalluru Road,Non-corridor,Electronic City,Bengaluru Traffic Police,12.85775,77.71,0.0,13.0,39,252.0,2.0,0.0,44
+btp:510,KHB Junction,Magadi Road,Kamakshipalya,Bengaluru Traffic Police,12.98192,77.53227,0.0,14.0,114,310.0,2.0,0.0,44
+btp:511,Uttarahalli Junction,Non-corridor,K.S. Layout,Bengaluru Traffic Police,12.90299,77.54422,0.0,25.0,163,368.0,9.0,0.0,43
+btp:512,Shankar Mutt Circle,Non-corridor,Vijayanagara,Bengaluru Traffic Police,13.0008,77.53535,0.0,13.0,115,295.0,2.0,0.0,42
+btp:513,Vishweswaraiah Junctio (Uttamsagar),Non-corridor,Banaswadi,Bengaluru Traffic Police,13.01393,77.64314,0.0,15.0,140,310.0,0.0,0.0,42
+btp:514,29th Main Road,Non-corridor,Mico Layout,Bengaluru Traffic Police,12.90516,77.61074,0.0,22.0,67,320.0,7.0,0.0,42
+btp:515,Kalkere Channasandra Main Road,Non-corridor,Banaswadi,Bengaluru Traffic Police,13.03451,77.67498,0.0,15.0,138,358.0,17.0,0.0,41
+btp:516,NICE Peripheral Ring Road,Non-corridor,Thalagattapura,Bengaluru Traffic Police,12.85135,77.58469,0.0,13.0,162,290.0,0.0,0.0,41
+btp:517,Kalkere-Agara Main Road,Non-corridor,Hennuru,Bengaluru Traffic Police,13.03861,77.66215,0.0,17.0,80,300.0,0.0,0.0,40
+btp:518,Peenya2nd Stage Bus Stand,Non-corridor,Peenya,Bengaluru Traffic Police,13.00266,77.50461,0.0,11.0,64,320.0,2.0,0.0,40
+btp:519,Bagalur Cross Junction,Bellary Road 2,Yelahanka,Bengaluru Traffic Police,13.12678,77.61342,0.0,12.0,149,333.0,38.0,0.0,40
+btp:520,Bangalore-Mysore Road,Mysore Road,Kengeri,Bengaluru Traffic Police,12.90537,77.47173,0.0,8.0,16,378.0,36.0,0.0,39
+btp:521,Whitefield - Hoskote Road,Non-corridor,K.R. Pura,Bengaluru Traffic Police,13.03978,77.7603,0.0,11.0,39,436.0,23.0,0.0,39
+btp:522,Outer Ring Road,Non-corridor,Rajajinagar,Bengaluru Traffic Police,13.00486,77.52675,0.0,17.0,66,368.0,26.0,0.0,39
+btp:523,Dr. Vishnuvardhan Road,Non-corridor,Kengeri,Bengaluru Traffic Police,12.90407,77.50956,0.0,11.0,139,324.0,13.0,0.0,38
+btp:524,Bhadrappa Layout,Non-corridor,Kodigehalli,Bengaluru Traffic Police,13.037,77.5746,0.0,16.0,139,348.0,0.0,0.0,38
+btp:525,Hennur Bagalur Main Road,Non-corridor,Chikkajala,Bengaluru Traffic Police,13.09753,77.65532,0.0,11.0,80,328.0,3.0,0.0,38
+btp:526,Balagere Road,Non-corridor,Whitefield,Bengaluru Traffic Police,12.93933,77.73026,0.0,15.0,140,300.0,3.0,0.0,37
+btp:527,11th Main Road,Non-corridor,Kamakshipalya,Bengaluru Traffic Police,13.01414,77.49375,0.0,14.0,90,338.0,11.0,0.0,37
+btp:528,Ring Road - Ullal Junction,Non-corridor,Jnanabharathi,Bengaluru Traffic Police,12.95583,77.50212,0.0,11.0,64,328.0,0.0,0.0,36
+btp:529,Chikkajala Junction (Airport Road),Bellary Road 2,Chikkajala,Bengaluru Traffic Police,13.17407,77.63447,0.0,40.0,90,363.0,8.0,0.0,36
+btp:530,Unknown Junction,Non-corridor,K.R. Pura,Bengaluru Traffic Police,13.05387,77.6824,0.0,11.0,88,343.0,11.0,11.0,36
+btp:532,SRS Peenya Junction,Tumkur Road,Peenya,Bengaluru Traffic Police,13.03497,77.52898,0.0,8.0,13,1416.0,71.0,0.0,35
+btp:533,Sadahalli Gate Junction (Airport Road),Non-corridor,Chikkajala,Bengaluru Traffic Police,13.19459,77.65168,0.0,15.0,161,388.0,3.0,0.0,35
+btp:534,NCERT Junction,ORR West 1,Banashankari,Bengaluru Traffic Police,12.93159,77.54443,0.0,16.0,139,290.0,11.0,0.0,35
+btp:535,NGV Rear Gate Junction,Non-corridor,Adugodi,Bengaluru Traffic Police,12.94213,77.62288,0.0,15.0,43,300.0,0.0,0.0,35
+btp:536,Nanjappa Circle,Non-corridor,Yelahanka,Bengaluru Traffic Police,13.06904,77.55546,0.0,11.0,133,328.0,9.0,0.0,35
+btp:539,Magadi Road,Non-corridor,Kamakshipalya,Bengaluru Traffic Police,12.98796,77.47422,0.0,11.0,139,328.0,9.0,0.0,33
+btp:540,Rajajinagar Entrance Junction,Non-corridor,Rajajinagar,Bengaluru Traffic Police,12.98474,77.56005,0.0,8.0,11,310.0,12.0,0.0,33
+btp:543,Manipal County Road,Non-corridor,Hulimavu,Bengaluru Traffic Police,12.87905,77.63799,0.0,15.0,116,406.0,19.0,0.0,32
+btp:544,Budigere Road,Non-corridor,Chikkajala,Bengaluru Traffic Police,13.1846,77.69938,0.0,26.0,162,305.0,12.0,0.0,32
+btp:545,Nanjappa Circle,Non-corridor,Yelahanka,Bengaluru Traffic Police,13.06679,77.55934,0.0,12.0,92,333.0,12.0,0.0,32
+btp:546,Hesaraghatta Main Road,Non-corridor,Chikkabanavara,Bengaluru Traffic Police,13.06787,77.50358,0.0,8.0,9,260.0,9.0,0.0,32
+btp:547,Unknown Junction,Non-corridor,Chikkajala,Bengaluru Traffic Police,13.15953,77.59275,0.0,10.0,33,270.0,0.0,0.0,32
+btp:548,Magadi Road,Non-corridor,Kamakshipalya,Bengaluru Traffic Police,12.98525,77.48238,0.0,14.0,133,310.0,3.0,0.0,31
+btp:549,Medahalli-Kadugodi Road,Non-corridor,K.R. Pura,Bengaluru Traffic Police,13.02188,77.72086,0.0,18.0,139,328.0,10.0,0.0,31
+btp:550,Andrahalli Main Road,Non-corridor,Kamakshipalya,Bengaluru Traffic Police,12.99959,77.48868,0.0,16.0,139,320.0,10.0,0.0,31
+btp:551,Airport City Road,Non-corridor,Devanahalli Airport,Bengaluru Traffic Police,13.19447,77.70206,0.0,12.0,116,464.0,0.0,0.0,31
+btp:553,Chikkanayakanahalli Road,Non-corridor,Bellandur,Bengaluru Traffic Police,12.89863,77.69498,0.0,16.0,56,416.0,13.0,0.0,30
+btp:554,Begur - Hulimavu Road,Non-corridor,Hulimavu,Bengaluru Traffic Police,12.87658,77.61082,0.0,21.0,139,320.0,0.0,0.0,30
+btp:557,Pipeline Road,Non-corridor,K.S. Layout,Bengaluru Traffic Police,12.88683,77.54763,0.0,18.0,139,290.0,3.0,0.0,30

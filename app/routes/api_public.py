@@ -1,0 +1,418 @@
+"""System, cities, datasets, map, prediction, analytics, calendar, and AI advisor API endpoints."""
+from __future__ import annotations
+
+from datetime import date, datetime
+from flask import Blueprint, Response, current_app, jsonify, request
+
+from app.config import ARTIFACTS_DIR, DATA_DIR
+from app.db import get_db
+from app.providers.holidays_provider import get_date_calendar_context, get_verified_holidays_for_year
+from app.providers.transit import inspect_gtfs_availability
+from app.services.advisor_service import answer_natural_query, generate_advisory
+from app.services.analytics_service import (
+    export_analytics_csv,
+    get_analytics_summary,
+    get_daily_analytics,
+    get_holiday_analytics,
+    get_hour_by_day_heatmap,
+    get_hourly_analytics,
+    get_location_comparison,
+    get_monthly_analytics,
+)
+from app.services.calendar_service import get_monthly_traffic_calendar
+from app.services.city_service import get_city, get_city_dataset_info, get_city_locations, list_cities
+from app.services.hotspot_service import get_hotspots_for_city
+from app.services.incident_service import list_incidents
+from app.services.prediction_service import get_hourly_profile_and_best_time, predict_for_city_location
+from ml.inference import list_city_models
+
+
+api_public = Blueprint("api_public", __name__, url_prefix="/api")
+
+
+# ---------- SYSTEM ----------
+@api_public.get("/health")
+def health():
+    return jsonify({"status": "ok", "service": "TraffiQ", "timestamp": datetime.now().isoformat()})
+
+
+@api_public.get("/status")
+def system_status():
+    cities = list_cities()
+    models = list_city_models(ARTIFACTS_DIR)
+    return jsonify({
+        "status": "ok",
+        "timezone": current_app.config["APP_TIMEZONE"],
+        "active_cities": len(cities),
+        "trained_city_models": len(models),
+        "satellite_configured": bool(current_app.config.get("SATELLITE_TILE_URL")),
+        "transit_api_configured": bool(current_app.config.get("TRANSIT_ROUTING_API_URL")),
+        "routing_provider": current_app.config.get("ROAD_ROUTING_PROVIDER", "osrm"),
+    })
+
+
+@api_public.get("/capabilities")
+def system_capabilities():
+    return jsonify({
+        "cities": [
+            {"id": c["id"], "name": c["name"], "capabilities": c["capabilities_json"]}
+            for c in list_cities()
+        ]
+    })
+
+
+# ---------- CITIES & DATASETS ----------
+@api_public.get("/cities")
+def get_cities():
+    return jsonify({"cities": list_cities()})
+
+
+@api_public.get("/cities/<city_id>")
+def get_city_detail(city_id: str):
+    city = get_city(city_id)
+    if not city:
+        return jsonify({"error": f"City '{city_id}' not found."}), 404
+    return jsonify(city)
+
+
+@api_public.get("/cities/<city_id>/capabilities")
+def get_city_caps(city_id: str):
+    city = get_city(city_id)
+    if not city:
+        return jsonify({"error": f"City '{city_id}' not found."}), 404
+    return jsonify({"city_id": city_id, "capabilities": city["capabilities_json"]})
+
+
+@api_public.get("/cities/<city_id>/locations")
+def get_locations(city_id: str):
+    city = get_city(city_id)
+    if not city:
+        return jsonify({"error": f"City '{city_id}' not found."}), 404
+    limit = min(500, max(1, int(request.args.get("limit", 200))))
+    locs = get_city_locations(city_id, limit=limit)
+    return jsonify({"city_id": city_id, "locations": locs})
+
+
+@api_public.get("/datasets/<city_id>/info")
+def dataset_info(city_id: str):
+    city = get_city(city_id)
+    if not city:
+        return jsonify({"error": f"City '{city_id}' not found."}), 404
+    return jsonify({"city_id": city_id, "datasets": get_city_dataset_info(city_id)})
+
+
+@api_public.get("/datasets/<city_id>/summary")
+def dataset_summary(city_id: str):
+    city = get_city(city_id)
+    if not city:
+        return jsonify({"error": f"City '{city_id}' not found."}), 404
+    return jsonify(get_analytics_summary(city_id))
+
+
+# ---------- MAP ----------
+@api_public.get("/map/config")
+def map_config():
+    return jsonify({
+        "tile_url": current_app.config["MAP_TILE_URL"],
+        "tile_attribution": current_app.config["MAP_TILE_ATTRIBUTION"],
+        "satellite_tile_url": current_app.config.get("SATELLITE_TILE_URL") or None,
+        "satellite_attribution": current_app.config.get("SATELLITE_TILE_ATTRIBUTION") or None,
+        "satellite_available": bool(current_app.config.get("SATELLITE_TILE_URL")),
+    })
+
+
+@api_public.get("/map/locations")
+def map_locations():
+    city_id = request.args.get("city_id", "bengaluru")
+    date_str = request.args.get("date") or date.today().isoformat()
+    hour = int(request.args.get("hour", 9))
+    city = get_city(city_id)
+    if not city:
+        return jsonify({"error": f"City '{city_id}' not found."}), 404
+    locs = get_city_locations(city_id, limit=120)
+
+    # Deduplicate by area name for cleaner primary markers on Bengaluru
+    seen = set()
+    markers = []
+    for loc in locs:
+        key = loc["name"] if city_id == "bengaluru" else loc["dataset_location_id"]
+        if key in seen:
+            continue
+        seen.add(key)
+        try:
+            pred = predict_for_city_location(
+                city_id=city_id,
+                area_name=loc["name"],
+                road_name=loc.get("road_name"),
+                date_str=date_str,
+                hour=hour,
+            )
+            cat = pred["category"]
+            score = pred.get("predicted_congestion_level")
+            hr_cat = pred.get("hourly_category")
+            hr_score = pred.get("hourly_junction_jam_share_pct")
+        except Exception:
+            cat = "UNKNOWN"
+            score = None
+            hr_cat = None
+            hr_score = None
+        markers.append({
+            "name": loc["name"],
+            "road_name": loc.get("road_name"),
+            "lat": loc["latitude"],
+            "lon": loc["longitude"],
+            "location_type": loc["location_type"],
+            "category": cat,
+            "predicted_score": score,
+            "hourly_category": hr_cat,
+            "hourly_jam_share_pct": hr_score,
+        })
+        if len(markers) >= 80:
+            break
+    return jsonify({"city_id": city_id, "date": date_str, "hour": hour, "markers": markers})
+
+
+@api_public.get("/map/hotspots")
+def map_hotspots():
+    city_id = request.args.get("city_id", "bengaluru")
+    limit = min(300, max(5, int(request.args.get("limit", 100))))
+    return jsonify(get_hotspots_for_city(city_id, limit=limit))
+
+
+@api_public.get("/map/incidents")
+def map_incidents():
+    city_id = request.args.get("city_id", "bengaluru")
+    items = list_incidents(city_id=city_id, status="active")
+    return jsonify({"city_id": city_id, "incidents": items})
+
+
+@api_public.get("/map/transport")
+def map_transport():
+    city_id = request.args.get("city_id", "bengaluru")
+    avail = inspect_gtfs_availability(city_id)
+    if not avail["available"]:
+        return jsonify({
+            "city_id": city_id,
+            "available": False,
+            "stations": [],
+            "note": f"No verified GTFS stops bundle configured for {city_id}; transport station markers are not fabricated.",
+        })
+    return jsonify({"city_id": city_id, "available": True, "stations": []})
+
+
+# ---------- PREDICTION ----------
+@api_public.post("/predict")
+def predict_single():
+    data = request.get_json(silent=True) or {}
+    city_id = str(data.get("city_id") or "bengaluru").strip()
+    area_name = str(data.get("area_name") or "").strip()
+    if not area_name:
+        return jsonify({"error": "area_name is required."}), 400
+    try:
+        res = predict_for_city_location(
+            city_id=city_id,
+            area_name=area_name,
+            road_name=data.get("road_name"),
+            date_str=data.get("date"),
+            hour=int(data.get("hour", 9)),
+            weather=str(data.get("weather") or "Clear"),
+            roadwork=str(data.get("roadwork") or "No"),
+        )
+        return jsonify(res)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@api_public.post("/predict/batch")
+def predict_batch():
+    data = request.get_json(silent=True) or {}
+    items = data.get("requests") or []
+    if not isinstance(items, list) or len(items) > 60:
+        return jsonify({"error": "Provide 1 to 60 items in 'requests'."}), 400
+    results = []
+    for item in items:
+        try:
+            results.append(predict_for_city_location(
+                city_id=str(item.get("city_id") or "bengaluru"),
+                area_name=str(item.get("area_name") or ""),
+                road_name=item.get("road_name"),
+                date_str=item.get("date"),
+                hour=int(item.get("hour", 9)),
+            ))
+        except Exception as exc:
+            results.append({"error": str(exc), "input": item})
+    return jsonify({"results": results})
+
+
+@api_public.post("/predict/hourly")
+@api_public.post("/predict/best-time")
+def predict_hourly_or_best():
+    data = request.get_json(silent=True) or {}
+    city_id = str(data.get("city_id") or "bengaluru").strip()
+    area_name = str(data.get("area_name") or "").strip()
+    if not area_name:
+        return jsonify({"error": "area_name is required."}), 400
+    try:
+        res = get_hourly_profile_and_best_time(
+            city_id=city_id,
+            area_name=area_name,
+            date_str=data.get("date"),
+            road_name=data.get("road_name"),
+            start_hour=int(data.get("start_hour", 6)),
+            end_hour=int(data.get("end_hour", 22)),
+        )
+        return jsonify(res)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+# ---------- CALENDAR ----------
+@api_public.get("/calendar/month")
+def calendar_month():
+    city_id = request.args.get("city_id", "bengaluru")
+    area_name = request.args.get("area_name", "")
+    today = date.today()
+    year = int(request.args.get("year", today.year))
+    month = int(request.args.get("month", today.month))
+    hour = int(request.args.get("hour", 9))
+    if not area_name:
+        locs = get_city_locations(city_id, limit=1)
+        area_name = locs[0]["name"] if locs else ""
+    try:
+        return jsonify(get_monthly_traffic_calendar(city_id, area_name, year, month, hour=hour))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@api_public.get("/calendar/holidays")
+def calendar_holidays():
+    city_id = request.args.get("city_id", "bengaluru")
+    city = get_city(city_id)
+    if not city:
+        return jsonify({"error": "Unknown city."}), 404
+    year = int(request.args.get("year", date.today().year))
+    return jsonify({
+        "city_id": city_id,
+        "region": city["holiday_region"],
+        "year": year,
+        "holidays": get_verified_holidays_for_year(city["holiday_region"], year),
+    })
+
+
+@api_public.get("/calendar/events")
+def calendar_events():
+    city_id = request.args.get("city_id", "bengaluru")
+    db = get_db()
+    rows = db.execute("SELECT * FROM public_events WHERE city_id = ? ORDER BY start_datetime ASC", (city_id,)).fetchall()
+    return jsonify({"city_id": city_id, "events": [dict(r) for r in rows]})
+
+
+@api_public.post("/calendar/predict")
+def calendar_date_predict():
+    data = request.get_json(silent=True) or {}
+    city_id = str(data.get("city_id") or "bengaluru")
+    area_name = str(data.get("area_name") or "").strip()
+    date_str = str(data.get("date") or date.today().isoformat())[:10]
+    hour = int(data.get("hour", 9))
+    city = get_city(city_id)
+    if not city:
+        return jsonify({"error": "Unknown city."}), 404
+    if not area_name:
+        locs = get_city_locations(city_id, limit=1)
+        area_name = locs[0]["name"] if locs else ""
+    try:
+        cal_ctx = get_date_calendar_context(date.fromisoformat(date_str), city["holiday_region"])
+        pred = predict_for_city_location(city_id, area_name, date_str=date_str, hour=hour)
+        hourly = get_hourly_profile_and_best_time(city_id, area_name, date_str=date_str)
+        adv = generate_advisory(city_id, area_name, date_str=date_str, hour=hour)
+        return jsonify({
+            "calendar": cal_ctx,
+            "prediction": pred,
+            "hourly": hourly,
+            "advisory": adv,
+        })
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+# ---------- ANALYTICS & MODELS ----------
+@api_public.get("/analytics/summary")
+def analytics_summary():
+    city_id = request.args.get("city_id", "bengaluru")
+    area = request.args.get("area")
+    return jsonify(get_analytics_summary(city_id, area_filter=area))
+
+
+@api_public.get("/analytics/hourly")
+def analytics_hourly():
+    return jsonify(get_hourly_analytics(request.args.get("city_id", "bengaluru")))
+
+
+@api_public.get("/analytics/daily")
+def analytics_daily():
+    return jsonify(get_daily_analytics(request.args.get("city_id", "bengaluru")))
+
+
+@api_public.get("/analytics/monthly")
+def analytics_monthly():
+    return jsonify(get_monthly_analytics(request.args.get("city_id", "bengaluru")))
+
+
+@api_public.get("/analytics/locations")
+def analytics_locations():
+    return jsonify(get_location_comparison(request.args.get("city_id", "bengaluru")))
+
+
+@api_public.get("/analytics/holidays")
+def analytics_holidays():
+    return jsonify(get_holiday_analytics(request.args.get("city_id", "bengaluru")))
+
+
+@api_public.get("/analytics/heatmap")
+def analytics_heatmap():
+    return jsonify(get_hour_by_day_heatmap(request.args.get("city_id", "bengaluru")))
+
+
+@api_public.get("/analytics/export")
+def analytics_export():
+    city_id = request.args.get("city_id", "bengaluru")
+    csv_text = export_analytics_csv(city_id)
+    return Response(
+        csv_text,
+        mimetype="text/csv",
+        headers={"Content-Disposition": f"attachment; filename=traffiq_{city_id}_analytics.csv"},
+    )
+
+
+@api_public.post("/advisor")
+def advisor_endpoint():
+    data = request.get_json(silent=True) or {}
+    city_id = str(data.get("city_id") or "bengaluru")
+    area_name = str(data.get("area_name") or "").strip()
+    if not area_name:
+        locs = get_city_locations(city_id, limit=1)
+        area_name = locs[0]["name"] if locs else ""
+    return jsonify(generate_advisory(
+        city_id=city_id,
+        area_name=area_name,
+        date_str=data.get("date"),
+        hour=int(data.get("hour", 9)),
+        road_name=data.get("road_name"),
+    ))
+
+
+@api_public.post("/advisor/query")
+def advisor_query():
+    data = request.get_json(silent=True) or {}
+    city_id = str(data.get("city_id") or "bengaluru")
+    question = str(data.get("question") or "").strip()
+    try:
+        return jsonify(answer_natural_query(city_id, question, data.get("date"), int(data.get("hour", 9))))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@api_public.get("/models/info")
+@api_public.get("/models/metrics")
+def models_info():
+    return jsonify({"models": list_city_models(ARTIFACTS_DIR)})

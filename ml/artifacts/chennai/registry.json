@@ -1,0 +1,12 @@
+{
+  "city_id": "chennai",
+  "models": {
+    "chennai_hourly_speeds": {
+      "active_version": "v1.0.0",
+      "versions": [
+        "v1.0.0"
+      ],
+      "latest_metadata": "D:\\TraffiQ 1\\ml\\artifacts\\chennai\\v1.0.0\\chennai_hourly_speeds_metadata.json"
+    }
+  }
+}

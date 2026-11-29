@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="tq-page">
+  <div class="tq-page-header">
+    <div>
+      <h1 class="tq-page-title">Data Sources &amp; Machine Learning Models</h1>
+      <p class="tq-page-subtitle">Full transparency on dataset coverage, candidate model comparisons, validation metrics, and documented limitations.</p>
+    </div>
+  </div>
+
+  <div id="mdContainer" style="display:flex;flex-direction:column;gap:14px;">
+    <div class="tq-section"><div class="tq-skeleton"></div><div class="tq-skeleton"></div></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  async function loadModels() {
+    const res = await TraffiQ.apiFetch('/api/models/info');
+    const models = res.models || {};
+    const html = Object.entries(models).map(([cityId, entry]) => {
+      return Object.entries(entry.models || {}).map(([mkey, minfo]) => {
+        const m = minfo.metadata || {};
+        const comp = m.candidate_comparison || {};
+        return `
+          <section class="tq-section">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+              <div>
+                <h2 style="margin:0;font-size:17px;">${TraffiQ.escapeHtml(cityId.toUpperCase())} — ${TraffiQ.escapeHtml(mkey)}</h2>
+                <div style="font-size:12px;color:#52636D;">Selected Model: <strong>${TraffiQ.escapeHtml(m.model_name)}</strong> | Version: ${TraffiQ.escapeHtml(minfo.active_version)} | Trained: ${TraffiQ.escapeHtml((m.training_date || '').slice(0, 10))}</div>
+              </div>
+              <span class="tq-badge tq-badge-LOW">Active &amp; Validated</span>
+            </div>
+            <p style="margin:0 0 10px;font-size:13px;"><strong>Target:</strong> ${TraffiQ.escapeHtml(m.target_definition || '')} | <strong>Horizon:</strong> ${TraffiQ.escapeHtml(m.forecast_horizon || '')}</p>
+            <div class="tq-table-wrap">
+              <table class="tq-table">
+                <thead><tr><th>Candidate / Baseline</th><th>Val MAE</th><th>Val RMSE</th><th>Test MAE</th><th>Test RMSE</th><th>Test R2</th><th>Test WAPE</th></tr></thead>
+                <tbody>
+                  ${Object.entries(comp).map(([cname, cvals]) => `
+                    <tr ${cname === m.model_name ? 'style="background:#E4F2EA;font-weight:600;"' : ''}>
+                      <td>${TraffiQ.escapeHtml(cname)} ${cname === m.model_name ? '(Selected)' : ''}</td>
+                      <td>${cvals.val?.mae ?? '-'}</td>
+                      <td>${cvals.val?.rmse ?? '-'}</td>
+                      <td>${cvals.test?.mae ?? '-'}</td>
+                      <td>${cvals.test?.rmse ?? '-'}</td>
+                      <td>${cvals.test?.r2 ?? '-'}</td>
+                      <td>${cvals.test?.wape_pct ?? '-'}%</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+            <div style="margin-top:10px;font-size:12px;color:#52636D;">
+              <strong>Known Limitations:</strong> ${(m.known_limitations || []).map(l => TraffiQ.escapeHtml(l)).join(' ')}
+            </div>
+          </section>
+        `;
+      }).join('');
+    }).join('');
+    document.getElementById('mdContainer').innerHTML = html || '<div class="tq-notice">No trained model metadata found.</div>';
+  }
+  document.addEventListener('DOMContentLoaded', loadModels);
+})();
+</script>
+{% endblock %}

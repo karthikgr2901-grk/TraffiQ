@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="tq-page">
+  <div class="tq-page-header">
+    <div>
+      <h1 class="tq-page-title">Traffic Prediction &amp; Classification</h1>
+      <p class="tq-page-subtitle">Generate city-specific Machine Learning predictions with historical baselines, uncertainty bounds, and explainability.</p>
+    </div>
+  </div>
+
+  <div class="tq-split-main">
+    <form id="predForm" class="tq-section">
+      <div class="tq-section-title"><span>Prediction Inputs</span></div>
+      <div class="tq-form-group">
+        <label class="tq-label" for="prArea">Area / Corridor</label>
+        <select id="prArea" class="tq-select" required></select>
+      </div>
+      <div class="tq-form-group" id="prRoadWrap">
+        <label class="tq-label" for="prRoad">Road / Intersection (Bengaluru)</label>
+        <select id="prRoad" class="tq-select"></select>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="tq-form-group">
+          <label class="tq-label" for="prDate">Date</label>
+          <input id="prDate" type="date" class="tq-input" required>
+        </div>
+        <div class="tq-form-group">
+          <label class="tq-label" for="prHour">Hour</label>
+          <select id="prHour" class="tq-select">
+            {% for h in range(24) %}
+              <option value="{{ h }}" {% if h == 9 %}selected{% endif %}>{{ "%02d:00"|format(h) }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+      <div id="prBlrExtras" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="tq-form-group">
+          <label class="tq-label" for="prWeather">Weather Condition</label>
+          <select id="prWeather" class="tq-select">
+            <option value="Clear">Clear</option>
+            <option value="Overcast">Overcast</option>
+            <option value="Rain">Rain</option>
+            <option value="Fog">Fog</option>
+            <option value="Windy">Windy</option>
+          </select>
+        </div>
+        <div class="tq-form-group">
+          <label class="tq-label" for="prRoadwork">Scheduled Roadwork</label>
+          <select id="prRoadwork" class="tq-select">
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="tq-btn tq-btn-primary" style="width:100%;">Generate ML Prediction</button>
+    </form>
+
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div id="prResultCard" class="tq-section">
+        <div class="tq-notice">Select inputs and click Generate ML Prediction to inspect model output.</div>
+      </div>
+      <div class="tq-section">
+        <div class="tq-section-title"><span>Global Feature Importance &amp; Limitations</span></div>
+        <div id="prExplainBox" class="tq-notice">Model feature attributions and dataset limitations will appear here.</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  let allLocs = [];
+  const prArea = document.getElementById('prArea');
+  const prRoad = document.getElementById('prRoad');
+  document.getElementById('prDate').value = TraffiQ.todayIso();
+
+  async function loadCityLocs() {
+    const cityId = TraffiQ.getSelectedCity();
+    const isBlr = cityId === 'bengaluru';
+    document.getElementById('prRoadWrap').style.display = isBlr ? 'block' : 'none';
+    document.getElementById('prBlrExtras').style.display = isBlr ? 'grid' : 'none';
+
+    const data = await TraffiQ.apiFetch(`/api/cities/${cityId}/locations?limit=150`);
+    allLocs = data.locations || [];
+    const uniqueAreas = [...new Set(allLocs.map(l => l.name))];
+    prArea.innerHTML = uniqueAreas.map(a => `<option value="${TraffiQ.escapeHtml(a)}">${TraffiQ.escapeHtml(a)}</option>`).join('');
+    updateRoads();
+    await runPrediction();
+  }
+
+  function updateRoads() {
+    const area = prArea.value;
+    const roads = allLocs.filter(l => l.name === area && l.road_name).map(l => l.road_name);
+    prRoad.innerHTML = roads.map(r => `<option value="${TraffiQ.escapeHtml(r)}">${TraffiQ.escapeHtml(r)}</option>`).join('');
+  }
+
+  async function runPrediction() {
+    const cityId = TraffiQ.getSelectedCity();
+    const box = document.getElementById('prResultCard');
+    box.innerHTML = TraffiQ.skeletonHtml(5);
+    try {
+      const pred = await TraffiQ.apiFetch('/api/predict', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          city_id: cityId,
+          area_name: prArea.value,
+          road_name: prRoad.value || null,
+          date: document.getElementById('prDate').value,
+          hour: parseInt(document.getElementById('prHour').value, 10),
+          weather: document.getElementById('prWeather').value,
+          roadwork: document.getElementById('prRoadwork').value,
+        }),
+      });
+      const hist = pred.historical_summary || {};
+      const cal = pred.calendar || {};
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div>
+            <h2 style="margin:0;font-size:18px;">${TraffiQ.escapeHtml(pred.area_name)} ${pred.road_name ? '— ' + TraffiQ.escapeHtml(pred.road_name) : ''}</h2>
+            <div style="font-size:12px;color:#52636D;">${TraffiQ.escapeHtml(pred.data_status)}</div>
+          </div>
+          ${TraffiQ.badgeHtml(pred.category)}
+        </div>
+        <div class="tq-kpi-row" style="margin-bottom:12px;">
+          <div class="tq-kpi"><div class="tq-kpi-label">Predicted Congestion</div><div class="tq-kpi-value">${pred.predicted_congestion_level}%</div><div class="tq-kpi-note">P80 Error Margin: +/- ${pred.uncertainty_p80 ?? pred.uncertainty_p80_kmph ?? 'N/A'}</div></div>
+          <div class="tq-kpi"><div class="tq-kpi-label">${pred.predicted_traffic_volume ? 'Predicted Volume' : 'Predicted Speed'}</div><div class="tq-kpi-value">${pred.predicted_traffic_volume ? pred.predicted_traffic_volume.toLocaleString() + '/day' : (pred.predicted_speed_kmph + ' km/h')}</div></div>
+          <div class="tq-kpi"><div class="tq-kpi-label">Historical Mean</div><div class="tq-kpi-value">${hist.mean_congestion ?? hist.typical_congestion_pct ?? 'N/A'}%</div></div>
+          <div class="tq-kpi"><div class="tq-kpi-label">Calendar Context</div><div class="tq-kpi-value" style="font-size:14px;">${TraffiQ.escapeHtml(cal.day_name || '')}${cal.is_holiday ? ' (Holiday)' : ''}${cal.is_long_weekend ? ' (Long Wknd)' : ''}</div></div>
+        </div>
+        ${(pred.relevant_incidents || []).length ? `<div class="tq-notice tq-notice-warn"><strong>Active Incidents Nearby (${pred.relevant_incidents.length}):</strong> ${pred.relevant_incidents.map(i => TraffiQ.escapeHtml(i.title)).join('; ')}</div>` : '<div class="tq-notice">No active verified incidents overlapping this area.</div>'}
+      `;
+
+      const lims = pred.limitations || [];
+      document.getElementById('prExplainBox').innerHTML = `
+        <p style="margin:0 0 8px;"><strong>Model:</strong> ${TraffiQ.escapeHtml(pred.model_name)} (${TraffiQ.escapeHtml(pred.model_version)})</p>
+        <ul style="margin:0;padding-left:18px;font-size:12.5px;">${lims.map(l => `<li>${TraffiQ.escapeHtml(l)}</li>`).join('')}</ul>
+      `;
+    } catch (err) {
+      box.innerHTML = `<div class="tq-notice tq-notice-error">${TraffiQ.escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    loadCityLocs();
+    prArea.addEventListener('change', updateRoads);
+    document.getElementById('predForm').addEventListener('submit', (e) => { e.preventDefault(); runPrediction(); });
+    window.addEventListener('traffiq:city-changed', loadCityLocs);
+  });
+})();
+</script>
+{% endblock %}

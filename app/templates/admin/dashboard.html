@@ -1,0 +1,263 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="tq-page">
+  <div class="tq-page-header">
+    <div>
+      <h1 class="tq-page-title">TraffiQ Administrator Portal</h1>
+      <p class="tq-page-subtitle">Signed in as <strong>{{ admin_username }}</strong>. Manage cities, datasets, ML model versions, verified incidents, official feeds, holidays, and audit logs.</p>
+    </div>
+    <button id="adLogoutBtn" type="button" class="tq-btn tq-btn-danger">Sign Out</button>
+  </div>
+
+  <div class="tq-grid-2" style="margin-bottom:14px;">
+    <!-- Create Verified Incident -->
+    <form id="adIncForm" class="tq-section">
+      <div class="tq-section-title"><span>Publish / Draft Verified Traffic Incident</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="tq-form-group"><label class="tq-label" for="incCity">City</label><select id="incCity" class="tq-select"></select></div>
+        <div class="tq-form-group"><label class="tq-label" for="incCat">Category</label>
+          <select id="incCat" class="tq-select">
+            <option>Road Construction</option><option>Road Closure</option><option>Traffic Accident</option>
+            <option>Accident-Prone Area</option><option>Traffic Diversion</option><option>Public Event</option>
+            <option>Metro Service Disruption</option><option>Bus Service Disruption</option><option>Weather-Related Disruption</option>
+          </select>
+        </div>
+      </div>
+      <div class="tq-form-group"><label class="tq-label" for="incTitle">Title</label><input id="incTitle" class="tq-input" required></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="tq-form-group"><label class="tq-label" for="incArea">Affected Area</label><input id="incArea" class="tq-input" required placeholder="e.g., Koramangala"></div>
+        <div class="tq-form-group"><label class="tq-label" for="incRoad">Affected Road</label><input id="incRoad" class="tq-input" placeholder="e.g., Sarjapur Road"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+        <div class="tq-form-group"><label class="tq-label" for="incSev">Severity</label>
+          <select id="incSev" class="tq-select"><option>LOW</option><option selected>MEDIUM</option><option>HIGH</option><option>CRITICAL</option></select>
+        </div>
+        <div class="tq-form-group"><label class="tq-label" for="incStatus">Status</label>
+          <select id="incStatus" class="tq-select"><option value="active">Active (Publish)</option><option value="scheduled">Scheduled</option><option value="draft">Draft</option></select>
+        </div>
+        <div class="tq-form-group"><label class="tq-label" for="incSrc">Source Name</label><input id="incSrc" class="tq-input" value="Traffic Police Advisory"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="tq-form-group"><label class="tq-label" for="incStart">Start Date/Time</label><input id="incStart" type="datetime-local" class="tq-input" required></div>
+        <div class="tq-form-group"><label class="tq-label" for="incEnd">End Date/Time</label><input id="incEnd" type="datetime-local" class="tq-input"></div>
+      </div>
+      <div class="tq-form-group"><label class="tq-label" for="incDesc">Description</label><textarea id="incDesc" class="tq-textarea" rows="2" required></textarea></div>
+      <div id="incMsg" style="margin-bottom:8px;"></div>
+      <button type="submit" class="tq-btn tq-btn-primary">Save Incident</button>
+    </form>
+
+    <!-- Add City & Dataset Upload -->
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <form id="adCityForm" class="tq-section">
+        <div class="tq-section-title"><span>Add / Configure City</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="tq-form-group"><label class="tq-label" for="ctId">City ID (slug)</label><input id="ctId" class="tq-input" placeholder="e.g., mysuru" required></div>
+          <div class="tq-form-group"><label class="tq-label" for="ctName">City Name</label><input id="ctName" class="tq-input" placeholder="Mysuru" required></div>
+          <div class="tq-form-group"><label class="tq-label" for="ctReg">State / Region</label><input id="ctReg" class="tq-input" value="Karnataka" required></div>
+          <div class="tq-form-group"><label class="tq-label" for="ctHol">Holiday Code</label><input id="ctHol" class="tq-input" value="KA" required></div>
+          <div class="tq-form-group"><label class="tq-label" for="ctLat">Center Lat</label><input id="ctLat" type="number" step="0.0001" class="tq-input" value="12.2958" required></div>
+          <div class="tq-form-group"><label class="tq-label" for="ctLon">Center Lon</label><input id="ctLon" type="number" step="0.0001" class="tq-input" value="76.6394" required></div>
+        </div>
+        <div id="ctMsg" style="margin-bottom:8px;"></div>
+        <button type="submit" class="tq-btn tq-btn-secondary">Register City (Pending Dataset)</button>
+      </form>
+
+      <form id="adDsForm" class="tq-section">
+        <div class="tq-section-title"><span>Upload &amp; Validate City Dataset (CSV / GeoJSON)</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end;">
+          <div class="tq-form-group" style="margin-bottom:0;"><label class="tq-label" for="dsCity">Target City</label><select id="dsCity" class="tq-select"></select></div>
+          <div class="tq-form-group" style="margin-bottom:0;"><label class="tq-label" for="dsFile">Dataset File</label><input id="dsFile" type="file" accept=".csv,.geojson,.json" class="tq-input" required></div>
+        </div>
+        <div id="dsMsg" style="margin:8px 0;"></div>
+        <button type="submit" class="tq-btn tq-btn-primary">Upload &amp; Inspect Schema</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Incidents Management Table -->
+  <section class="tq-section" style="margin-bottom:14px;">
+    <div class="tq-section-title"><span>Incident Lifecycle Management</span></div>
+    <div class="tq-table-wrap">
+      <table class="tq-table">
+        <thead><tr><th>ID</th><th>City</th><th>Title</th><th>Category</th><th>Severity</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="adIncTable"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Holiday + Feed + Audit Logs -->
+  <div class="tq-grid-2">
+    <form id="adHolForm" class="tq-section">
+      <div class="tq-section-title"><span>Add Verified Regional Holiday</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="tq-form-group"><label class="tq-label" for="hlRegion">Region Code</label><input id="hlRegion" class="tq-input" value="KA" required></div>
+        <div class="tq-form-group"><label class="tq-label" for="hlDate">Date</label><input id="hlDate" type="date" class="tq-input" required></div>
+      </div>
+      <div class="tq-form-group"><label class="tq-label" for="hlName">Holiday Name</label><input id="hlName" class="tq-input" required></div>
+      <div id="hlMsg" style="margin-bottom:8px;"></div>
+      <button type="submit" class="tq-btn tq-btn-secondary">Add Verified Holiday</button>
+    </form>
+
+    <section class="tq-section">
+      <div class="tq-section-title"><span>Recent Administrator Audit Log</span></div>
+      <div class="tq-table-wrap" style="max-height:260px;overflow-y:auto;">
+        <table class="tq-table">
+          <thead><tr><th>Time</th><th>Admin</th><th>Action</th><th>Summary</th></tr></thead>
+          <tbody id="adAuditTable"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const nowStr = new Date().toISOString().slice(0, 16);
+  document.getElementById('incStart').value = nowStr;
+
+  async function refreshAdmin() {
+    const ov = await TraffiQ.apiFetch('/api/admin/overview');
+    const cities = ov.cities || [];
+    const cityOpts = cities.map(c => `<option value="${TraffiQ.escapeHtml(c.id)}">${TraffiQ.escapeHtml(c.name)} (${TraffiQ.escapeHtml(c.availability_status)})</option>`).join('');
+    document.getElementById('incCity').innerHTML = cityOpts;
+    document.getElementById('dsCity').innerHTML = cityOpts;
+
+    document.getElementById('adIncTable').innerHTML = (ov.incidents || []).map(i => `
+      <tr>
+        <td>#${i.id}</td>
+        <td>${TraffiQ.escapeHtml(i.city_id)}</td>
+        <td><strong>${TraffiQ.escapeHtml(i.title)}</strong></td>
+        <td>${TraffiQ.escapeHtml(i.category)}</td>
+        <td>${TraffiQ.badgeHtml(i.severity)}</td>
+        <td><strong>${TraffiQ.escapeHtml(i.status)}</strong></td>
+        <td style="display:flex;gap:4px;">
+          <button type="button" class="tq-btn tq-btn-secondary tq-btn-sm ad-inc-act" data-id="${i.id}" data-st="active">Publish</button>
+          <button type="button" class="tq-btn tq-btn-secondary tq-btn-sm ad-inc-act" data-id="${i.id}" data-st="resolved">Resolve</button>
+          <button type="button" class="tq-btn tq-btn-danger tq-btn-sm ad-inc-act" data-id="${i.id}" data-st="cancelled">Cancel</button>
+        </td>
+      </tr>
+    `).join('') || '<tr><td colspan="7">No incidents logged yet.</td></tr>';
+
+    document.getElementById('adAuditTable').innerHTML = (ov.audit_logs || []).map(a => `
+      <tr>
+        <td style="font-size:11px;">${TraffiQ.escapeHtml((a.timestamp || '').slice(0, 19))}</td>
+        <td>${TraffiQ.escapeHtml(a.admin_username || '')}</td>
+        <td><code>${TraffiQ.escapeHtml(a.action)}</code></td>
+        <td>${TraffiQ.escapeHtml(a.change_summary)}</td>
+      </tr>
+    `).join('');
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    refreshAdmin();
+
+    document.getElementById('adLogoutBtn').addEventListener('click', async () => {
+      await TraffiQ.apiFetch('/api/admin/logout', { method: 'POST' });
+      window.location.href = '/admin/login';
+    });
+
+    document.getElementById('adIncForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('incMsg');
+      try {
+        await TraffiQ.apiFetch('/api/admin/incidents', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            city_id: document.getElementById('incCity').value,
+            category: document.getElementById('incCat').value,
+            title: document.getElementById('incTitle').value,
+            affected_area: document.getElementById('incArea').value,
+            affected_road: document.getElementById('incRoad').value,
+            severity: document.getElementById('incSev').value,
+            status: document.getElementById('incStatus').value,
+            source_name: document.getElementById('incSrc').value,
+            start_datetime: document.getElementById('incStart').value,
+            end_datetime: document.getElementById('incEnd').value,
+            description: document.getElementById('incDesc').value,
+          }),
+        });
+        msg.innerHTML = '<div class="tq-notice" style="background:#E4F2EA;color:#1F5B3C;">Incident saved.</div>';
+        e.target.reset();
+        document.getElementById('incStart').value = new Date().toISOString().slice(0, 16);
+        refreshAdmin();
+      } catch (err) {
+        msg.innerHTML = `<div class="tq-notice tq-notice-error">${TraffiQ.escapeHtml(err.message)}</div>`;
+      }
+    });
+
+    document.getElementById('adIncTable').addEventListener('click', async (e) => {
+      const btn = e.target.closest('.ad-inc-act');
+      if (!btn) return;
+      await TraffiQ.apiFetch(`/api/admin/incidents/${btn.dataset.id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: btn.dataset.st }),
+      });
+      refreshAdmin();
+    });
+
+    document.getElementById('adCityForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('ctMsg');
+      try {
+        await TraffiQ.apiFetch('/api/admin/cities', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: document.getElementById('ctId').value,
+            name: document.getElementById('ctName').value,
+            region: document.getElementById('ctReg').value,
+            holiday_region: document.getElementById('ctHol').value,
+            center_lat: parseFloat(document.getElementById('ctLat').value),
+            center_lon: parseFloat(document.getElementById('ctLon').value),
+          }),
+        });
+        msg.innerHTML = '<div class="tq-notice" style="background:#E4F2EA;color:#1F5B3C;">City registered (pending validated dataset before activation).</div>';
+        refreshAdmin();
+      } catch (err) {
+        msg.innerHTML = `<div class="tq-notice tq-notice-error">${TraffiQ.escapeHtml(err.message)}</div>`;
+      }
+    });
+
+    document.getElementById('adDsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('dsMsg');
+      const fd = new FormData();
+      fd.append('city_id', document.getElementById('dsCity').value);
+      fd.append('file', document.getElementById('dsFile').files[0]);
+      try {
+        const res = await TraffiQ.apiFetch('/api/admin/datasets/upload', { method: 'POST', body: fd });
+        const rep = res.validation.report;
+        msg.innerHTML = `<div class="tq-notice" style="background:#E4F2EA;color:#1F5B3C;">Validated ${TraffiQ.escapeHtml(rep.filename)}: ${rep.rows || rep.feature_count} records.</div>`;
+        refreshAdmin();
+      } catch (err) {
+        msg.innerHTML = `<div class="tq-notice tq-notice-error">${TraffiQ.escapeHtml(err.message)}</div>`;
+      }
+    });
+
+    document.getElementById('adHolForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msg = document.getElementById('hlMsg');
+      try {
+        await TraffiQ.apiFetch('/api/admin/holidays', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            region: document.getElementById('hlRegion').value,
+            holiday_date: document.getElementById('hlDate').value,
+            holiday_name: document.getElementById('hlName').value,
+          }),
+        });
+        msg.innerHTML = '<div class="tq-notice" style="background:#E4F2EA;color:#1F5B3C;">Verified holiday saved.</div>';
+        refreshAdmin();
+      } catch (err) {
+        msg.innerHTML = `<div class="tq-notice tq-notice-error">${TraffiQ.escapeHtml(err.message)}</div>`;
+      }
+    });
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="tq-page">
+  <div class="tq-page-header">
+    <div>
+      <h1 class="tq-page-title">Multimodal Smart Journey Planner</h1>
+      <p class="tq-page-subtitle">Genuine road routing, transparent mode capabilities, verified incident warnings, and area-level ML congestion advisories.</p>
+    </div>
+  </div>
+
+  <div class="tq-split-main">
+    <form id="jpForm" class="tq-section">
+      <div class="tq-section-title"><span>Journey Parameters</span></div>
+
+      <div class="tq-form-group">
+        <label class="tq-label" for="jpSrcPreset">Origin (Search or Select Supported Location)</label>
+        <select id="jpSrcPreset" class="tq-select"></select>
+      </div>
+      <div class="tq-form-group">
+        <label class="tq-label" for="jpSrcSearch">Or Geocode Custom Origin</label>
+        <div style="display:flex;gap:6px;">
+          <input id="jpSrcSearch" type="text" class="tq-input" placeholder="e.g., Indiranagar...">
+          <button id="jpUseMyLoc" type="button" class="tq-btn tq-btn-secondary tq-btn-sm">GPS</button>
+        </div>
+        <div id="jpSrcCoords" style="font-size:11px;color:#52636D;"></div>
+      </div>
+
+      <div class="tq-form-group">
+        <label class="tq-label" for="jpDstPreset">Destination (Search or Select Supported Location)</label>
+        <select id="jpDstPreset" class="tq-select"></select>
+      </div>
+      <div class="tq-form-group">
+        <label class="tq-label" for="jpDstSearch">Or Geocode Custom Destination</label>
+        <input id="jpDstSearch" type="text" class="tq-input" placeholder="e.g., Whitefield...">
+        <div id="jpDstCoords" style="font-size:11px;color:#52636D;"></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div class="tq-form-group">
+          <label class="tq-label" for="jpDate">Date</label>
+          <input id="jpDate" type="date" class="tq-input" required>
+        </div>
+        <div class="tq-form-group">
+          <label class="tq-label" for="jpTime">Departure Time</label>
+          <input id="jpTime" type="time" class="tq-input" value="09:00" required>
+        </div>
+      </div>
+
+      <div class="tq-form-group">
+        <label class="tq-label" for="jpMode">Transport Mode</label>
+        <select id="jpMode" class="tq-select">
+          <option value="compare_all">Compare Supported Modes</option>
+          <option value="car">Car (OSRM driving)</option>
+          <option value="walking">Walking (OSRM foot)</option>
+          <option value="cycling">Cycling (OSRM bicycle)</option>
+          <option value="motorcycle">Motorcycle / Scooter</option>
+          <option value="metro">Metro Rail</option>
+          <option value="bus">Public Bus</option>
+        </select>
+      </div>
+
+      <div style="display:flex;gap:6px;">
+        <button type="submit" class="tq-btn tq-btn-primary" style="flex:1;">Plan Journey</button>
+        <button type="button" id="jpPickMapBtn" class="tq-btn tq-btn-secondary">Pick on Map</button>
+      </div>
+      <div id="jpModeSupportInfo" style="margin-top:10px;font-size:11.5px;color:#52636D;"></div>
+    </form>
+
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="tq-section" style="padding:0;overflow:hidden;height:360px;">
+        <div id="journeyMap" style="width:100%;height:100%;"></div>
+      </div>
+
+      <div id="jpResults" class="tq-section">
+        <div class="tq-notice">Select distinct origin and destination points and click Plan Journey to compare genuine route options.</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  let mapCtrl = null;
+  let locations = [];
+  let srcPoint = null;
+  let dstPoint = null;
+  let pickStep = 0;
+
+  document.getElementById('jpDate').value = TraffiQ.todayIso();
+
+  async function initJourneyCity() {
+    const cityId = TraffiQ.getSelectedCity();
+    const [city, locs, modes] = await Promise.all([
+      TraffiQ.apiFetch(`/api/cities/${cityId}`),
+      TraffiQ.apiFetch(`/api/cities/${cityId}/locations?limit=120`),
+      TraffiQ.apiFetch(`/api/transport/modes?city_id=${cityId}`),
+    ]);
+    locations = locs.locations || [];
+    const optsHtml = locations.map((l, idx) => `<option value="${idx}">${TraffiQ.escapeHtml(l.name)}${l.road_name ? ' (' + TraffiQ.escapeHtml(l.road_name) + ')' : ''}</option>`).join('');
+    document.getElementById('jpSrcPreset').innerHTML = optsHtml;
+    document.getElementById('jpDstPreset').innerHTML = optsHtml;
+    if (locations.length > 2) {
+      document.getElementById('jpSrcPreset').selectedIndex = 0;
+      document.getElementById('jpDstPreset').selectedIndex = Math.min(4, locations.length - 1);
+    }
+    syncFromPresets();
+    if (mapCtrl) mapCtrl.setView(city.center_lat, city.center_lon, city.default_zoom || 12);
+
+    const unsupported = [...(modes.road_modes || []), ...(modes.transit_modes || [])].filter(m => !m.supported);
+    document.getElementById('jpModeSupportInfo').innerHTML = unsupported.length
+      ? `<strong>Mode Limitations:</strong> ${unsupported.map(u => `${TraffiQ.escapeHtml(u.label)} unavailable (${TraffiQ.escapeHtml(u.reason)})`).join(' | ')}`
+      : 'All listed modes configured.';
+  }
+
+  function syncFromPresets() {
+    const si = parseInt(document.getElementById('jpSrcPreset').value || '0', 10);
+    const di = parseInt(document.getElementById('jpDstPreset').value || '0', 10);
+    if (locations[si]) {
+      srcPoint = { lat: locations[si].latitude, lon: locations[si].longitude, area: locations[si].name };
+      document.getElementById('jpSrcCoords').textContent = `Selected: ${srcPoint.lat.toFixed(4)}, ${srcPoint.lon.toFixed(4)}`;
+    }
+    if (locations[di]) {
+      dstPoint = { lat: locations[di].latitude, lon: locations[di].longitude, area: locations[di].name };
+      document.getElementById('jpDstCoords').textContent = `Selected: ${dstPoint.lat.toFixed(4)}, ${dstPoint.lon.toFixed(4)}`;
+    }
+  }
+
+  async function geocodeCustom(query, target) {
+    if (query.trim().length < 2) return;
+    try {
+      const res = await TraffiQ.apiFetch('/api/geocode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ city_id: TraffiQ.getSelectedCity(), query, limit: 1 }),
+      });
+      if (res.results && res.results.length) {
+        const r = res.results[0];
+        if (target === 'src') {
+          srcPoint = { lat: r.lat, lon: r.lon, area: r.area_name };
+          document.getElementById('jpSrcCoords').textContent = `Geocoded (${r.source}): ${r.lat.toFixed(4)}, ${r.lon.toFixed(4)}`;
+        } else {
+          dstPoint = { lat: r.lat, lon: r.lon, area: r.area_name };
+          document.getElementById('jpDstCoords').textContent = `Geocoded (${r.source}): ${r.lat.toFixed(4)}, ${r.lon.toFixed(4)}`;
+        }
+      }
+    } catch (_e) {}
+  }
+
+  async function planJourney() {
+    if (!srcPoint || !dstPoint) return;
+    const box = document.getElementById('jpResults');
+    box.innerHTML = TraffiQ.skeletonHtml(5);
+    if (mapCtrl) mapCtrl.clearRoutes();
+
+    try {
+      const res = await TraffiQ.apiFetch('/api/journey/plan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          city_id: TraffiQ.getSelectedCity(),
+          src_lat: srcPoint.lat,
+          src_lon: srcPoint.lon,
+          dst_lat: dstPoint.lat,
+          dst_lon: dstPoint.lon,
+          src_area: srcPoint.area,
+          dst_area: dstPoint.area,
+          date: document.getElementById('jpDate').value,
+          time: document.getElementById('jpTime').value,
+          mode: document.getElementById('jpMode').value,
+        }),
+      });
+
+      const opts = res.options || [];
+      const colors = { car: '#176B87', walking: '#33865B', cycling: '#C68A28', metro: '#14232D', bus: '#31748A' };
+      if (mapCtrl && opts.length) {
+        opts.forEach((o, i) => {
+          if (o.geometry) mapCtrl.drawRoute(o.geometry, colors[o.mode] || '#176B87', o.mode === 'walking', i === 0);
+        });
+      }
+
+      const modeNotices = Object.entries(res.mode_status || {})
+        .filter(([_m, st]) => st.status !== 'ok')
+        .map(([m, st]) => `<li><strong>${TraffiQ.escapeHtml(m.toUpperCase())}</strong> (${TraffiQ.escapeHtml(st.status)}): ${TraffiQ.escapeHtml(st.error || 'Unavailable')}</li>`)
+        .join('');
+
+      const advHtml = (res.area_advisories || []).map(a => `
+        <div class="tq-section-flat">
+          <strong>${TraffiQ.escapeHtml(a.role)}: ${TraffiQ.escapeHtml(a.area_name)}</strong> ${TraffiQ.badgeHtml(a.category)}
+          <div style="font-size:11.5px;color:#52636D;margin-top:4px;">Predicted congestion: ${a.predicted_congestion_level ?? 'N/A'}%. ${TraffiQ.escapeHtml(a.note)}</div>
+        </div>
+      `).join('');
+
+      let tableHtml = '';
+      if (opts.length) {
+        tableHtml = `
+          <div class="tq-table-wrap" style="margin-top:10px;">
+            <table class="tq-table">
+              <thead>
+                <tr>
+                  <th>Mode</th><th>Distance</th><th>Est. Duration</th><th>Incidents</th><th>Score</th><th>Source / Estimate Type</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${opts.map(o => `
+                  <tr>
+                    <td><strong>${TraffiQ.escapeHtml(o.mode.toUpperCase())}</strong>${o.route_index > 0 ? ' (Alt ' + o.route_index + ')' : ''}</td>
+                    <td>${o.distance_km ?? 'N/A'} km</td>
+                    <td>${o.duration_min} min</td>
+                    <td>${(o.incident_warnings || []).length ? TraffiQ.badgeHtml('HIGH') + ' ' + o.incident_warnings.map(w => TraffiQ.escapeHtml(w.title)).join(', ') : TraffiQ.badgeHtml('LOW') + ' None nearby'}</td>
+                    <td>${o.recommendation_score ?? '-'}</td>
+                    <td style="font-size:11.5px;color:#52636D;">${TraffiQ.escapeHtml(o.data_source)}<br/>${TraffiQ.escapeHtml(o.estimate_type)}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+          <div style="font-size:11px;color:#52636D;margin-top:6px;">Scoring formula: ${TraffiQ.escapeHtml(res.scoring_formula)}</div>
+        `;
+      } else {
+        tableHtml = `<div class="tq-notice tq-notice-warn" style="margin-top:10px;">No road or transit route geometry could be retrieved for the selected modes (routing provider may be offline or mode unsupported).</div>`;
+      }
+
+      box.innerHTML = `
+        <div class="tq-section-title"><span>Journey Options &amp; Comparison</span></div>
+        ${modeNotices ? `<div class="tq-notice" style="margin-bottom:10px;"><strong>Mode Availability Notices:</strong><ul style="margin:4px 0 0;padding-left:18px;">${modeNotices}</ul></div>` : ''}
+        ${advHtml ? `<div class="tq-grid-2" style="margin-bottom:10px;">${advHtml}</div>` : ''}
+        ${tableHtml}
+      `;
+    } catch (err) {
+      box.innerHTML = `<div class="tq-notice tq-notice-error">${TraffiQ.escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    const cfg = await TraffiQ.apiFetch('/api/map/config');
+    mapCtrl = TraffiQMap.createMap('journeyMap', {
+      tileUrl: cfg.tile_url,
+      tileAttribution: cfg.tile_attribution,
+      onMapClick: (lat, lon) => {
+        if (!pickStep) return;
+        if (pickStep === 1) {
+          srcPoint = { lat, lon, area: null };
+          document.getElementById('jpSrcCoords').textContent = `Map Origin: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+          pickStep = 2;
+          document.getElementById('jpPickMapBtn').textContent = 'Click Map: Destination';
+        } else {
+          dstPoint = { lat, lon, area: null };
+          document.getElementById('jpDstCoords').textContent = `Map Dest: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+          pickStep = 0;
+          document.getElementById('jpPickMapBtn').textContent = 'Pick on Map';
+        }
+      },
+    });
+    await initJourneyCity();
+
+    document.getElementById('jpSrcPreset').addEventListener('change', syncFromPresets);
+    document.getElementById('jpDstPreset').addEventListener('change', syncFromPresets);
+    document.getElementById('jpSrcSearch').addEventListener('change', (e) => geocodeCustom(e.target.value, 'src'));
+    document.getElementById('jpDstSearch').addEventListener('change', (e) => geocodeCustom(e.target.value, 'dst'));
+    document.getElementById('jpPickMapBtn').addEventListener('click', (e) => {
+      pickStep = 1;
+      e.target.textContent = 'Click Map: Origin';
+    });
+    document.getElementById('jpUseMyLoc').addEventListener('click', () => {
+      if (!navigator.geolocation) return alert('Geolocation not supported.');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          srcPoint = { lat: pos.coords.latitude, lon: pos.coords.longitude, area: null };
+          document.getElementById('jpSrcCoords').textContent = `GPS Origin: ${srcPoint.lat.toFixed(4)}, ${srcPoint.lon.toFixed(4)}`;
+        },
+        () => alert('Location permission denied.')
+      );
+    });
+    document.getElementById('jpForm').addEventListener('submit', (e) => { e.preventDefault(); planJourney(); });
+    window.addEventListener('traffiq:city-changed', initJourneyCity);
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="tq-page">
+  <div class="tq-page-header">
+    <div>
+      <h1 class="tq-page-title">Traffic Department Management Dashboard</h1>
+      <p class="tq-page-subtitle">Congestion hotspot rankings, K-Means cluster diagnostics, incident distributions, and model quality oversight.</p>
+    </div>
+    <a id="mgExportBtn" href="/api/analytics/export?city_id=bengaluru" class="tq-btn tq-btn-primary">Export City CSV</a>
+  </div>
+
+  <div class="tq-notice" style="margin-bottom:14px;">
+    <strong>Analytical Safeguard:</strong> TraffiQ compares each city within its own validated measurement schema (daily volume/congestion in Bengaluru vs corridor speed ratios in other cities) and never claims direct control over physical traffic signals.
+  </div>
+
+  <div id="mgKpis" class="tq-kpi-row" style="margin-bottom:14px;"></div>
+
+  <div class="tq-grid-2" style="margin-bottom:14px;">
+    <div class="tq-section">
+      <div class="tq-section-title"><span>Congestion Hotspot Clustering</span></div>
+      <div id="mgClusterSummary"></div>
+    </div>
+    <div class="tq-section">
+      <div class="tq-section-title"><span>Verified Incident &amp; Disruption Summary</span></div>
+      <div id="mgIncidentSummary"></div>
+    </div>
+  </div>
+
+  <div class="tq-section">
+    <div class="tq-section-title"><span>Top Recurring Congestion Hotspots</span></div>
+    <div class="tq-table-wrap">
+      <table class="tq-table">
+        <thead><tr><th>Rank</th><th>Location / Junction</th><th>Corridor</th><th>Cluster / Tier</th><th>Key Metric</th></tr></thead>
+        <tbody id="mgHotspotBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  async function loadManagement() {
+    const cityId = TraffiQ.getSelectedCity();
+    document.getElementById('mgExportBtn').href = `/api/analytics/export?city_id=${cityId}`;
+
+    const [hot, incs, sum, models] = await Promise.all([
+      TraffiQ.apiFetch(`/api/map/hotspots?city_id=${cityId}&limit=25`),
+      TraffiQ.apiFetch(`/api/incidents?city_id=${cityId}`),
+      TraffiQ.apiFetch(`/api/analytics/summary?city_id=${cityId}`),
+      TraffiQ.apiFetch('/api/models/info'),
+    ]);
+
+    const cModels = (models.models && models.models[cityId] && models.models[cityId].models) || {};
+    const primaryModel = Object.values(cModels)[0] || {};
+    const mMeta = primaryModel.metadata || {};
+
+    document.getElementById('mgKpis').innerHTML = `
+      <div class="tq-kpi"><div class="tq-kpi-label">City Records</div><div class="tq-kpi-value">${(sum.record_count || 0).toLocaleString()}</div></div>
+      <div class="tq-kpi"><div class="tq-kpi-label">Active / Scheduled Incidents</div><div class="tq-kpi-value">${(incs.incidents || []).length}</div></div>
+      <div class="tq-kpi"><div class="tq-kpi-label">Primary Active Model</div><div class="tq-kpi-value" style="font-size:14px;">${TraffiQ.escapeHtml(mMeta.model_name || 'N/A')}</div></div>
+      <div class="tq-kpi"><div class="tq-kpi-label">Test R2 / MAE</div><div class="tq-kpi-value" style="font-size:14px;">${mMeta.evaluation_metrics ? mMeta.evaluation_metrics.r2 + ' / ' + mMeta.evaluation_metrics.mae : 'N/A'}</div></div>
+    `;
+
+    const cs = hot.clustering_summary || {};
+    if (cs.clusters && cs.clusters.length) {
+      document.getElementById('mgClusterSummary').innerHTML = `
+        <div style="font-size:12px;color:#52636D;margin-bottom:8px;">K-Means (k=${cs.selected_k}, Silhouette Score: <strong>${cs.silhouette_score}</strong>)</div>
+        <table class="tq-table">
+          <thead><tr><th>Cluster Label</th><th>Junctions</th><th>Mean Jam Share</th><th>Mean Peak</th></tr></thead>
+          <tbody>${cs.clusters.map(c => `<tr><td><strong>${TraffiQ.escapeHtml(c.label)}</strong></td><td>${c.count}</td><td>${c.mean_jam_share_pct}%</td><td>${c.mean_peak_jam_share_pct}%</td></tr>`).join('')}</tbody>
+        </table>`;
+    } else {
+      document.getElementById('mgClusterSummary').innerHTML = `<div class="tq-notice">${TraffiQ.escapeHtml(cs.note || 'K-Means clustering is configured for Bengaluru 168-hr BTP junctions.')}</div>`;
+    }
+
+    const incList = incs.incidents || [];
+    document.getElementById('mgIncidentSummary').innerHTML = incList.length
+      ? `<table class="tq-table"><thead><tr><th>Title</th><th>Category</th><th>Severity</th><th>Status</th></tr></thead><tbody>
+          ${incList.slice(0, 8).map(i => `<tr><td>${TraffiQ.escapeHtml(i.title)}</td><td>${TraffiQ.escapeHtml(i.category)}</td><td>${TraffiQ.badgeHtml(i.severity)}</td><td>${TraffiQ.escapeHtml(i.status)}</td></tr>`).join('')}
+        </tbody></table>`
+      : '<div class="tq-notice">No verified incidents currently logged for this city.</div>';
+
+    document.getElementById('mgHotspotBody').innerHTML = (hot.hotspots || []).slice(0, 15).map(h => `
+      <tr>
+        <td>#${h.hotspot_rank}</td>
+        <td><strong>${TraffiQ.escapeHtml(h.name)}</strong></td>
+        <td>${TraffiQ.escapeHtml(h.corridor || '')}</td>
+        <td>${TraffiQ.escapeHtml(h.cluster_label || '')}</td>
+        <td>${h.jam_share_pct !== undefined ? `Jam ${h.jam_share_pct}% (Peak ${h.peak_jam_share_pct}%, Queue ${h.typical_queue_m}m)` : `Congestion ${h.congestion_pct}% (${h.typical_speed_kmph} km/h)`}</td>
+      </tr>
+    `).join('');
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    loadManagement();
+    window.addEventListener('traffiq:city-changed', loadManagement);
+  });
+})();
+</script>
+{% endblock %}

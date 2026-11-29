@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="tq-page" style="max-width:900px;">
+  <div class="tq-page-header">
+    <div>
+      <h1 class="tq-page-title">Privacy Policy</h1>
+      <p class="tq-page-subtitle">Transparent disclosure of how TraffiQ processes session data, browser location permissions, and external map/routing providers.</p>
+    </div>
+  </div>
+  <section class="tq-section" style="line-height:1.65;">
+    <h3>1. Browser Storage &amp; Session Cookies</h3>
+    <p>TraffiQ stores only your selected city preference in browser <code>localStorage</code> and uses strictly necessary HTTP-only session cookies for CSRF tokens and authenticated administrator sessions. General commuters do not need accounts or logins.</p>
+    <h3>2. Precise Location Permission</h3>
+    <p>When you click <em>My Location</em> or <em>GPS</em>, TraffiQ requests browser geolocation permission explicitly. Coordinates are used strictly in-session to center the map or populate your journey origin and are not stored in a user tracking database.</p>
+    <h3>3. External Map, Geocoding &amp; Routing Services</h3>
+    <p>Interactive maps load OpenStreetMap tiles, and optional geocoding or road routing requests are sent to configured OpenStreetMap Nominatim and OSRM providers. Those external services receive the requested map tile coordinates or route waypoints in accordance with their respective terms.</p>
+    <h3>4. Official Traffic Feed Links</h3>
+    <p>Official Traffic Feed cards link out to municipal police and transit authority portals. Clicking external links navigates to third-party sites governed by their own privacy policies.</p>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,141 @@
+{
+  "city_id": "chennai",
+  "model_key": "chennai_hourly_speeds",
+  "model_name": "HistGradientBoostingRegressor",
+  "version": "v1.0.0",
+  "dataset_version": "chennai_speeds_geojson_v1",
+  "training_date": "2026-11-29T10:05:25.543111+00:00",
+  "split_sizes": {
+    "train": 59546,
+    "val": 12707,
+    "test": 12814
+  },
+  "target_definition": "Hourly Corridor Speed (km/h) and derived congestion ratio (1 - speed/free_flow)",
+  "classification_thresholds": "LOW (<0.25), NEUTRAL (0.25-0.50), HIGH (>=0.50)",
+  "feature_schema": [
+    "length_m",
+    "free_flow_kmph",
+    "lat",
+    "lon",
+    "hour",
+    "is_morning_peak",
+    "is_evening_peak",
+    "sin_hour",
+    "cos_hour"
+  ],
+  "candidate_comparison": {
+    "HourMeanBaseline": {
+      "val": {
+        "mae": 5.6795,
+        "rmse": 7.4004,
+        "mse": 54.7656,
+        "r2": 0.0997,
+        "wape_pct": 25.05
+      },
+      "test": {
+        "mae": 5.6536,
+        "rmse": 7.3654,
+        "mse": 54.2484,
+        "r2": 0.1029,
+        "wape_pct": 25.02
+      }
+    },
+    "Ridge": {
+      "val": {
+        "mae": 2.4386,
+        "rmse": 3.4131,
+        "mse": 11.6489,
+        "r2": 0.8085,
+        "wape_pct": 10.75
+      },
+      "test": {
+        "mae": 2.4448,
+        "rmse": 3.3852,
+        "mse": 11.4593,
+        "r2": 0.8105,
+        "wape_pct": 10.82
+      }
+    },
+    "HistGradientBoostingRegressor": {
+      "val": {
+        "mae": 2.1027,
+        "rmse": 3.046,
+        "mse": 9.2781,
+        "r2": 0.8475,
+        "wape_pct": 9.27
+      },
+      "test": {
+        "mae": 2.0583,
+        "rmse": 2.9596,
+        "mse": 8.7592,
+        "r2": 0.8552,
+        "wape_pct": 9.11
+      }
+    },
+    "RandomForestRegressor": {
+      "val": {
+        "mae": 2.1614,
+        "rmse": 3.1134,
+        "mse": 9.6931,
+        "r2": 0.8407,
+        "wape_pct": 9.53
+      },
+      "test": {
+        "mae": 2.1376,
+        "rmse": 3.0557,
+        "mse": 9.3371,
+        "r2": 0.8456,
+        "wape_pct": 9.46
+      }
+    }
+  },
+  "evaluation_metrics": {
+    "mae": 2.0583,
+    "rmse": 2.9596,
+    "mse": 8.7592,
+    "r2": 0.8552,
+    "wape_pct": 9.11
+  },
+  "validation_metrics": {
+    "mae": 2.1027,
+    "rmse": 3.046,
+    "mse": 9.2781,
+    "r2": 0.8475,
+    "wape_pct": 9.27
+  },
+  "derived_classification_test": {
+    "accuracy": 0.8253,
+    "balanced_accuracy": 0.4514,
+    "macro_f1": 0.4647,
+    "high_precision": 0.0,
+    "high_recall": 0.0,
+    "labels": [
+      "LOW",
+      "NEUTRAL",
+      "HIGH"
+    ],
+    "confusion_matrix": [
+      [
+        9509,
+        528,
+        0
+      ],
+      [
+        1555,
+        1066,
+        0
+      ],
+      [
+        72,
+        84,
+        0
+      ]
+    ]
+  },
+  "prediction_interval_p80": 3.18,
+  "forecast_horizon": "Typical 24-hour corridor profile (00:00-23:00)",
+  "known_limitations": [
+    "Trained on aggregated typical 24-hour bus-corridor speeds; lacks calendar date or holiday variation.",
+    "Does not distinguish weekday vs weekend because source GeoJSON contains a single 24-hour typical array per segment."
+  ]
+}

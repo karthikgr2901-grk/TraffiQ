@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="tq-page">
+  <div class="tq-page-header">
+    <div>
+      <h1 class="tq-page-title">Interactive City Traffic Map</h1>
+      <p class="tq-page-subtitle">Explore predicted area traffic intensity, clustered BTP hotspots, and administrator-verified incidents.</p>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <input id="mpDate" type="date" class="tq-input" style="width:auto;">
+      <select id="mpHour" class="tq-select" style="width:auto;">
+        {% for h in range(24) %}
+          <option value="{{ h }}" {% if h == 9 %}selected{% endif %}>{{ "%02d:00"|format(h) }}</option>
+        {% endfor %}
+      </select>
+      <button id="mpRefreshBtn" type="button" class="tq-btn tq-btn-primary">Update Map Layer</button>
+    </div>
+  </div>
+
+  <div class="tq-split-main">
+    <div class="tq-section">
+      <div class="tq-section-title"><span>Map Layers &amp; Selection</span></div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;">
+        <label><input type="checkbox" id="mpLayerLoc" checked> Predicted Area / Corridor Markers</label>
+        <label><input type="checkbox" id="mpLayerHot" checked> Congestion Hotspots</label>
+        <label><input type="checkbox" id="mpLayerInc" checked> Verified Traffic Incidents</label>
+      </div>
+      <div class="tq-section-title"><span>Selected Location Details</span></div>
+      <div id="mpDetailPanel" class="tq-notice">Click any marker on the map to inspect its prediction, historical comparison, and AI travel guidance.</div>
+      <div style="margin-top:12px;">
+        <div class="tq-section-title"><span>Accessible Marker Directory</span></div>
+        <div id="mpAccessibleList" style="max-height:260px;overflow-y:auto;font-size:12px;"></div>
+      </div>
+    </div>
+
+    <div class="tq-section" style="padding:0;overflow:hidden;position:relative;height:640px;">
+      <div id="dedicatedTrafficMap" style="width:100%;height:100%;"></div>
+      <div class="tq-map-legend">
+        <span class="tq-legend-item"><span class="tq-dot" style="background:#33865B"></span>LOW</span>
+        <span class="tq-legend-item"><span class="tq-dot" style="background:#C68A28"></span>NEUTRAL</span>
+        <span class="tq-legend-item"><span class="tq-dot" style="background:#BF4545"></span>HIGH</span>
+        <span class="tq-legend-item"><span class="tq-dot" style="background:#88949C"></span>UNKNOWN</span>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  let mapCtrl = null;
+  const mpDate = document.getElementById('mpDate');
+  const mpHour = document.getElementById('mpHour');
+  mpDate.value = TraffiQ.todayIso();
+
+  async function inspectMarker(areaName) {
+    const cityId = TraffiQ.getSelectedCity();
+    const box = document.getElementById('mpDetailPanel');
+    box.innerHTML = TraffiQ.skeletonHtml(4);
+    try {
+      const adv = await TraffiQ.apiFetch('/api/advisor', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ city_id: cityId, area_name: areaName, date: mpDate.value, hour: parseInt(mpHour.value, 10) }),
+      });
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <strong>${TraffiQ.escapeHtml(adv.location)}</strong>
+          ${TraffiQ.badgeHtml(adv.predicted_category)}
+        </div>
+        <p style="margin:0 0 8px;font-size:12.5px;">${TraffiQ.escapeHtml(adv.explanation)}</p>
+        <div style="font-size:12px;color:#52636D;">Best window: <strong>${TraffiQ.escapeHtml(adv.recommended_departure_window || 'N/A')}</strong></div>
+        <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+          <a href="{{ url_for('pages.journey') }}" class="tq-btn tq-btn-secondary tq-btn-sm">Plan Alternative Route</a>
+          <a href="{{ url_for('pages.peak_hours') }}" class="tq-btn tq-btn-secondary tq-btn-sm">Peak Hours</a>
+        </div>
+      `;
+    } catch (err) {
+      box.innerHTML = `<div class="tq-notice tq-notice-error">${TraffiQ.escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  async function loadMapData() {
+    const cityId = TraffiQ.getSelectedCity();
+    const [city, locs, hotspots, incidents] = await Promise.all([
+      TraffiQ.apiFetch(`/api/cities/${cityId}`),
+      TraffiQ.apiFetch(`/api/map/locations?city_id=${cityId}&date=${mpDate.value}&hour=${mpHour.value}`),
+      TraffiQ.apiFetch(`/api/map/hotspots?city_id=${cityId}&limit=180`),
+      TraffiQ.apiFetch(`/api/map/incidents?city_id=${cityId}`),
+    ]);
+    mapCtrl.setView(city.center_lat, city.center_lon, city.default_zoom || 12);
+    mapCtrl.setLocationMarkers(locs.markers || [], (m) => inspectMarker(m.name));
+    mapCtrl.setHotspotMarkers(hotspots.hotspots || []);
+    mapCtrl.toggleLayer('hotspotsGroup', document.getElementById('mpLayerHot').checked);
+    mapCtrl.setIncidentMarkers(incidents.incidents || []);
+
+    const listEl = document.getElementById('mpAccessibleList');
+    listEl.innerHTML = (locs.markers || []).slice(0, 30).map(m => `
+      <button type="button" class="tq-search-item" data-area="${TraffiQ.escapeHtml(m.name)}">
+        <span style="display:flex;justify-content:space-between;align-items:center;">
+          <span>${TraffiQ.escapeHtml(m.name)}</span>
+          ${TraffiQ.badgeHtml(m.category)}
+        </span>
+      </button>
+    `).join('');
+  }
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    const cfg = await TraffiQ.apiFetch('/api/map/config');
+    mapCtrl = TraffiQMap.createMap('dedicatedTrafficMap', { tileUrl: cfg.tile_url, tileAttribution: cfg.tile_attribution });
+    await loadMapData();
+
+    document.getElementById('mpRefreshBtn').addEventListener('click', loadMapData);
+    document.getElementById('mpLayerLoc').addEventListener('change', (e) => mapCtrl.toggleLayer('locationsGroup', e.target.checked));
+    document.getElementById('mpLayerHot').addEventListener('change', (e) => mapCtrl.toggleLayer('hotspotsGroup', e.target.checked));
+    document.getElementById('mpLayerInc').addEventListener('change', (e) => mapCtrl.toggleLayer('incidentsGroup', e.target.checked));
+    document.getElementById('mpAccessibleList').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-area]');
+      if (b) inspectMarker(b.dataset.area);
+    });
+    window.addEventListener('traffiq:city-changed', loadMapData);
+  });
+})();
+</script>
+{% endblock %}

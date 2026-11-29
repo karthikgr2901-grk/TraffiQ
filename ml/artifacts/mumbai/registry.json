@@ -1,0 +1,12 @@
+{
+  "city_id": "mumbai",
+  "models": {
+    "mumbai_hourly_speeds": {
+      "active_version": "v1.0.0",
+      "versions": [
+        "v1.0.0"
+      ],
+      "latest_metadata": "D:\\TraffiQ 1\\ml\\artifacts\\mumbai\\v1.0.0\\mumbai_hourly_speeds_metadata.json"
+    }
+  }
+}

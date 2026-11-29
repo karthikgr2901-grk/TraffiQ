@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="tq-page" style="max-width:900px;">
+  <div class="tq-page-header">
+    <div>
+      <h1 class="tq-page-title">Terms of Use</h1>
+      <p class="tq-page-subtitle">Usage guidelines, prediction disclaimers, routing boundaries, and dataset attributions for TraffiQ.</p>
+    </div>
+  </div>
+  <section class="tq-section" style="line-height:1.65;">
+    <h3>1. Forecast &amp; Advisory Disclaimer</h3>
+    <p>All traffic intensity classifications (LOW, NEUTRAL, HIGH), volume forecasts, and speed estimates displayed in TraffiQ are statistical estimates generated from historical datasets. They do <strong>not</strong> constitute guaranteed road conditions, real-time traffic signal states, or legal driving instructions.</p>
+    <h3>2. Routing &amp; Transit Boundaries</h3>
+    <p>Road routing estimates rely on configured OpenStreetMap / OSRM profiles and reflect standard road geometry travel times rather than live congestion-adjusted arrivals. Public bus and metro itineraries are provided only when verified GTFS or OpenTripPlanner data is configured.</p>
+    <h3>3. External Data Attribution</h3>
+    <p>Map data &copy; OpenStreetMap contributors. Historical Bengaluru traffic data sourced from the Kaggle Bengaluru Traffic Dataset and Bengaluru Traffic Police junction jam-share profiles. City speed GeoJSON profiles reflect aggregated bus-corridor segment speeds.</p>
+  </section>
+</div>
+{% endblock %}

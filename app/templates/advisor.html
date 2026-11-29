@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="tq-page">
+  <div class="tq-page-header">
+    <div>
+      <h1 class="tq-page-title">AI Traffic Advisor</h1>
+      <p class="tq-page-subtitle">Explainable rule-based &amp; ML-grounded decision engine combining forecasts, calendar context, hotspots, and verified incidents.</p>
+    </div>
+  </div>
+
+  <div class="tq-split-main">
+    <div class="tq-section">
+      <div class="tq-section-title"><span>Ask a Grounded Travel Question</span></div>
+      <form id="advQueryForm">
+        <div class="tq-form-group">
+          <label class="tq-label" for="advQuestion">Your Question</label>
+          <textarea id="advQuestion" class="tq-textarea" rows="3" placeholder="e.g., What is the expected traffic in Whitefield?"></textarea>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 90px;gap:8px;margin-bottom:10px;">
+          <input id="advDate" type="date" class="tq-input">
+          <select id="advHour" class="tq-select">
+            {% for h in range(24) %}
+              <option value="{{ h }}" {% if h == 9 %}selected{% endif %}>{{ "%02d:00"|format(h) }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="tq-btn tq-btn-primary" style="width:100%;">Ask AI Advisor</button>
+      </form>
+
+      <div style="margin-top:12px;">
+        <div class="tq-section-title"><span>Sample Questions</span></div>
+        <div id="advSamples" style="display:flex;flex-direction:column;gap:5px;">
+          <button type="button" class="tq-btn tq-btn-secondary tq-btn-sm adv-sample" style="justify-content:flex-start;">What is the expected traffic in Whitefield?</button>
+          <button type="button" class="tq-btn tq-btn-secondary tq-btn-sm adv-sample" style="justify-content:flex-start;">When is the best time to travel to Hebbal?</button>
+          <button type="button" class="tq-btn tq-btn-secondary tq-btn-sm adv-sample" style="justify-content:flex-start;">Are there any metro service disruptions?</button>
+          <button type="button" class="tq-btn tq-btn-secondary tq-btn-sm adv-sample" style="justify-content:flex-start;">Why is HIGH traffic predicted in Koramangala?</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="advOutput" class="tq-section">
+      <div class="tq-notice">Ask a question or click a sample prompt to inspect grounded recommendations, rules triggered, and supporting evidence.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  document.getElementById('advDate').value = TraffiQ.todayIso();
+
+  async function askAdvisor(qText) {
+    const out = document.getElementById('advOutput');
+    out.innerHTML = TraffiQ.skeletonHtml(5);
+    try {
+      const res = await TraffiQ.apiFetch('/api/advisor/query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          city_id: TraffiQ.getSelectedCity(),
+          question: qText,
+          date: document.getElementById('advDate').value,
+          hour: parseInt(document.getElementById('advHour').value, 10),
+        }),
+      });
+      const adv = res.advisory;
+      out.innerHTML = `
+        <div class="tq-section-title"><span>Grounded Advisory Response</span>${adv ? TraffiQ.badgeHtml(adv.predicted_category) : ''}</div>
+        <p style="font-size:15px;font-weight:500;margin:0 0 12px;">${TraffiQ.escapeHtml(res.answer)}</p>
+        ${adv ? `
+          <div class="tq-kpi-row" style="margin-bottom:12px;">
+            <div class="tq-kpi"><div class="tq-kpi-label">Location</div><div class="tq-kpi-value" style="font-size:15px;">${TraffiQ.escapeHtml(adv.location)}</div></div>
+            <div class="tq-kpi"><div class="tq-kpi-label">Recommended Window</div><div class="tq-kpi-value" style="font-size:15px;">${TraffiQ.escapeHtml(adv.recommended_departure_window || 'N/A')}</div></div>
+            <div class="tq-kpi"><div class="tq-kpi-label">Active Incidents</div><div class="tq-kpi-value" style="font-size:15px;">${(adv.relevant_incidents || []).length}</div></div>
+          </div>
+          <div style="font-size:12px;color:#52636D;">
+            <div><strong>Rules Triggered:</strong> ${TraffiQ.escapeHtml((adv.rules_triggered || []).join(', '))}</div>
+            <div><strong>Evidence Source:</strong> ${TraffiQ.escapeHtml(adv.source)}</div>
+            <div style="margin-top:6px;"><strong>Limitations:</strong> ${(adv.limitations || []).map(l => TraffiQ.escapeHtml(l)).join(' ')}</div>
+          </div>
+        ` : ''}
+      `;
+    } catch (err) {
+      out.innerHTML = `<div class="tq-notice tq-notice-error">${TraffiQ.escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('advQueryForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const q = document.getElementById('advQuestion').value.trim();
+      if (q) askAdvisor(q);
+    });
+    document.querySelectorAll('.adv-sample').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('advQuestion').value = btn.textContent;
+        askAdvisor(btn.textContent);
+      });
+    });
+  });
+})();
+</script>
+{% endblock %}

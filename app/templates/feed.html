@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="tq-page">
+  <div class="tq-page-header">
+    <div>
+      <h1 class="tq-page-title">Official Traffic Feed</h1>
+      <p class="tq-page-subtitle">Verified municipal police, metro, and transit authority sources. TraffiQ never scrapes authenticated social networks or fabricates posts.</p>
+    </div>
+  </div>
+
+  <div class="tq-split-main">
+    <div class="tq-section">
+      <div class="tq-section-title"><span>Official Source Registry</span></div>
+      <div class="tq-form-group">
+        <label class="tq-label" for="fdSourceFilter">Filter by Organisation</label>
+        <select id="fdSourceFilter" class="tq-select"><option value="">All Official Sources</option></select>
+      </div>
+      <div id="fdSourcesList" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+
+    <div class="tq-section">
+      <div class="tq-section-title"><span>Permitted Feed Items &amp; Integration Status</span></div>
+      <div id="fdPlatformBanner" class="tq-notice" style="margin-bottom:12px;"></div>
+      <div id="fdItemsList" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  async function loadFeed() {
+    const cityId = TraffiQ.getSelectedCity();
+    const srcId = document.getElementById('fdSourceFilter').value;
+    const [srcRes, itemRes] = await Promise.all([
+      TraffiQ.apiFetch(`/api/feed/sources?city_id=${cityId}`),
+      TraffiQ.apiFetch(`/api/feed/items?city_id=${cityId}${srcId ? '&source_id=' + srcId : ''}`),
+    ]);
+
+    const sources = srcRes.sources || [];
+    const sel = document.getElementById('fdSourceFilter');
+    const prev = sel.value;
+    sel.innerHTML = '<option value="">All Official Sources</option>' +
+      sources.map(s => `<option value="${s.id}">${TraffiQ.escapeHtml(s.organisation_name)} (${TraffiQ.escapeHtml(s.platform)})</option>`).join('');
+    sel.value = prev;
+
+    document.getElementById('fdSourcesList').innerHTML = sources.length
+      ? sources.map(s => `
+        <div class="tq-section-flat">
+          <div style="font-weight:600;">${TraffiQ.escapeHtml(s.organisation_name)}</div>
+          <div style="font-size:11.5px;color:#52636D;">${TraffiQ.escapeHtml(s.category)} | ${TraffiQ.escapeHtml(s.platform)}</div>
+          <div style="font-size:11px;color:#52636D;margin:4px 0;">Status: ${TraffiQ.escapeHtml(s.last_status || 'configured')}${s.last_successful_refresh ? ' (Refreshed ' + s.last_successful_refresh.slice(0, 16) + ')' : ''}</div>
+          <a href="${TraffiQ.escapeHtml(s.account_url)}" target="_blank" rel="noopener noreferrer" class="tq-btn tq-btn-secondary tq-btn-sm">Visit Official Source</a>
+        </div>
+      `).join('')
+      : '<div class="tq-notice">No official feed sources configured for this city yet.</div>';
+
+    const cap = (itemRes.status && itemRes.status.platform_capabilities) || {};
+    document.getElementById('fdPlatformBanner').innerHTML = `
+      <strong>Integration Status:</strong> X API: ${cap.x_api_configured ? 'Configured' : 'API Bearer Token Not Configured'} |
+      RSS/Atom: Supported | Curated Official Links: Enabled.
+      <span style="display:block;margin-top:3px;">${TraffiQ.escapeHtml(cap.note || '')}</span>
+    `;
+
+    const items = itemRes.items || [];
+    document.getElementById('fdItemsList').innerHTML = items.length
+      ? items.map(it => `
+        <div class="tq-section-flat">
+          <div style="display:flex;justify-content:space-between;gap:8px;">
+            <strong>${TraffiQ.escapeHtml(it.organisation_name)}</strong>
+            <span style="font-size:11.5px;color:#52636D;">${TraffiQ.escapeHtml(it.publication_datetime)}</span>
+          </div>
+          <p style="margin:6px 0;font-size:13px;">${TraffiQ.escapeHtml(it.permitted_preview)}</p>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;">
+            <span class="tq-badge tq-badge-UNKNOWN">${TraffiQ.escapeHtml(it.traffic_category)}</span>
+            <a href="${TraffiQ.escapeHtml(it.canonical_post_url)}" target="_blank" rel="noopener noreferrer">Open Original Post</a>
+          </div>
+        </div>
+      `).join('')
+      : `<div class="tq-notice">No cached RSS or administrator-curated posts are currently stored for this city. Official portals are linked in the left panel, and administrators can attach verified post URLs or RSS feeds via the Admin Portal.</div>`;
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    loadFeed();
+    document.getElementById('fdSourceFilter').addEventListener('change', loadFeed);
+    window.addEventListener('traffiq:city-changed', () => {
+      document.getElementById('fdSourceFilter').value = '';
+      loadFeed();
+    });
+  });
+})();
+</script>
+{% endblock %}

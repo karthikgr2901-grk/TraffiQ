@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="tq-page" style="max-width:860px;">
+  <div class="tq-page-header">
+    <div>
+      <h1 class="tq-page-title">Secure Administrator Portal Access</h1>
+      <p class="tq-page-subtitle">Protected by individual administrator credentials, server-side scrypt password hashes, CSRF tokens, rate limiting, and the private server-side access key.</p>
+    </div>
+  </div>
+
+  <div class="tq-grid-2">
+    <form id="adLoginForm" class="tq-section">
+      <div class="tq-section-title"><span>Administrator Sign In</span></div>
+      <div class="tq-form-group">
+        <label class="tq-label" for="lgUser">Username or Email</label>
+        <input id="lgUser" type="text" class="tq-input" required autocomplete="username">
+      </div>
+      <div class="tq-form-group">
+        <label class="tq-label" for="lgPass">Password</label>
+        <input id="lgPass" type="password" class="tq-input" required autocomplete="current-password">
+      </div>
+      <div class="tq-form-group">
+        <label class="tq-label" for="lgKey">Private Administrator Access Key</label>
+        <input id="lgKey" type="password" class="tq-input" required autocomplete="off">
+      </div>
+      <div id="lgStatus" style="margin-bottom:8px;"></div>
+      <button type="submit" class="tq-btn tq-btn-primary" style="width:100%;">Sign In to Admin Portal</button>
+    </form>
+
+    <form id="adEnrollForm" class="tq-section">
+      <div class="tq-section-title"><span>Enroll New Administrator Account</span></div>
+      <p style="font-size:12px;color:#52636D;margin-top:0;">Requires the server-configured <code>ADMIN_ENROLLMENT_SECRET</code> (never stored in client code or Git).</p>
+      <div class="tq-form-group">
+        <label class="tq-label" for="enUser">Username (min 3 chars)</label>
+        <input id="enUser" type="text" class="tq-input" required>
+      </div>
+      <div class="tq-form-group">
+        <label class="tq-label" for="enEmail">Email</label>
+        <input id="enEmail" type="email" class="tq-input" required>
+      </div>
+      <div class="tq-form-group">
+        <label class="tq-label" for="enPass">Password (min 8 chars)</label>
+        <input id="enPass" type="password" class="tq-input" required minlength="8">
+      </div>
+      <div class="tq-form-group">
+        <label class="tq-label" for="enKey">Private Administrator Access Key</label>
+        <input id="enKey" type="password" class="tq-input" required autocomplete="off">
+      </div>
+      <div id="enStatus" style="margin-bottom:8px;"></div>
+      <button type="submit" class="tq-btn tq-btn-secondary" style="width:100%;">Create Administrator Account</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  document.getElementById('adLoginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const st = document.getElementById('lgStatus');
+    st.innerHTML = '';
+    try {
+      await TraffiQ.apiFetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: document.getElementById('lgUser').value,
+          password: document.getElementById('lgPass').value,
+          access_key: document.getElementById('lgKey').value,
+        }),
+      });
+      window.location.href = '/admin';
+    } catch (err) {
+      st.innerHTML = `<div class="tq-notice tq-notice-error">${TraffiQ.escapeHtml(err.message)}</div>`;
+    }
+  });
+
+  document.getElementById('adEnrollForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const st = document.getElementById('enStatus');
+    st.innerHTML = '';
+    try {
+      await TraffiQ.apiFetch('/api/admin/enroll', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: document.getElementById('enUser').value,
+          email: document.getElementById('enEmail').value,
+          password: document.getElementById('enPass').value,
+          access_key: document.getElementById('enKey').value,
+        }),
+      });
+      st.innerHTML = `<div class="tq-notice" style="background:#E4F2EA;color:#1F5B3C;">Administrator account created. You can now sign in on the left.</div>`;
+    } catch (err) {
+      st.innerHTML = `<div class="tq-notice tq-notice-error">${TraffiQ.escapeHtml(err.message)}</div>`;
+    }
+  });
+})();
+</script>
+{% endblock %}

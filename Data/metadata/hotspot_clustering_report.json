@@ -1,0 +1,174 @@
+{
+  "total_junctions": 558,
+  "features_used": [
+    "jam_share_pct",
+    "peak_jam_share_pct",
+    "typical_queue_m",
+    "severe_or_high_pct",
+    "recurring_pct",
+    "alerts"
+  ],
+  "silhouette_scores_by_k": {
+    "2": 0.4711,
+    "3": 0.4645,
+    "4": 0.4498,
+    "5": 0.3209,
+    "6": 0.3287,
+    "7": 0.3347
+  },
+  "selected_k": 2,
+  "selected_silhouette_score": 0.4711,
+  "scoring_formula": "0.40*norm(jam_share_pct) + 0.30*norm(peak_jam_share_pct) + 0.15*norm(recurring_pct) + 0.15*norm(alerts)",
+  "clusters": [
+    {
+      "cluster_id": 0,
+      "label": "Lower-Intensity Junction",
+      "count": 433,
+      "mean_jam_share_pct": 1.62,
+      "mean_peak_jam_share_pct": 33.45,
+      "mean_typical_queue_m": 353.2,
+      "mean_alerts": 236.5
+    },
+    {
+      "cluster_id": 1,
+      "label": "Severe Recurring Hotspot",
+      "count": 125,
+      "mean_jam_share_pct": 17.77,
+      "mean_peak_jam_share_pct": 82.1,
+      "mean_typical_queue_m": 366.9,
+      "mean_alerts": 1557.9
+    }
+  ],
+  "top_10_hotspots": [
+    {
+      "hotspot_rank": 1,
+      "name": "Goruguntepalya Junction",
+      "corridor": "Tumkur Road",
+      "police_station": "Yeshwanthpura",
+      "jam_share_pct": 85.0,
+      "peak_jam_share_pct": 100.0,
+      "peak_day": "Wed",
+      "peak_hour": 15,
+      "typical_queue_m": 406.0,
+      "cluster_label": "Severe Recurring Hotspot",
+      "hotspot_score": 0.9377
+    },
+    {
+      "hotspot_rank": 2,
+      "name": "Shivajinagar (BRV) Junction",
+      "corridor": "Old Madras Road",
+      "police_station": "Cubbon Park",
+      "jam_share_pct": 88.0,
+      "peak_jam_share_pct": 100.0,
+      "peak_day": "Sat",
+      "peak_hour": 18,
+      "typical_queue_m": 270.0,
+      "cluster_label": "Severe Recurring Hotspot",
+      "hotspot_score": 0.9028
+    },
+    {
+      "hotspot_rank": 3,
+      "name": "Indiranasgar13th Main Junction",
+      "corridor": "IRR(Thanisandra road)",
+      "police_station": "Jeevanbheemanagar",
+      "jam_share_pct": 95.0,
+      "peak_jam_share_pct": 95.0,
+      "peak_day": "Sun",
+      "peak_hour": 14,
+      "typical_queue_m": 270.0,
+      "cluster_label": "Severe Recurring Hotspot",
+      "hotspot_score": 0.898
+    },
+    {
+      "hotspot_rank": 4,
+      "name": "Gokuldas Images Junction",
+      "corridor": "Tumkur Road",
+      "police_station": "Yeshwanthpura",
+      "jam_share_pct": 72.0,
+      "peak_jam_share_pct": 100.0,
+      "peak_day": "Tue",
+      "peak_hour": 11,
+      "typical_queue_m": 388.0,
+      "cluster_label": "Severe Recurring Hotspot",
+      "hotspot_score": 0.8971
+    },
+    {
+      "hotspot_rank": 5,
+      "name": "TC Palya - OM Road Junction",
+      "corridor": "Non-corridor",
+      "police_station": "K.R. Pura",
+      "jam_share_pct": 80.0,
+      "peak_jam_share_pct": 100.0,
+      "peak_day": "Mon",
+      "peak_hour": 19,
+      "typical_queue_m": 348.0,
+      "cluster_label": "Severe Recurring Hotspot",
+      "hotspot_score": 0.8322
+    },
+    {
+      "hotspot_rank": 6,
+      "name": "Varthur - Sarjapur Road",
+      "corridor": "Non-corridor",
+      "police_station": "Whitefield",
+      "jam_share_pct": 90.0,
+      "peak_jam_share_pct": 90.0,
+      "peak_day": "Sun",
+      "peak_hour": 14,
+      "typical_queue_m": 436.0,
+      "cluster_label": "Severe Recurring Hotspot",
+      "hotspot_score": 0.8274
+    },
+    {
+      "hotspot_rank": 7,
+      "name": "Arts and Crafts Circle",
+      "corridor": "Old Madras Road",
+      "police_station": "Shivajinagar",
+      "jam_share_pct": 65.0,
+      "peak_jam_share_pct": 100.0,
+      "peak_day": "Sat",
+      "peak_hour": 17,
+      "typical_queue_m": 280.0,
+      "cluster_label": "Severe Recurring Hotspot",
+      "hotspot_score": 0.808
+    },
+    {
+      "hotspot_rank": 8,
+      "name": "Johnson Market",
+      "corridor": "Mysore Road",
+      "police_station": "Ashok Nagar",
+      "jam_share_pct": 68.0,
+      "peak_jam_share_pct": 94.0,
+      "peak_day": "Wed",
+      "peak_hour": 19,
+      "typical_queue_m": 368.0,
+      "cluster_label": "Severe Recurring Hotspot",
+      "hotspot_score": 0.774
+    },
+    {
+      "hotspot_rank": 9,
+      "name": "ISRO Junction - Airport rd",
+      "corridor": "Old Airport Road",
+      "police_station": "Jeevanbheemanagar",
+      "jam_share_pct": 58.0,
+      "peak_jam_share_pct": 100.0,
+      "peak_day": "Wed",
+      "peak_hour": 19,
+      "typical_queue_m": 338.0,
+      "cluster_label": "Severe Recurring Hotspot",
+      "hotspot_score": 0.7401
+    },
+    {
+      "hotspot_rank": 10,
+      "name": "Hopefarm Junction",
+      "corridor": "Non-corridor",
+      "police_station": "Mahadevapura",
+      "jam_share_pct": 48.0,
+      "peak_jam_share_pct": 100.0,
+      "peak_day": "Thu",
+      "peak_hour": 19,
+      "typical_queue_m": 300.0,
+      "cluster_label": "Severe Recurring Hotspot",
+      "hotspot_score": 0.7262
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "city_id": "pune",
+  "models": {
+    "pune_hourly_speeds": {
+      "active_version": "v1.0.0",
+      "versions": [
+        "v1.0.0"
+      ],
+      "latest_metadata": "D:\\TraffiQ 1\\ml\\artifacts\\pune\\v1.0.0\\pune_hourly_speeds_metadata.json"
+    }
+  }
+}

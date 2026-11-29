@@ -1,0 +1,621 @@
+{
+  "bengaluru": {
+    "city_id": "bengaluru",
+    "filename": "Banglore_traffic_Dataset.csv",
+    "format": "csv",
+    "source": "Kaggle Bengaluru Traffic Dataset",
+    "rows": 8936,
+    "columns": 16,
+    "column_names": [
+      "Date",
+      "Area Name",
+      "Road/Intersection Name",
+      "Traffic Volume",
+      "Average Speed",
+      "Travel Time Index",
+      "Congestion Level",
+      "Road Capacity Utilization",
+      "Incident Reports",
+      "Environmental Impact",
+      "Public Transport Usage",
+      "Traffic Signal Compliance",
+      "Parking Usage",
+      "Pedestrian and Cyclist Count",
+      "Weather Conditions",
+      "Roadwork and Construction Activity"
+    ],
+    "dtypes": {
+      "Date": "str",
+      "Area Name": "str",
+      "Road/Intersection Name": "str",
+      "Traffic Volume": "int64",
+      "Average Speed": "float64",
+      "Travel Time Index": "float64",
+      "Congestion Level": "float64",
+      "Road Capacity Utilization": "float64",
+      "Incident Reports": "int64",
+      "Environmental Impact": "float64",
+      "Public Transport Usage": "float64",
+      "Traffic Signal Compliance": "float64",
+      "Parking Usage": "float64",
+      "Pedestrian and Cyclist Count": "int64",
+      "Weather Conditions": "str",
+      "Roadwork and Construction Activity": "str"
+    },
+    "numeric_columns": [
+      "Traffic Volume",
+      "Average Speed",
+      "Travel Time Index",
+      "Congestion Level",
+      "Road Capacity Utilization",
+      "Incident Reports",
+      "Environmental Impact",
+      "Public Transport Usage",
+      "Traffic Signal Compliance",
+      "Parking Usage",
+      "Pedestrian and Cyclist Count"
+    ],
+    "categorical_columns": [
+      "Area Name",
+      "Road/Intersection Name",
+      "Weather Conditions",
+      "Roadwork and Construction Activity"
+    ],
+    "missing_values": {
+      "Date": 0,
+      "Area Name": 0,
+      "Road/Intersection Name": 0,
+      "Traffic Volume": 0,
+      "Average Speed": 0,
+      "Travel Time Index": 0,
+      "Congestion Level": 0,
+      "Road Capacity Utilization": 0,
+      "Incident Reports": 0,
+      "Environmental Impact": 0,
+      "Public Transport Usage": 0,
+      "Traffic Signal Compliance": 0,
+      "Parking Usage": 0,
+      "Pedestrian and Cyclist Count": 0,
+      "Weather Conditions": 0,
+      "Roadwork and Construction Activity": 0
+    },
+    "duplicate_rows": 0,
+    "date_range": {
+      "column": "Date",
+      "min": "2022-01-01 00:00:00",
+      "max": "2024-08-09 00:00:00",
+      "resolution": "daily",
+      "invalid_count": 0
+    },
+    "supported_areas": [
+      "Electronic City",
+      "Hebbal",
+      "Indiranagar",
+      "Jayanagar",
+      "Koramangala",
+      "M.G. Road",
+      "Whitefield",
+      "Yeshwanthpur"
+    ],
+    "supported_roads": [
+      "100 Feet Road",
+      "Anil Kumble Circle",
+      "Ballari Road",
+      "CMH Road",
+      "Hebbal Flyover",
+      "Hosur Road",
+      "ITPL Main Road",
+      "Jayanagar 4th Block",
+      "Marathahalli Bridge",
+      "Sarjapur Road",
+      "Silk Board Junction",
+      "Sony World Junction",
+      "South End Circle",
+      "Trinity Circle",
+      "Tumkur Road",
+      "Yeshwanthpur Circle"
+    ],
+    "numeric_summary": {
+      "Traffic Volume": {
+        "mean": 29236.0481,
+        "median": 27600.0,
+        "std": 13001.8088,
+        "min": 4233.0,
+        "max": 72039.0,
+        "q25": 19413.0,
+        "q75": 38058.5,
+        "iqr_outlier_count": 24
+      },
+      "Average Speed": {
+        "mean": 39.4474,
+        "median": 39.1994,
+        "std": 10.7072,
+        "min": 20.0,
+        "max": 89.7908,
+        "q25": 31.7758,
+        "q75": 46.6445,
+        "iqr_outlier_count": 33
+      },
+      "Travel Time Index": {
+        "mean": 1.3756,
+        "median": 1.5,
+        "std": 0.1653,
+        "min": 1.0,
+        "max": 1.5,
+        "q25": 1.2425,
+        "q75": 1.5,
+        "iqr_outlier_count": 0
+      },
+      "Congestion Level": {
+        "mean": 80.818,
+        "median": 92.389,
+        "std": 23.5332,
+        "min": 5.1603,
+        "max": 100.0,
+        "q25": 64.2929,
+        "q75": 100.0,
+        "iqr_outlier_count": 3
+      },
+      "Road Capacity Utilization": {
+        "mean": 92.0292,
+        "median": 100.0,
+        "std": 16.5833,
+        "min": 18.7398,
+        "max": 100.0,
+        "q25": 97.355,
+        "q75": 100.0,
+        "iqr_outlier_count": 2078
+      },
+      "Incident Reports": {
+        "mean": 1.5704,
+        "median": 1.0,
+        "std": 1.42,
+        "min": 0.0,
+        "max": 10.0,
+        "q25": 0.0,
+        "q75": 2.0,
+        "iqr_outlier_count": 100
+      },
+      "Environmental Impact": {
+        "mean": 108.4721,
+        "median": 105.2,
+        "std": 26.0036,
+        "min": 58.466,
+        "max": 194.078,
+        "q25": 88.826,
+        "q75": 126.117,
+        "iqr_outlier_count": 24
+      },
+      "Public Transport Usage": {
+        "mean": 45.0867,
+        "median": 45.1707,
+        "std": 20.2085,
+        "min": 10.0069,
+        "max": 79.9797,
+        "q25": 27.3412,
+        "q75": 62.4265,
+        "iqr_outlier_count": 0
+      },
+      "Traffic Signal Compliance": {
+        "mean": 79.9502,
+        "median": 79.9928,
+        "std": 11.585,
+        "min": 60.0039,
+        "max": 99.9937,
+        "q25": 69.8283,
+        "q75": 89.9574,
+        "iqr_outlier_count": 0
+      },
+      "Parking Usage": {
+        "mean": 75.1556,
+        "median": 75.3176,
+        "std": 14.4094,
+        "min": 50.0204,
+        "max": 99.995,
+        "q25": 62.5459,
+        "q75": 87.5186,
+        "iqr_outlier_count": 0
+      },
+      "Pedestrian and Cyclist Count": {
+        "mean": 114.5333,
+        "median": 102.0,
+        "std": 36.8126,
+        "min": 66.0,
+        "max": 243.0,
+        "q25": 94.0,
+        "q75": 111.0,
+        "iqr_outlier_count": 1316
+      }
+    },
+    "suitability": {
+      "forecasting": true,
+      "hourly_forecasting": false,
+      "congestion_classification": true,
+      "holiday_analysis": true,
+      "route_level_prediction": false
+    },
+    "limitations": [
+      "Daily granularity only: cannot produce true hourly predictions from this CSV alone.",
+      "Congestion Level is right-censored/capped at 100.0 in 43.5% of rows.",
+      "Environmental Impact is an exact linear transform of Traffic Volume (r > 0.999) and must not be used as an independent predictor.",
+      "Dataset contains area and road names without raw latitude/longitude columns."
+    ],
+    "license": "Dataset author license (Kaggle)",
+    "state": "Karnataka",
+    "holiday_subdiv": "KA"
+  },
+  "bengaluru_hotspots": {
+    "city_id": "bengaluru_hotspots",
+    "filename": "bengaluru_hotspots.geojson",
+    "format": "geojson",
+    "dataset_type": "hotspot_geojson",
+    "source": "Bengaluru Traffic Police (BTP) Junction Jam-Share Profiles",
+    "feature_count": 558,
+    "geometry_types": [
+      "Point"
+    ],
+    "property_keys": [
+      "agency",
+      "alerts",
+      "city",
+      "corridor",
+      "hour_of_week",
+      "id",
+      "jam_share_pct",
+      "jam_share_pct_by_hour_of_week",
+      "kind",
+      "name",
+      "peak_hour_of_week",
+      "peak_jam_share_pct",
+      "police_station",
+      "recurring_pct",
+      "severe_or_high_pct",
+      "typical_queue_m"
+    ],
+    "missing_properties": {
+      "agency": 0,
+      "alerts": 0,
+      "city": 0,
+      "corridor": 0,
+      "hour_of_week": 0,
+      "id": 0,
+      "jam_share_pct": 0,
+      "jam_share_pct_by_hour_of_week": 0,
+      "kind": 0,
+      "name": 7,
+      "peak_hour_of_week": 0,
+      "peak_jam_share_pct": 0,
+      "police_station": 0,
+      "recurring_pct": 0,
+      "severe_or_high_pct": 0,
+      "typical_queue_m": 0
+    },
+    "missing_coordinates": 0,
+    "bounding_box": {
+      "min_lat": 12.81696,
+      "max_lat": 13.26999,
+      "min_lon": 77.46469,
+      "max_lon": 77.77514,
+      "center_lat": 12.98175,
+      "center_lon": 77.62224
+    },
+    "suitability": {
+      "forecasting": true,
+      "hourly_forecasting": true,
+      "congestion_classification": true,
+      "holiday_analysis": false,
+      "route_level_prediction": false
+    },
+    "limitations": [
+      "Contains 168-hour-of-week recurring jam-share profiles across 558 junctions without calendar dates; suitable for hourly junction profiling and clustering, not date-specific holiday variation."
+    ],
+    "license": "Open public traffic intelligence export",
+    "state": "Karnataka",
+    "holiday_subdiv": "KA"
+  },
+  "chennai": {
+    "city_id": "chennai",
+    "filename": "chennai_speeds.geojson",
+    "format": "geojson",
+    "dataset_type": "segment_speeds_geojson",
+    "source": "Corridor Bus-Stop Segment Speed Profiles (Chennai)",
+    "feature_count": 5000,
+    "geometry_types": [
+      "LineString"
+    ],
+    "property_keys": [
+      "buses_last_hour",
+      "congestion",
+      "congestion_basis",
+      "free_flow_kmph",
+      "from_stop",
+      "id",
+      "length_m",
+      "speed_kmph_now",
+      "speed_kmph_typical",
+      "to_stop",
+      "typical_hour",
+      "typical_kmph_by_hour"
+    ],
+    "missing_properties": {
+      "buses_last_hour": 0,
+      "congestion": 51,
+      "congestion_basis": 0,
+      "free_flow_kmph": 51,
+      "from_stop": 157,
+      "id": 0,
+      "length_m": 0,
+      "speed_kmph_now": 811,
+      "speed_kmph_typical": 0,
+      "to_stop": 168,
+      "typical_hour": 0,
+      "typical_kmph_by_hour": 0
+    },
+    "missing_coordinates": 0,
+    "bounding_box": {
+      "min_lat": 12.61533,
+      "max_lat": 13.4138,
+      "min_lon": 79.81662,
+      "max_lon": 80.32795,
+      "center_lat": 13.04254,
+      "center_lon": 80.18644
+    },
+    "suitability": {
+      "forecasting": true,
+      "hourly_forecasting": true,
+      "congestion_classification": true,
+      "holiday_analysis": false,
+      "route_level_prediction": true
+    },
+    "limitations": [
+      "Aggregated 24-hour typical bus-corridor segment speeds (missing 29.1% of hourly slots); lacks multi-year calendar dates or holiday observations."
+    ],
+    "license": "Open transit/road speed dataset",
+    "state": "Tamil Nadu",
+    "holiday_subdiv": "TN"
+  },
+  "delhi": {
+    "city_id": "delhi",
+    "filename": "delhi_speeds.geojson",
+    "format": "geojson",
+    "dataset_type": "segment_speeds_geojson",
+    "source": "Corridor Bus-Stop Segment Speed Profiles (Delhi)",
+    "feature_count": 5000,
+    "geometry_types": [
+      "LineString"
+    ],
+    "property_keys": [
+      "buses_last_hour",
+      "congestion",
+      "congestion_basis",
+      "free_flow_kmph",
+      "from_stop",
+      "id",
+      "length_m",
+      "speed_kmph_now",
+      "speed_kmph_typical",
+      "to_stop",
+      "typical_hour",
+      "typical_kmph_by_hour"
+    ],
+    "missing_properties": {
+      "buses_last_hour": 0,
+      "congestion": 44,
+      "congestion_basis": 0,
+      "free_flow_kmph": 44,
+      "from_stop": 1,
+      "id": 0,
+      "length_m": 0,
+      "speed_kmph_now": 1245,
+      "speed_kmph_typical": 0,
+      "to_stop": 0,
+      "typical_hour": 0,
+      "typical_kmph_by_hour": 0
+    },
+    "missing_coordinates": 0,
+    "bounding_box": {
+      "min_lat": 28.42878,
+      "max_lat": 28.95055,
+      "min_lon": 76.86546,
+      "max_lon": 77.41419,
+      "center_lat": 28.64525,
+      "center_lon": 77.15467
+    },
+    "suitability": {
+      "forecasting": true,
+      "hourly_forecasting": true,
+      "congestion_classification": true,
+      "holiday_analysis": false,
+      "route_level_prediction": true
+    },
+    "limitations": [
+      "Aggregated 24-hour typical bus-corridor segment speeds (missing 27.8% of hourly slots); lacks multi-year calendar dates or holiday observations."
+    ],
+    "license": "Open transit/road speed dataset",
+    "state": "Delhi",
+    "holiday_subdiv": "DL"
+  },
+  "hyderabad": {
+    "city_id": "hyderabad",
+    "filename": "hyderabad_speeds.geojson",
+    "format": "geojson",
+    "dataset_type": "segment_speeds_geojson",
+    "source": "Corridor Bus-Stop Segment Speed Profiles (Hyderabad)",
+    "feature_count": 5000,
+    "geometry_types": [
+      "LineString"
+    ],
+    "property_keys": [
+      "buses_last_hour",
+      "congestion",
+      "congestion_basis",
+      "free_flow_kmph",
+      "from_stop",
+      "id",
+      "length_m",
+      "speed_kmph_now",
+      "speed_kmph_typical",
+      "to_stop",
+      "typical_hour",
+      "typical_kmph_by_hour"
+    ],
+    "missing_properties": {
+      "buses_last_hour": 0,
+      "congestion": 221,
+      "congestion_basis": 0,
+      "free_flow_kmph": 221,
+      "from_stop": 0,
+      "id": 0,
+      "length_m": 0,
+      "speed_kmph_now": 1565,
+      "speed_kmph_typical": 0,
+      "to_stop": 0,
+      "typical_hour": 0,
+      "typical_kmph_by_hour": 0
+    },
+    "missing_coordinates": 0,
+    "bounding_box": {
+      "min_lat": 16.67923,
+      "max_lat": 18.09482,
+      "min_lon": 78.05824,
+      "max_lon": 79.11379,
+      "center_lat": 17.39037,
+      "center_lon": 78.49541
+    },
+    "suitability": {
+      "forecasting": true,
+      "hourly_forecasting": true,
+      "congestion_classification": true,
+      "holiday_analysis": false,
+      "route_level_prediction": true
+    },
+    "limitations": [
+      "Aggregated 24-hour typical bus-corridor segment speeds (missing 20.9% of hourly slots); lacks multi-year calendar dates or holiday observations."
+    ],
+    "license": "Open transit/road speed dataset",
+    "state": "Telangana",
+    "holiday_subdiv": "TS"
+  },
+  "mumbai": {
+    "city_id": "mumbai",
+    "filename": "mumbai_speeds.geojson",
+    "format": "geojson",
+    "dataset_type": "segment_speeds_geojson",
+    "source": "Corridor Bus-Stop Segment Speed Profiles (Mumbai)",
+    "feature_count": 2671,
+    "geometry_types": [
+      "LineString"
+    ],
+    "property_keys": [
+      "buses_last_hour",
+      "congestion",
+      "congestion_basis",
+      "free_flow_kmph",
+      "from_stop",
+      "id",
+      "length_m",
+      "speed_kmph_now",
+      "speed_kmph_typical",
+      "to_stop",
+      "typical_hour",
+      "typical_kmph_by_hour"
+    ],
+    "missing_properties": {
+      "buses_last_hour": 0,
+      "congestion": 590,
+      "congestion_basis": 0,
+      "free_flow_kmph": 590,
+      "from_stop": 0,
+      "id": 0,
+      "length_m": 0,
+      "speed_kmph_now": 1715,
+      "speed_kmph_typical": 0,
+      "to_stop": 0,
+      "typical_hour": 0,
+      "typical_kmph_by_hour": 0
+    },
+    "missing_coordinates": 0,
+    "bounding_box": {
+      "min_lat": 18.90594,
+      "max_lat": 19.30598,
+      "min_lon": 72.79643,
+      "max_lon": 73.10608,
+      "center_lat": 19.0838,
+      "center_lon": 72.87526
+    },
+    "suitability": {
+      "forecasting": true,
+      "hourly_forecasting": true,
+      "congestion_classification": true,
+      "holiday_analysis": false,
+      "route_level_prediction": true
+    },
+    "limitations": [
+      "Aggregated 24-hour typical bus-corridor segment speeds (missing 56.7% of hourly slots); lacks multi-year calendar dates or holiday observations."
+    ],
+    "license": "Open transit/road speed dataset",
+    "state": "Maharashtra",
+    "holiday_subdiv": "MH"
+  },
+  "pune": {
+    "city_id": "pune",
+    "filename": "pune_speeds.geojson",
+    "format": "geojson",
+    "dataset_type": "segment_speeds_geojson",
+    "source": "Corridor Bus-Stop Segment Speed Profiles (Pune)",
+    "feature_count": 3269,
+    "geometry_types": [
+      "LineString"
+    ],
+    "property_keys": [
+      "buses_last_hour",
+      "congestion",
+      "congestion_basis",
+      "free_flow_kmph",
+      "from_stop",
+      "id",
+      "length_m",
+      "speed_kmph_now",
+      "speed_kmph_typical",
+      "to_stop",
+      "typical_hour",
+      "typical_kmph_by_hour"
+    ],
+    "missing_properties": {
+      "buses_last_hour": 0,
+      "congestion": 324,
+      "congestion_basis": 0,
+      "free_flow_kmph": 324,
+      "from_stop": 0,
+      "id": 0,
+      "length_m": 0,
+      "speed_kmph_now": 3269,
+      "speed_kmph_typical": 0,
+      "to_stop": 1,
+      "typical_hour": 0,
+      "typical_kmph_by_hour": 0
+    },
+    "missing_coordinates": 0,
+    "bounding_box": {
+      "min_lat": 18.14606,
+      "max_lat": 18.86007,
+      "min_lon": 73.48633,
+      "max_lon": 74.40893,
+      "center_lat": 18.55151,
+      "center_lon": 73.8777
+    },
+    "suitability": {
+      "forecasting": true,
+      "hourly_forecasting": true,
+      "congestion_classification": true,
+      "holiday_analysis": false,
+      "route_level_prediction": true
+    },
+    "limitations": [
+      "Aggregated 24-hour typical bus-corridor segment speeds (missing 49.1% of hourly slots); lacks multi-year calendar dates or holiday observations."
+    ],
+    "license": "Open transit/road speed dataset",
+    "state": "Maharashtra",
+    "holiday_subdiv": "MH"
+  }
+}

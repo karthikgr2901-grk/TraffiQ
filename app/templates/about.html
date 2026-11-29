@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="tq-page">
+  <div class="tq-page-header">
+    <div>
+      <h1 class="tq-page-title">About TraffiQ</h1>
+      <p class="tq-page-subtitle">Smart Traffic. Smarter Decisions. Multi-City Traffic Prediction, Intelligent Travel Guidance and Congestion Management.</p>
+    </div>
+  </div>
+
+  <div class="tq-grid-2" style="margin-bottom:14px;">
+    <section class="tq-section">
+      <div class="tq-section-title"><span>Project Identity &amp; Problem Statement</span></div>
+      <p>Urban traffic congestion creates travel delays, fuel waste, and unpredictable commuter schedules across Indian metropolitan corridors. Commuters and traffic managers often consult disconnected tools for historical trends, calendars, route planning, and official road advisories.</p>
+      <p style="margin-bottom:0;"><strong>TraffiQ</strong> (Traffic + Intelligence Quotient) unifies three pillars of mobility intelligence: Historical ML Intelligence, Regional Calendar &amp; Holiday Intelligence, and Administrator-Verified Incident &amp; Official Feed Intelligence.</p>
+    </section>
+
+    <section class="tq-section">
+      <div class="tq-section-title"><span>Architecture &amp; Technology Stack</span></div>
+      <ul style="margin:0;padding-left:18px;line-height:1.7;">
+        <li><strong>Backend:</strong> Python, Flask REST API, SQLite relational schema with parameterized SQL and audit logging.</li>
+        <li><strong>Machine Learning &amp; Analytics:</strong> Scikit-learn, Pandas, NumPy, SciPy, Joblib, chronological &amp; group-aware evaluation, K-Means hotspot clustering.</li>
+        <li><strong>Maps &amp; Routing:</strong> Leaflet.js with OpenStreetMap tiles, configurable Nominatim geocoding, and OSRM road routing profiles.</li>
+        <li><strong>Calendar:</strong> Regional Indian public holiday calendars via <code>python-holidays</code> plus long-weekend detection.</li>
+      </ul>
+    </section>
+  </div>
+
+  <section class="tq-section">
+    <div class="tq-section-title"><span>Scientific Integrity &amp; Known Limitations</span></div>
+    <ul style="margin:0;padding-left:18px;line-height:1.7;">
+      <li>Predictions are statistical estimates from historical datasets (Bengaluru Kaggle daily traffic, Bengaluru Traffic Police 168-hour junction profiles, and GeoJSON corridor speed datasets for Chennai, Delhi, Hyderabad, Mumbai, and Pune), not guaranteed live traffic conditions.</li>
+      <li>Motorcycle routing is not relabelled from car routing when the active OSRM provider lacks a dedicated two-wheeler profile.</li>
+      <li>Public bus and metro timetables are only offered when verified GTFS or OpenTripPlanner data is configured; TraffiQ never fabricates transit schedules or fares.</li>
+    </ul>
+  </section>
+</div>
+{% endblock %}
