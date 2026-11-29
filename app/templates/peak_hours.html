@@ -6,6 +6,11 @@
       <h1 class="tq-page-title">Peak Hours &amp; Best Time to Travel</h1>
       <p class="tq-page-subtitle">Area-specific hourly congestion analysis, morning/evening peak periods, and recommended departure windows.</p>
     </div>
+    <div class="tq-seg-tabs">
+      <a href="{{ url_for('pages.prediction') }}" class="tq-seg-tab">ML Prediction</a>
+      <a href="{{ url_for('pages.peak_hours') }}" class="tq-seg-tab active">Peak Hours</a>
+      <a href="{{ url_for('pages.traffic_calendar') }}" class="tq-seg-tab">Traffic Calendar</a>
+    </div>
   </div>
 
   <div class="tq-section" style="margin-bottom:14px;">

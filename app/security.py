@@ -30,13 +30,6 @@ def verify_password(password_hash: str, password: str) -> bool:
     return check_password_hash(password_hash, password)
 
 
-def verify_enrollment_key(provided_key: str) -> bool:
-    expected = current_app.config.get("ADMIN_ENROLLMENT_SECRET", "")
-    if not expected or not provided_key:
-        return False
-    return hmac.compare_digest(expected.encode("utf-8"), provided_key.encode("utf-8"))
-
-
 def get_csrf_token() -> str:
     token = session.get("_csrf_token")
     if not token:

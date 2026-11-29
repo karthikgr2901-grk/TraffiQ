@@ -6,7 +6,14 @@
       <h1 class="tq-page-title">Traffic Department Management Dashboard</h1>
       <p class="tq-page-subtitle">Congestion hotspot rankings, K-Means cluster diagnostics, incident distributions, and model quality oversight.</p>
     </div>
-    <a id="mgExportBtn" href="/api/analytics/export?city_id=bengaluru" class="tq-btn tq-btn-primary">Export City CSV</a>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <div class="tq-seg-tabs">
+        <a href="{{ url_for('pages.advisor') }}" class="tq-seg-tab">AI Advisor</a>
+        <a href="{{ url_for('pages.analytics') }}" class="tq-seg-tab">Analytics</a>
+        <a href="{{ url_for('pages.management') }}" class="tq-seg-tab active">Management</a>
+      </div>
+      <a id="mgExportBtn" href="/api/analytics/export?city_id=bengaluru" class="tq-btn tq-btn-primary tq-btn-sm">Export CSV</a>
+    </div>
   </div>
 
   <div class="tq-notice" style="margin-bottom:14px;">

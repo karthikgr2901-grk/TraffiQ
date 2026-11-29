@@ -1,4 +1,4 @@
-"""End-to-end tests for Admin authentication, CSRF, rate limiting, incident lifecycle, and city dataset upload."""
+"""End-to-end tests for single-admin authentication, CSRF, incident lifecycle, and city dataset upload."""
 from __future__ import annotations
 
 import io
@@ -14,11 +14,9 @@ class TestAdminSecurityAndWorkflows(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp_dir = tempfile.TemporaryDirectory()
         cls.db_path = Path(cls.tmp_dir.name) / "test_admin.db"
-        cls.access_key = "test-high-entropy-secret-key-2026"
         cls.app = create_app({
             "TESTING": True,
             "DATABASE_PATH": cls.db_path,
-            "ADMIN_ENROLLMENT_SECRET": cls.access_key,
         })
         cls.client = cls.app.test_client()
 
@@ -30,50 +28,48 @@ class TestAdminSecurityAndWorkflows(unittest.TestCase):
         return self.client.get("/api/admin/csrf").get_json()["csrf_token"]
 
     def test_unauthenticated_and_csrf_blocked(self):
-        # No CSRF token -> 403
-        r_nocsrf = self.client.post("/api/admin/login", json={"username": "x", "password": "y", "access_key": "z"})
+        r_nocsrf = self.client.post("/api/admin/login", json={"username": "x", "password": "y"})
         self.assertEqual(r_nocsrf.status_code, 403)
 
-        # Unauthenticated overview -> 401
         r_unauth = self.client.get("/api/admin/overview")
         self.assertEqual(r_unauth.status_code, 401)
 
-    def test_e2e_enroll_login_incident_lifecycle_and_city_upload(self):
+    def test_e2e_single_admin_incident_lifecycle_and_city_upload(self):
         csrf = self._csrf()
 
-        # Wrong access key rejected
-        bad_enroll = self.client.post(
-            "/api/admin/enroll",
-            headers={"X-CSRF-Token": csrf},
-            json={"username": "admin1", "email": "admin1@traffiq.local", "password": "StrongPassword!9", "access_key": "wrong"},
-        )
-        self.assertEqual(bad_enroll.status_code, 403)
-
-        # Valid enrollment
+        # First-time single admin creation succeeds without secret key
         ok_enroll = self.client.post(
             "/api/admin/enroll",
             headers={"X-CSRF-Token": csrf},
-            json={"username": "admin1", "email": "admin1@traffiq.local", "password": "StrongPassword!9", "access_key": self.access_key},
+            json={"username": "admin1", "email": "admin1@traffiq.local", "password": "StrongPassword!9"},
         )
         self.assertEqual(ok_enroll.status_code, 201)
 
-        # Wrong password rejected
+        # Creating a second admin must be blocked (single-admin enforcement)
+        second_enroll = self.client.post(
+            "/api/admin/enroll",
+            headers={"X-CSRF-Token": csrf},
+            json={"username": "admin2", "email": "admin2@traffiq.local", "password": "StrongPassword!9"},
+        )
+        self.assertEqual(second_enroll.status_code, 403)
+
+        # Sign out and verify wrong password is rejected, then valid login succeeds
+        self.client.post("/api/admin/logout", headers={"X-CSRF-Token": csrf})
         bad_login = self.client.post(
             "/api/admin/login",
             headers={"X-CSRF-Token": csrf},
-            json={"username": "admin1", "password": "WrongPassword", "access_key": self.access_key},
+            json={"username": "admin1", "password": "WrongPassword"},
         )
         self.assertEqual(bad_login.status_code, 401)
 
-        # Valid login
         ok_login = self.client.post(
             "/api/admin/login",
             headers={"X-CSRF-Token": csrf},
-            json={"username": "admin1", "password": "StrongPassword!9", "access_key": self.access_key},
+            json={"username": "admin1", "password": "StrongPassword!9"},
         )
         self.assertEqual(ok_login.status_code, 200)
 
-        # Create & publish a Road Closure incident in Indiranagar (Test Case 5)
+        # Create & publish a Road Closure incident in Indiranagar
         inc_resp = self.client.post(
             "/api/admin/incidents",
             headers={"X-CSRF-Token": csrf},
@@ -96,7 +92,6 @@ class TestAdminSecurityAndWorkflows(unittest.TestCase):
         self.assertEqual(inc_resp.status_code, 201)
         inc_id = inc_resp.get_json()["incident"]["id"]
 
-        # Public active incidents and AI advisor reflect the active closure
         active_list = self.client.get("/api/incidents/active?city_id=bengaluru").get_json()["incidents"]
         self.assertTrue(any(i["id"] == inc_id for i in active_list))
 
@@ -105,7 +100,6 @@ class TestAdminSecurityAndWorkflows(unittest.TestCase):
         }).get_json()
         self.assertIn("RULE_5_CLOSURE_WARNING", adv["rules_triggered"])
 
-        # Resolve incident -> active warning disappears
         res_resp = self.client.patch(
             f"/api/admin/incidents/{inc_id}/status",
             headers={"X-CSRF-Token": csrf},
@@ -115,7 +109,7 @@ class TestAdminSecurityAndWorkflows(unittest.TestCase):
         active_after = self.client.get("/api/incidents/active?city_id=bengaluru").get_json()["incidents"]
         self.assertFalse(any(i["id"] == inc_id for i in active_after))
 
-        # Test Case 7: Register new city & validate uploaded CSV dataset
+        # Register new city & validate uploaded CSV dataset
         city_resp = self.client.post(
             "/api/admin/cities",
             headers={"X-CSRF-Token": csrf},
@@ -125,7 +119,6 @@ class TestAdminSecurityAndWorkflows(unittest.TestCase):
             },
         )
         self.assertEqual(city_resp.status_code, 200)
-        # Ensure pending city is not returned as prediction-enabled public city yet
         pub_cities = [c["id"] for c in self.client.get("/api/cities").get_json()["cities"]]
         self.assertNotIn("mysuru", pub_cities)
 
@@ -139,12 +132,10 @@ class TestAdminSecurityAndWorkflows(unittest.TestCase):
         self.assertEqual(up_resp.status_code, 200)
         self.assertEqual(up_resp.get_json()["validation"]["report"]["rows"], 1)
 
-        # Audit logs recorded actions
         logs = self.client.get("/api/admin/audit-logs").get_json()["audit_logs"]
         actions = {l["action"] for l in logs}
         self.assertTrue({"enroll_admin", "admin_login", "create_incident", "update_incident_status", "create_city", "upload_validate_dataset"}.issubset(actions))
 
-        # Logout
         out = self.client.post("/api/admin/logout", headers={"X-CSRF-Token": csrf})
         self.assertEqual(out.status_code, 200)
         self.assertEqual(self.client.get("/api/admin/me").status_code, 401)

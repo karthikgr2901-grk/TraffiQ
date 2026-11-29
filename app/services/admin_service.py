@@ -15,36 +15,38 @@ from app.security import (
     hash_password,
     record_failed_login,
     sanitize_text,
-    verify_enrollment_key,
     verify_password,
 )
 from ml.inference import activate_model_version, list_city_models
 from ml.inspect_dataset import inspect_geojson_file, inspect_tabular_file
 
 
-def enroll_admin(username: str, email: str, password: str, enrollment_key: str) -> dict[str, Any]:
-    """Enroll an individual administrator account requiring the protected server-side access key."""
-    if not verify_enrollment_key(enrollment_key):
-        raise PermissionError("Invalid administrator access key.")
+def has_admin_account() -> bool:
+    """Return True once the single administrator account has been created."""
+    db = get_db()
+    row = db.execute("SELECT COUNT(*) AS cnt FROM admin_users").fetchone()
+    return bool(row and row["cnt"] > 0)
+
+
+def enroll_admin(username: str, email: str, password: str) -> dict[str, Any]:
+    """Create the single administrator account (only permitted once when no admin exists)."""
+    if has_admin_account():
+        raise PermissionError("Single administrator account is already configured.")
     uname = re.sub(r"[^a-zA-Z0-9_.-]", "", (username or "").strip())
     mail = (email or "").strip().lower()
     if len(uname) < 3 or "@" not in mail or len(password or "") < 8:
         raise ValueError("Username (>=3 chars), valid email, and password (>=8 chars) are required.")
 
     db = get_db()
-    existing = db.execute("SELECT id FROM admin_users WHERE username = ? OR email = ?", (uname, mail)).fetchone()
-    if existing:
-        raise ValueError("An administrator with that username or email already exists.")
-
     now_iso = datetime.now(timezone.utc).isoformat()
     pw_hash = hash_password(password)
     with db_transaction(db):
         cur = db.execute(
             """
-            INSERT INTO admin_users (username, email, password_hash, role, active, created_at)
-            VALUES (?, ?, ?, 'admin', 1, ?)
+            INSERT INTO admin_users (username, email, password_hash, role, active, created_at, last_login)
+            VALUES (?, ?, ?, 'admin', 1, ?, ?)
             """,
-            (uname, mail, pw_hash, now_iso),
+            (uname, mail, pw_hash, now_iso, now_iso),
         )
         uid = cur.lastrowid
         db.execute(
@@ -52,21 +54,17 @@ def enroll_admin(username: str, email: str, password: str, enrollment_key: str) 
             INSERT INTO admin_audit_log (admin_user_id, admin_username, action, entity_type, entity_id, change_summary, outcome, timestamp)
             VALUES (?, ?, 'enroll_admin', 'admin_user', ?, ?, 'success', ?)
             """,
-            (uid, uname, str(uid), f"Enrolled administrator '{uname}'", now_iso),
+            (uid, uname, str(uid), f"Created single administrator '{uname}'", now_iso),
         )
     return {"id": uid, "username": uname, "email": mail, "role": "admin"}
 
 
-def authenticate_admin(username: str, password: str, enrollment_key: str, client_ip: str) -> dict[str, Any]:
-    """Authenticate an administrator using rate limiting, individual password hash, and private access key."""
+def authenticate_admin(username: str, password: str, client_ip: str) -> dict[str, Any]:
+    """Authenticate the single administrator using rate limiting and scrypt password verification."""
     rate_key = f"{client_ip}:{username.lower()}"
     allowed, retry_sec = check_login_rate_limit(rate_key)
     if not allowed:
         raise PermissionError(f"Too many failed login attempts. Retry after {retry_sec} seconds.")
-
-    if not verify_enrollment_key(enrollment_key):
-        record_failed_login(rate_key)
-        raise PermissionError("Invalid administrator credentials or access key.")
 
     db = get_db()
     user = db.execute(
@@ -75,7 +73,7 @@ def authenticate_admin(username: str, password: str, enrollment_key: str, client
     ).fetchone()
     if not user or not verify_password(user["password_hash"], password):
         record_failed_login(rate_key)
-        raise PermissionError("Invalid administrator credentials or access key.")
+        raise PermissionError("Invalid administrator username or password.")
 
     clear_failed_logins(rate_key)
     now_iso = datetime.now(timezone.utc).isoformat()

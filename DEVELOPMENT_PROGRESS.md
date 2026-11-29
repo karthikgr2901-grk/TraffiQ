@@ -18,8 +18,8 @@ Status Legend: `Not Started` | `In Progress` | `Implemented` | `Tested` | `Block
 | 09. External Provider Adapters | Tested | Configurable geocoding, OSRM routing, GTFS/OTP transit honesty, official RSS/portal feeds, and `python-holidays`. Live external network calls depend on host connectivity/API keys. |
 | 10. Backend REST API Endpoints | Tested | Public, mobility, and protected admin REST APIs verified via 21 automated tests. |
 | 11. AI Decision Engine & Explainability | Tested | 12-rule grounded advisor & natural Q&A in `app/services/advisor_service.py`. |
-| 12. Secure Admin Portal & Audit Logs | Tested | `scrypt` passwords, private `ADMIN_ENROLLMENT_SECRET`, CSRF, rate limiting, SSRF/XSS guards, and audit logs verified end-to-end. |
-| 13. TraffiQ Design System & Map-First UI | Implemented | `#14232D` / `#E9EEF0` / `#F4F6F7` / `#176B87` design system, custom SVG wordmark & favicon, responsive 3-panel layout. |
+| 12. Secure Admin Portal & Audit Logs | Tested | Single-admin `scrypt` password authentication, CSRF, rate limiting, SSRF/XSS guards, tabbed portal (`Incidents`, `Cities & Datasets`, `Models`, `Feeds & Holidays`, `Audit Log`), and audit logs verified end-to-end. |
+| 13. TraffiQ Design System & Map-First UI | Implemented | Liquid Glass frosted translucent surfaces (`backdrop-filter: blur`), full-bleed interactive map with collapsible glass drawers, 6-tab primary navigation + segmented sub-tabs. |
 | 14. All 17 Required Pages | Implemented | All 17 templates implemented; all public routes and DOM element bindings verified via `unittest`. |
 | 15. Automated & Browser Testing | Tested / Blocked (Browser) | `python -m unittest discover -s tests -v`: 21/21 passing. Live Chrome DevTools inspection blocked (`DevToolsActivePort` not active in host Chrome). |
 | 16. Documentation & Final Verification | Tested | Completed `README.md`, `.env.example`, and `docs/*` reports. |

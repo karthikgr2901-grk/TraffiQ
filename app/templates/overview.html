@@ -66,12 +66,14 @@
   <!-- CENTRAL INTERACTIVE MAP -->
   <section class="tq-map-stage" aria-label="Interactive Traffic Map">
     <div class="tq-map-toolbar" role="toolbar" aria-label="Map Layers">
+      <button type="button" class="tq-map-btn" id="ovTogglePanels" aria-pressed="true" title="Show or hide floating glass panels">Panels</button>
       <button type="button" class="tq-map-btn active" id="ovToggleLocations" aria-pressed="true">Predictions</button>
       <button type="button" class="tq-map-btn" id="ovToggleHotspots" aria-pressed="false">Hotspots</button>
       <button type="button" class="tq-map-btn active" id="ovToggleIncidents" aria-pressed="true">Incidents</button>
       <button type="button" class="tq-map-btn" id="ovToggleSatellite" aria-pressed="false">Satellite</button>
-      <button type="button" class="tq-map-btn" id="ovLocateBtn">My Location</button>
-      <button type="button" class="tq-map-btn" id="ovFullscreenBtn">Fullscreen</button>
+      <button type="button" class="tq-map-btn" id="ovLocateBtn">GPS</button>
+      <button type="button" class="tq-map-btn" id="ovFullscreenBtn">Expand</button>
+      <a href="{{ url_for('pages.traffic_map') }}" class="tq-map-btn" style="text-decoration:none;">Full Map</a>
     </div>
 
     <div id="overviewMap" class="tq-map-canvas" tabindex="0" aria-label="Interactive city traffic map"></div>
@@ -302,7 +304,26 @@
     await loadCity(TraffiQ.getSelectedCity());
 
     document.getElementById('ovRunForecastBtn').addEventListener('click', runForecast);
-    areaSel.addEventListener('change', runForecast);
+    areaSel.addEventListener('change', () => {
+      const match = currentLocations.find(l => l.name === areaSel.value);
+      if (match && mapCtrl && match.latitude && match.longitude) {
+        mapCtrl.setView(match.latitude, match.longitude, 13);
+      }
+      runForecast();
+    });
+
+    const togglePanelsBtn = document.getElementById('ovTogglePanels');
+    if (togglePanelsBtn) {
+      togglePanelsBtn.classList.add('active');
+      togglePanelsBtn.addEventListener('click', () => {
+        const left = document.querySelector('.tq-panel-left');
+        const right = document.querySelector('.tq-panel-right');
+        const hidden = left.classList.toggle('collapsed');
+        right.classList.toggle('collapsed', hidden);
+        togglePanelsBtn.classList.toggle('active', !hidden);
+        togglePanelsBtn.setAttribute('aria-pressed', String(!hidden));
+      });
+    }
 
     document.getElementById('ovToggleLocations').addEventListener('click', (e) => {
       const on = !e.currentTarget.classList.contains('active');

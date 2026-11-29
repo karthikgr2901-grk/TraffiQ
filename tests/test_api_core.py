@@ -45,6 +45,7 @@ class TestCorePagesAndAPIs(unittest.TestCase):
         ]:
             ra = self.client.get(asset)
             self.assertEqual(ra.status_code, 200, f"Static asset {asset} failed")
+            ra.close()
 
         pages = [
             "/", "/map", "/prediction", "/journey", "/peak-hours",

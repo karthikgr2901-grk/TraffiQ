@@ -33,7 +33,7 @@ Result: **21 passed, 0 failed** (14.217s).
   - SSRF blocking (`127.0.0.1`, `169.254.169.254`, `file://`) and XSS escaping
 - `tests/test_admin_security.py` (2 tests):
   - CSRF rejection (403) and unauthenticated `/api/admin/overview` rejection (401)
-  - End-to-end administrator workflow: enrolment with private access key, login, incident creation/publication, AI advisor `RULE_5_CLOSURE_WARNING`, incident resolution, new city registration (`mysuru`, hidden from active public cities until validated), CSV dataset validation upload, audit log recording, and logout
+  - End-to-end single-admin workflow: first-time single admin creation without secret key, second-admin rejection (403), wrong-password rejection (401), valid login, incident creation/publication, AI advisor `RULE_5_CLOSURE_WARNING`, incident resolution, new city registration (`mysuru`), CSV dataset validation upload, audit log recording, and logout
 
 ## 2. Live Browser QA Status
 - **Status**: Blocked by environment (`chrome_devtools` reported `Could not find DevToolsActivePort` because Google Chrome remote debugging was not active on the host).

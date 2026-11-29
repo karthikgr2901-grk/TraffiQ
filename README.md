@@ -17,7 +17,7 @@ TraffiQ is a map-centric urban mobility intelligence platform built with Python,
 - **Official Traffic Feed & Verified News (`/feed`, `/news`)**: Official municipal police & transit portal registry, RSS/Atom support with SSRF guards, curated official posts, feed-to-incident conversion, and full incident lifecycle management.
 - **Explainable AI Traffic Advisor (`/advisor`)**: Grounded 12-rule decision engine + natural-language Q&A backed directly by trained models, analytics, calendar flags, and verified incidents.
 - **Traffic Department Management Dashboard (`/management`) & Data/Models Transparency (`/models`)**: Hotspot cluster summaries, model comparison tables, data quality reports, and CSV export.
-- **Secure Administrator Portal (`/admin`, `/admin/login`)**: Protected by individual administrator accounts, `scrypt` password hashes, private server-side `ADMIN_ENROLLMENT_SECRET`, CSRF tokens, sliding-window login rate limiting, SSRF URL validation, XSS sanitization, and audit logs.
+- **Secure Single-Administrator Portal (`/admin`, `/admin/login`)**: Protected by a single administrator account, `scrypt` password hashes, CSRF tokens, sliding-window login rate limiting, SSRF URL validation, XSS sanitization, and audit logs.
 
 ---
 
@@ -40,11 +40,10 @@ Copy `.env.example` to `.env` and configure your server-side secrets and optiona
 cd "D:\TraffiQ 1"
 Copy-Item .env.example .env
 ```
-If `SECRET_KEY` or `ADMIN_ENROLLMENT_SECRET` are omitted from `.env`, TraffiQ generates high-entropy server-side keys inside `instance/flask_secret.key` and `instance/admin_enrollment.key` (both gitignored and never exposed to client JavaScript).
+If `SECRET_KEY` is omitted from `.env`, TraffiQ generates a high-entropy server-side session key inside `instance/flask_secret.key` (gitignored and never exposed to client JavaScript).
 
 Key environment variables:
 - `SECRET_KEY` — Flask session signing key
-- `ADMIN_ENROLLMENT_SECRET` — Private administrator access key required for `/admin/login` and administrator account enrolment
 - `APP_TIMEZONE` — Default `Asia/Kolkata`
 - `MAP_TILE_URL` / `MAP_TILE_ATTRIBUTION` — OpenStreetMap tile template
 - `SATELLITE_TILE_URL` / `SATELLITE_TILE_ATTRIBUTION` — Optional licensed satellite tile provider (disabled if blank)
@@ -75,11 +74,10 @@ python run.py
 ```
 Then open `http://127.0.0.1:5000` in your browser.
 
-### 5. First-Time Administrator Enrolment
-1. Retrieve your server-side `ADMIN_ENROLLMENT_SECRET` from `.env` or `instance\admin_enrollment.key`.
-2. Navigate to `http://127.0.0.1:5000/admin/login`.
-3. Use the **Enroll New Administrator Account** form with your chosen username, email, password (min 8 chars), and the private access key.
-4. Sign in with those credentials to access `/admin`.
+### 5. First-Time Single Administrator Setup
+1. Navigate to `http://127.0.0.1:5000/admin/login`.
+2. When no administrator account exists yet, complete **Create Single Administrator Account** (username, email, password of 8+ characters).
+3. You are signed directly into `/admin`; subsequent visits show only the username + password sign-in form for that single administrator.
 
 ### 6. Run Automated Tests
 ```powershell

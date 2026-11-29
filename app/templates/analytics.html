@@ -6,7 +6,14 @@
       <h1 class="tq-page-title">Historical Traffic Analytics</h1>
       <p class="tq-page-subtitle">Reproducible statistical summaries, area comparisons, hourly/monthly trends, holiday comparisons, and hour-by-day heatmaps.</p>
     </div>
-    <a id="anExportBtn" href="/api/analytics/export?city_id=bengaluru" class="tq-btn tq-btn-primary">Export Analytics CSV</a>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <div class="tq-seg-tabs">
+        <a href="{{ url_for('pages.advisor') }}" class="tq-seg-tab">AI Advisor</a>
+        <a href="{{ url_for('pages.analytics') }}" class="tq-seg-tab active">Analytics</a>
+        <a href="{{ url_for('pages.management') }}" class="tq-seg-tab">Management</a>
+      </div>
+      <a id="anExportBtn" href="/api/analytics/export?city_id=bengaluru" class="tq-btn tq-btn-primary tq-btn-sm">Export CSV</a>
+    </div>
   </div>
 
   <div id="anKpis" class="tq-kpi-row" style="margin-bottom:14px;"></div>

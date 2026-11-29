@@ -7,13 +7,17 @@
       <p class="tq-page-subtitle">Explore predicted area traffic intensity, clustered BTP hotspots, and administrator-verified incidents.</p>
     </div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <div class="tq-seg-tabs">
+        <a href="{{ url_for('pages.overview') }}" class="tq-seg-tab">Control Overview</a>
+        <a href="{{ url_for('pages.traffic_map') }}" class="tq-seg-tab active">Full Traffic Map</a>
+      </div>
       <input id="mpDate" type="date" class="tq-input" style="width:auto;">
       <select id="mpHour" class="tq-select" style="width:auto;">
         {% for h in range(24) %}
           <option value="{{ h }}" {% if h == 9 %}selected{% endif %}>{{ "%02d:00"|format(h) }}</option>
         {% endfor %}
       </select>
-      <button id="mpRefreshBtn" type="button" class="tq-btn tq-btn-primary">Update Map Layer</button>
+      <button id="mpRefreshBtn" type="button" class="tq-btn tq-btn-primary">Update</button>
     </div>
   </div>
 
@@ -104,6 +108,9 @@
         </span>
       </button>
     `).join('');
+    if ((locs.markers || []).length) {
+      inspectMarker(locs.markers[0].name);
+    }
   }
 
   document.addEventListener('DOMContentLoaded', async () => {

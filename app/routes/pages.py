@@ -4,6 +4,7 @@ from __future__ import annotations
 from flask import Blueprint, redirect, render_template, session, url_for
 
 from app.security import get_csrf_token
+from app.services.admin_service import has_admin_account
 from app.services.city_service import list_cities
 
 
@@ -90,7 +91,7 @@ def about():
 def admin_login_page():
     if session.get("admin_user_id"):
         return redirect(url_for("pages.admin_dashboard"))
-    return render_template("admin/login.html", **_common_ctx("admin", "Administrator Access"))
+    return render_template("admin/login.html", admin_exists=has_admin_account(), **_common_ctx("admin", "Administrator Access"))
 
 
 @pages_bp.get("/admin")

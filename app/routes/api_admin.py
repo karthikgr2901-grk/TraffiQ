@@ -42,8 +42,10 @@ def admin_enroll():
             username=str(data.get("username") or ""),
             email=str(data.get("email") or ""),
             password=str(data.get("password") or ""),
-            enrollment_key=str(data.get("access_key") or ""),
         )
+        session["admin_user_id"] = user["id"]
+        session["admin_username"] = user["username"]
+        session["admin_role"] = user["role"]
         return jsonify({"ok": True, "admin": user}), 201
     except PermissionError as exc:
         return jsonify({"error": str(exc)}), 403
@@ -60,7 +62,6 @@ def admin_login():
         user = authenticate_admin(
             username=str(data.get("username") or ""),
             password=str(data.get("password") or ""),
-            enrollment_key=str(data.get("access_key") or ""),
             client_ip=ip,
         )
         session["admin_user_id"] = user["id"]

@@ -7,6 +7,7 @@ window.TraffiQCharts = (function () {
     if (!container) return;
 
     if (typeof window.Chart !== 'undefined') {
+      container.style.position = 'relative';
       // Ensure canvas inside container
       let canvas = container.querySelector('canvas');
       if (!canvas) {

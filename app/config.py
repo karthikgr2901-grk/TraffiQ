@@ -42,9 +42,6 @@ _load_dotenv(BASE_DIR / ".env")
 
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY") or _get_or_create_instance_secret("flask_secret.key")
-    ADMIN_ENROLLMENT_SECRET = os.environ.get("ADMIN_ENROLLMENT_SECRET") or _get_or_create_instance_secret(
-        "admin_enrollment.key"
-    )
     DATABASE_PATH = Path(os.environ.get("TRAFFIQ_DB_PATH") or (INSTANCE_DIR / "traffiq.db"))
     APP_TIMEZONE = os.environ.get("APP_TIMEZONE", "Asia/Kolkata")
     MAX_CONTENT_LENGTH = 25 * 1024 * 1024  # 25 MB upload guard

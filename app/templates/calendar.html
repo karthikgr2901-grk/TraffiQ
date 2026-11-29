@@ -7,16 +7,21 @@
       <p class="tq-page-subtitle">Monthly holiday-aware predictions, regional public holidays, long-weekend detection, and scheduled traffic restrictions.</p>
     </div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-      <select id="calArea" class="tq-select" style="width:auto;min-width:170px;"></select>
+      <div class="tq-seg-tabs">
+        <a href="{{ url_for('pages.prediction') }}" class="tq-seg-tab">ML Prediction</a>
+        <a href="{{ url_for('pages.peak_hours') }}" class="tq-seg-tab">Peak Hours</a>
+        <a href="{{ url_for('pages.traffic_calendar') }}" class="tq-seg-tab active">Traffic Calendar</a>
+      </div>
+      <select id="calArea" class="tq-select" style="width:auto;min-width:160px;"></select>
       <select id="calHour" class="tq-select" style="width:auto;">
         {% for h in range(24) %}
           <option value="{{ h }}" {% if h == 9 %}selected{% endif %}>{{ "%02d:00"|format(h) }}</option>
         {% endfor %}
       </select>
-      <button id="calPrevBtn" type="button" class="tq-btn tq-btn-secondary">Prev</button>
-      <span id="calMonthTitle" style="font-weight:600;min-width:130px;text-align:center;"></span>
-      <button id="calNextBtn" type="button" class="tq-btn tq-btn-secondary">Next</button>
-      <button id="calTodayBtn" type="button" class="tq-btn tq-btn-primary">Today</button>
+      <button id="calPrevBtn" type="button" class="tq-btn tq-btn-secondary tq-btn-sm">Prev</button>
+      <span id="calMonthTitle" style="font-weight:600;min-width:120px;text-align:center;"></span>
+      <button id="calNextBtn" type="button" class="tq-btn tq-btn-secondary tq-btn-sm">Next</button>
+      <button id="calTodayBtn" type="button" class="tq-btn tq-btn-primary tq-btn-sm">Today</button>
     </div>
   </div>
 
