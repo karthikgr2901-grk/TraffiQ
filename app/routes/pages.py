@@ -41,7 +41,7 @@ def prediction():
 
 @pages_bp.get("/journey")
 def journey():
-    return render_template("journey.html", **_common_ctx("journey", "Multimodal Journey Planner"))
+    return render_template("journey.html", **_common_ctx("journey", "Smart Journey Planner"))
 
 
 @pages_bp.get("/peak-hours")

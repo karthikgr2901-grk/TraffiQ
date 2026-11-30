@@ -1,38 +1,73 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="tq-page">
-  <div class="tq-page-header">
+  <div class="tq-page-header" style="margin-bottom:14px;">
     <div>
-      <h1 class="tq-page-title">Multimodal Smart Journey Planner</h1>
-      <p class="tq-page-subtitle">Genuine mode-specific road routing (FOSSGIS OSRM), verified BMRCL Namma Metro graph search (A*/Dijkstra/BFS), and BMTC bus guidance.</p>
+      <h1 class="tq-page-title">Smart Journey Planner</h1>
     </div>
   </div>
 
   <div class="tq-split-main">
-    <form id="jpForm" class="tq-section">
+    <form id="jpForm" class="tq-section" novalidate>
       <div class="tq-section-title"><span>Journey Parameters</span></div>
 
       <div class="tq-form-group">
-        <label class="tq-label" for="jpSrcPreset">Origin (Supported Area / Station)</label>
-        <select id="jpSrcPreset" class="tq-select"></select>
-      </div>
-      <div class="tq-form-group">
-        <label class="tq-label" for="jpSrcSearch">Or Geocode Origin</label>
-        <div style="display:flex;gap:6px;">
-          <input id="jpSrcSearch" type="text" class="tq-input" placeholder="e.g., Indiranagar...">
-          <button id="jpUseMyLoc" type="button" class="tq-btn tq-btn-secondary tq-btn-sm">GPS</button>
+        <label class="tq-label" for="jpOriginInput">Origin</label>
+        <div class="tq-combo-wrap" id="jpOriginCombo">
+          <div class="tq-combo-input-box">
+            <input
+              id="jpOriginInput"
+              type="text"
+              class="tq-input tq-combo-input"
+              placeholder="Search origin in Bengaluru..."
+              autocomplete="off"
+              role="combobox"
+              aria-expanded="false"
+              aria-controls="jpOriginList"
+              aria-autocomplete="list"
+              aria-activedescendant=""
+            >
+            <div class="tq-combo-actions">
+              <button type="button" id="jpOriginClear" class="tq-combo-icon-btn" title="Clear origin" aria-label="Clear origin" style="display:none;">&times;</button>
+              <button type="button" id="jpOriginLocate" class="tq-combo-icon-btn" title="Use current location" aria-label="Use current location">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4"></circle>
+                  <line x1="12" y1="2" x2="12" y2="6"></line>
+                  <line x1="12" y1="18" x2="12" y2="22"></line>
+                  <line x1="2" y1="12" x2="6" y2="12"></line>
+                  <line x1="18" y1="12" x2="22" y2="12"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div id="jpOriginList" class="tq-combo-listbox" role="listbox" aria-label="Origin suggestions"></div>
         </div>
-        <div id="jpSrcCoords" style="font-size:11px;color:#4A5D68;"></div>
+        <div id="jpOriginStatus" class="tq-combo-meta" aria-live="polite"></div>
       </div>
 
       <div class="tq-form-group">
-        <label class="tq-label" for="jpDstPreset">Destination (Supported Area / Station)</label>
-        <select id="jpDstPreset" class="tq-select"></select>
-      </div>
-      <div class="tq-form-group">
-        <label class="tq-label" for="jpDstSearch">Or Geocode Destination</label>
-        <input id="jpDstSearch" type="text" class="tq-input" placeholder="e.g., Whitefield...">
-        <div id="jpDstCoords" style="font-size:11px;color:#4A5D68;"></div>
+        <label class="tq-label" for="jpDestInput">Destination</label>
+        <div class="tq-combo-wrap" id="jpDestCombo">
+          <div class="tq-combo-input-box">
+            <input
+              id="jpDestInput"
+              type="text"
+              class="tq-input tq-combo-input has-single-btn"
+              placeholder="Search destination in Bengaluru..."
+              autocomplete="off"
+              role="combobox"
+              aria-expanded="false"
+              aria-controls="jpDestList"
+              aria-autocomplete="list"
+              aria-activedescendant=""
+            >
+            <div class="tq-combo-actions">
+              <button type="button" id="jpDestClear" class="tq-combo-icon-btn" title="Clear destination" aria-label="Clear destination" style="display:none;">&times;</button>
+            </div>
+          </div>
+          <div id="jpDestList" class="tq-combo-listbox" role="listbox" aria-label="Destination suggestions"></div>
+        </div>
+        <div id="jpDestStatus" class="tq-combo-meta" aria-live="polite"></div>
       </div>
 
       <div class="tq-form-grid-2">
@@ -41,50 +76,52 @@
           <input id="jpDate" type="date" class="tq-input" required>
         </div>
         <div class="tq-form-group">
-          <label class="tq-label" for="jpTime">Departure Time</label>
-          <input id="jpTime" type="time" class="tq-input" value="09:00" required>
+          <label class="tq-label" for="jpTime">Departure Time (IST)</label>
+          <input id="jpTime" type="time" class="tq-input" required>
         </div>
       </div>
 
-      <div class="tq-form-grid-2">
-        <div class="tq-form-group">
-          <label class="tq-label" for="jpMode">Transport Mode</label>
-          <select id="jpMode" class="tq-select">
-            <option value="compare_all">Compare All Supported</option>
-            <option value="car">Car (OSRM driving)</option>
-            <option value="walking">Walking (OSRM foot)</option>
-            <option value="cycling">Cycling (OSRM bicycle)</option>
-            <option value="metro">Namma Metro (BMRCL)</option>
-            <option value="bus">Public Bus (BMTC)</option>
-            <option value="motorcycle">Motorcycle / Scooter</option>
-          </select>
-        </div>
-        <div class="tq-form-group">
-          <label class="tq-label" for="jpPref">Priority Preference</label>
-          <select id="jpPref" class="tq-select">
-            <option value="fastest">Fastest Supported</option>
-            <option value="public_transport">Prefer Public Transport</option>
-            <option value="fewest_transfers">Fewest Transfers</option>
-            <option value="less_walking">Less Walking</option>
-            <option value="avoid_incidents">Avoid Verified Incidents</option>
-          </select>
-        </div>
+      <div class="tq-form-group">
+        <label class="tq-label" for="jpMode">Transport Mode</label>
+        <select id="jpMode" class="tq-select" style="width:100%;">
+          <option value="compare_all">Compare All Supported</option>
+          <option value="car">Car (OSRM driving)</option>
+          <option value="walking">Walking (OSRM foot)</option>
+          <option value="cycling">Cycling (OSRM bicycle)</option>
+          <option value="metro">Namma Metro (BMRCL)</option>
+          <option value="bus">Public Bus (BMTC — Guidance only)</option>
+          <option value="motorcycle">Motorcycle / Scooter (Unsupported)</option>
+        </select>
       </div>
 
-      <div style="display:flex;gap:6px;">
-        <button type="submit" class="tq-btn tq-btn-primary" style="flex:1;">Plan Journey</button>
+      <div class="tq-form-group">
+        <label class="tq-label" for="jpPref">Priority Preference</label>
+        <select id="jpPref" class="tq-select" style="width:100%;">
+          <option value="fastest">Fastest Supported</option>
+          <option value="public_transport">Prefer Public Transport</option>
+          <option value="fewest_transfers">Fewest Transfers</option>
+          <option value="less_walking">Less Walking</option>
+          <option value="avoid_incidents">Avoid Verified Incidents</option>
+        </select>
+      </div>
+
+      <div id="jpFormValidation" style="margin-bottom:8px;"></div>
+
+      <div style="display:flex;gap:8px;">
+        <button id="jpPlanBtn" type="submit" class="tq-btn tq-btn-primary" style="flex:1;">Plan Journey</button>
         <button type="button" id="jpPickMapBtn" class="tq-btn tq-btn-secondary">Pick on Map</button>
       </div>
       <div id="jpModeSupportInfo" style="margin-top:10px;font-size:11.5px;color:#4A5D68;"></div>
     </form>
 
     <div style="display:flex;flex-direction:column;gap:14px;">
-      <div class="tq-section" style="padding:0;overflow:hidden;height:390px;position:relative;">
+      <div class="tq-section" style="padding:0;overflow:hidden;height:410px;position:relative;">
         <div id="journeyMap" style="width:100%;height:100%;"></div>
         <div class="tq-map-legend" style="font-size:11px;">
           <span class="tq-legend-item"><span class="tq-dot" style="background:#176B87"></span>Car</span>
           <span class="tq-legend-item"><span class="tq-dot" style="background:#33865B"></span>Walk</span>
           <span class="tq-legend-item"><span class="tq-dot" style="background:#C68A28"></span>Cycle</span>
+          <span class="tq-legend-item"><span class="tq-dot" style="background:#31748A"></span>Bus</span>
           <span class="tq-legend-item"><span class="tq-dot" style="background:#7E3F98"></span>Purple</span>
           <span class="tq-legend-item"><span class="tq-dot" style="background:#00A651"></span>Green</span>
           <span class="tq-legend-item"><span class="tq-dot" style="background:#D4A017"></span>Yellow</span>
@@ -93,7 +130,7 @@
       </div>
 
       <div id="jpResults" class="tq-section">
-        <div class="tq-notice">Select distinct origin and destination points and click Plan Journey to compare road, metro, and bus options.</div>
+        <div class="tq-notice">Choose an Origin and Destination in Bengaluru and click Plan Journey to compare routes, times, and zone congestion.</div>
       </div>
     </div>
   </div>
@@ -103,76 +140,463 @@
 {% block scripts %}
 <script>
 (function () {
+  const SESSION_KEY = 'traffiq_journey_state_v1';
+  const BENGALURU_BBOX = { minLat: 12.75, maxLat: 13.20, minLon: 77.35, maxLon: 77.85 };
+  const queryCache = new Map();
+
   let mapCtrl = null;
-  let locations = [];
-  let srcPoint = null;
-  let dstPoint = null;
   let pickStep = 0;
 
+  const originInput = document.getElementById('jpOriginInput');
+  const originList = document.getElementById('jpOriginList');
+  const originStatus = document.getElementById('jpOriginStatus');
+  const originClear = document.getElementById('jpOriginClear');
+  const originLocate = document.getElementById('jpOriginLocate');
+
+  const destInput = document.getElementById('jpDestInput');
+  const destList = document.getElementById('jpDestList');
+  const destStatus = document.getElementById('jpDestStatus');
+  const destClear = document.getElementById('jpDestClear');
+
+  const formValidation = document.getElementById('jpFormValidation');
+  const planBtn = document.getElementById('jpPlanBtn');
+  const pickBtn = document.getElementById('jpPickMapBtn');
+
+  let originState = null; // { label, lat, lon, area, manual, isCurrent, approximate }
+  let destState = null;
+
   document.getElementById('jpDate').value = TraffiQ.todayIso();
-  document.getElementById('jpTime').value = String(TraffiQ.currentIstHour()).padStart(2, '0') + ':00';
+  document.getElementById('jpTime').value = TraffiQ.currentIstTime();
 
-  async function initJourneyCity() {
-    const cityId = TraffiQ.getSelectedCity();
-    const [city, locs, modes] = await Promise.all([
-      TraffiQ.apiFetch(`/api/cities/${cityId}`),
-      TraffiQ.apiFetch(`/api/cities/${cityId}/locations?limit=120`),
-      TraffiQ.apiFetch(`/api/transport/modes?city_id=${cityId}`),
-    ]);
-    locations = locs.locations || [];
-    const optsHtml = locations.map((l, idx) => `<option value="${idx}">${TraffiQ.escapeHtml(l.name)}${l.road_name ? ' (' + TraffiQ.escapeHtml(l.road_name) + ')' : ''}</option>`).join('');
-    document.getElementById('jpSrcPreset').innerHTML = optsHtml;
-    document.getElementById('jpDstPreset').innerHTML = optsHtml;
-    if (locations.length > 2) {
-      document.getElementById('jpSrcPreset').selectedIndex = 0;
-      document.getElementById('jpDstPreset').selectedIndex = Math.min(4, locations.length - 1);
-    }
-    syncFromPresets();
-    if (mapCtrl) mapCtrl.setView(city.center_lat, city.center_lon, city.default_zoom || 12);
-
-    const unsupported = [...(modes.road_modes || []), ...(modes.transit_modes || [])].filter(m => !m.supported);
-    document.getElementById('jpModeSupportInfo').innerHTML = unsupported.length
-      ? `<details><summary style="cursor:pointer;font-weight:500;">Mode Availability (${unsupported.length} unsupported)</summary><ul style="margin:4px 0 0;padding-left:16px;">${unsupported.map(u => `<li><strong>${TraffiQ.escapeHtml(u.label)}:</strong> ${TraffiQ.escapeHtml(u.reason)}</li>`).join('')}</ul></details>`
-      : 'All listed modes configured.';
+  function haversineKm(lat1, lon1, lat2, lon2) {
+    const R = 6371.0;
+    const rad = Math.PI / 180;
+    const dp = (lat2 - lat1) * rad;
+    const dl = (lon2 - lon1) * rad;
+    const a = Math.sin(dp / 2) ** 2 + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dl / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(a));
   }
 
-  function syncFromPresets() {
-    const si = parseInt(document.getElementById('jpSrcPreset').value || '0', 10);
-    const di = parseInt(document.getElementById('jpDstPreset').value || '0', 10);
-    if (locations[si]) {
-      srcPoint = { lat: locations[si].latitude, lon: locations[si].longitude, area: locations[si].name };
-      document.getElementById('jpSrcCoords').textContent = `Selected: ${srcPoint.lat.toFixed(4)}, ${srcPoint.lon.toFixed(4)}`;
-    }
-    if (locations[di]) {
-      dstPoint = { lat: locations[di].latitude, lon: locations[di].longitude, area: locations[di].name };
-      document.getElementById('jpDstCoords').textContent = `Selected: ${dstPoint.lat.toFixed(4)}, ${dstPoint.lon.toFixed(4)}`;
-    }
+  function insideBengaluru(pt) {
+    return Boolean(pt) && pt.lat >= BENGALURU_BBOX.minLat && pt.lat <= BENGALURU_BBOX.maxLat &&
+      pt.lon >= BENGALURU_BBOX.minLon && pt.lon <= BENGALURU_BBOX.maxLon;
   }
 
-  async function geocodeCustom(query, target) {
-    if (query.trim().length < 2) return;
+  function saveState() {
     try {
-      const res = await TraffiQ.apiFetch('/api/geocode', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ city_id: TraffiQ.getSelectedCity(), query, limit: 1 }),
-      });
-      if (res.results && res.results.length) {
-        const r = res.results[0];
-        if (target === 'src') {
-          srcPoint = { lat: r.lat, lon: r.lon, area: r.area_name };
-          document.getElementById('jpSrcCoords').textContent = `Geocoded (${r.source}): ${r.lat.toFixed(4)}, ${r.lon.toFixed(4)}`;
-        } else {
-          dstPoint = { lat: r.lat, lon: r.lon, area: r.area_name };
-          document.getElementById('jpDstCoords').textContent = `Geocoded (${r.source}): ${r.lat.toFixed(4)}, ${r.lon.toFixed(4)}`;
-        }
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({ origin: originState, dest: destState }));
+    } catch (_e) {}
+  }
+
+  function restoreState() {
+    try {
+      const raw = sessionStorage.getItem(SESSION_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed.origin && typeof parsed.origin.lat === 'number') {
+        originState = parsed.origin;
+        originInput.value = originState.label || '';
+        originClear.style.display = originInput.value ? 'inline-flex' : 'none';
+        renderFieldMeta('origin', originState);
+      }
+      if (parsed.dest && typeof parsed.dest.lat === 'number') {
+        destState = parsed.dest;
+        destInput.value = destState.label || '';
+        destClear.style.display = destInput.value ? 'inline-flex' : 'none';
+        renderFieldMeta('dest', destState);
       }
     } catch (_e) {}
   }
 
+  function renderFieldMeta(role, state, noticeMsg = null, isError = false) {
+    const el = role === 'origin' ? originStatus : destStatus;
+    if (isError && noticeMsg) {
+      el.innerHTML = `<span class="tq-field-error">${TraffiQ.escapeHtml(noticeMsg)}</span>`;
+      return;
+    }
+    if (state && state.isCurrent) {
+      el.innerHTML = `<span class="tq-loc-pill">Current location</span>` +
+        (state.approximate ? `<span class="tq-loc-pill approx">approximate (&gt;500m)</span>` : '');
+      return;
+    }
+    if (noticeMsg) {
+      el.innerHTML = `<span style="color:#526875;">${TraffiQ.escapeHtml(noticeMsg)}</span>`;
+      return;
+    }
+    el.innerHTML = '';
+  }
+
+  function iconSvgForCategory(cat) {
+    if (cat === 'metro') {
+      return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="3" width="16" height="14" rx="3"/><line x1="4" y1="11" x2="20" y2="11"/><circle cx="8.5" cy="14.5" r="1"/><circle cx="15.5" cy="14.5" r="1"/><path d="M7 17l-2 4M17 17l2 4"/></svg>';
+    }
+    if (cat === 'road') {
+      return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 20L9 4M18 20L15 4M12 7v3M12 14v3"/></svg>';
+    }
+    if (cat === 'area') {
+      return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="10" r="3"/><path d="M12 2a8 8 0 0 0-8 8c0 5.4 8 12 8 12s8-6.6 8-12a8 8 0 0 0-8-8z"/></svg>';
+    }
+    return '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+  }
+
+  function highlightMatch(text, query) {
+    const safeText = TraffiQ.escapeHtml(text || '');
+    const q = (query || '').trim();
+    if (!q) return safeText;
+    const idx = text.toLowerCase().indexOf(q.toLowerCase());
+    if (idx < 0) return safeText;
+    return (
+      TraffiQ.escapeHtml(text.slice(0, idx)) +
+      '<strong>' + TraffiQ.escapeHtml(text.slice(idx, idx + q.length)) + '</strong>' +
+      TraffiQ.escapeHtml(text.slice(idx + q.length))
+    );
+  }
+
+  function setupCombobox({ role, input, listEl, clearBtn, onSelect }) {
+    let debounceTimer = null;
+    let activeIdx = -1;
+    let currentItems = [];
+    let reqSeq = 0;
+
+    function closeList() {
+      listEl.classList.remove('open');
+      listEl.innerHTML = '';
+      input.setAttribute('aria-expanded', 'false');
+      input.setAttribute('aria-activedescendant', '');
+      activeIdx = -1;
+      currentItems = [];
+    }
+
+    function updateHighlight() {
+      const opts = listEl.querySelectorAll('.tq-combo-option');
+      opts.forEach((opt, i) => {
+        const isAct = i === activeIdx;
+        opt.classList.toggle('active', isAct);
+        opt.setAttribute('aria-selected', isAct ? 'true' : 'false');
+        if (isAct) {
+          input.setAttribute('aria-activedescendant', opt.id);
+          opt.scrollIntoView({ block: 'nearest' });
+        }
+      });
+    }
+
+    function pickItem(item) {
+      const displayLabel = item.secondary_label
+        ? `${item.primary_name} — ${item.secondary_label}`
+        : (item.label || item.primary_name);
+      input.value = displayLabel;
+      clearBtn.style.display = 'inline-flex';
+      closeList();
+      onSelect({
+        label: displayLabel,
+        lat: Number(item.lat),
+        lon: Number(item.lon),
+        area: item.area_name || item.primary_name,
+        manual: true,
+        isCurrent: false,
+        approximate: false,
+      });
+    }
+
+    async function fetchSuggestions(query) {
+      const q = query.trim();
+      if (q.length < 2) {
+        closeList();
+        return;
+      }
+      const cacheKey = q.toLowerCase();
+      if (queryCache.has(cacheKey)) {
+        renderResults(queryCache.get(cacheKey), q);
+        return;
+      }
+
+      const mySeq = ++reqSeq;
+      listEl.innerHTML = `<div class="tq-combo-state">Searching Bengaluru locations...</div>`;
+      listEl.classList.add('open');
+      input.setAttribute('aria-expanded', 'true');
+
+      try {
+        const res = await TraffiQ.apiFetch(
+          `/api/geocode/autocomplete?city_id=bengaluru&q=${encodeURIComponent(q)}&limit=8`,
+          {},
+          `combo-${role}`
+        );
+        if (mySeq !== reqSeq) return;
+        const items = res.results || [];
+        if (items.length || res.external_provider_status !== 'unavailable') {
+          queryCache.set(cacheKey, items);
+        }
+        if (!items.length && res.external_provider_status === 'unavailable') {
+          listEl.innerHTML = `
+            <div class="tq-combo-state">
+              <span>Location lookup unavailable.</span>
+              <button type="button" class="tq-btn tq-btn-secondary tq-btn-sm" data-retry="1">Retry</button>
+            </div>`;
+          listEl.classList.add('open');
+          input.setAttribute('aria-expanded', 'true');
+          return;
+        }
+        renderResults(items, q);
+      } catch (err) {
+        if (err && (err.isAborted || err.name === 'AbortError')) return;
+        if (mySeq !== reqSeq) return;
+        listEl.innerHTML = `
+          <div class="tq-combo-state">
+            <span>Unable to load suggestions.</span>
+            <button type="button" class="tq-btn tq-btn-secondary tq-btn-sm" data-retry="1">Retry</button>
+          </div>`;
+        listEl.classList.add('open');
+        input.setAttribute('aria-expanded', 'true');
+      }
+    }
+
+    function renderResults(items, q) {
+      currentItems = items;
+      activeIdx = -1;
+      if (!items.length) {
+        listEl.innerHTML = `<div class="tq-combo-state">No matches in Bengaluru</div>`;
+        listEl.classList.add('open');
+        input.setAttribute('aria-expanded', 'true');
+        return;
+      }
+      listEl.innerHTML = items.map((item, idx) => `
+        <button
+          type="button"
+          id="jp-${role}-opt-${idx}"
+          role="option"
+          aria-selected="false"
+          class="tq-combo-option"
+          data-idx="${idx}"
+        >
+          <span class="tq-combo-type-icon">${iconSvgForCategory(item.category_type)}</span>
+          <span style="min-width:0;flex:1;">
+            <span class="tq-combo-primary" style="display:block;">${highlightMatch(item.primary_name || item.label, q)}</span>
+            <span class="tq-combo-secondary" style="display:block;">${TraffiQ.escapeHtml(item.secondary_label || 'Bengaluru')}</span>
+          </span>
+        </button>
+      `).join('');
+      listEl.classList.add('open');
+      input.setAttribute('aria-expanded', 'true');
+    }
+
+    input.addEventListener('input', () => {
+      clearTimeout(debounceTimer);
+      const val = input.value;
+      clearBtn.style.display = val ? 'inline-flex' : 'none';
+      // Typing after selecting invalidates stored coordinates cleanly
+      if (role === 'origin') {
+        originState = null;
+      } else {
+        destState = null;
+      }
+      saveState();
+      syncEndpointsOnMap();
+      if (val.trim().length > 0) {
+        renderFieldMeta(role, null, 'Select a location from the list', true);
+      } else {
+        renderFieldMeta(role, null);
+      }
+      if (val.trim().length < 2) {
+        closeList();
+        return;
+      }
+      debounceTimer = setTimeout(() => fetchSuggestions(val), 250);
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (!listEl.classList.contains('open')) {
+        if (e.key === 'ArrowDown' && input.value.trim().length >= 2) {
+          fetchSuggestions(input.value);
+        }
+        return;
+      }
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (currentItems.length) {
+          activeIdx = (activeIdx + 1) % currentItems.length;
+          updateHighlight();
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (currentItems.length) {
+          activeIdx = activeIdx <= 0 ? currentItems.length - 1 : activeIdx - 1;
+          updateHighlight();
+        }
+      } else if (e.key === 'Enter') {
+        if (activeIdx >= 0 && currentItems[activeIdx]) {
+          e.preventDefault();
+          pickItem(currentItems[activeIdx]);
+        }
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closeList();
+      } else if (e.key === 'Tab') {
+        closeList();
+      }
+    });
+
+    listEl.addEventListener('click', (e) => {
+      const retryBtn = e.target.closest('[data-retry]');
+      if (retryBtn) {
+        fetchSuggestions(input.value);
+        return;
+      }
+      const opt = e.target.closest('.tq-combo-option');
+      if (!opt) return;
+      const idx = parseInt(opt.dataset.idx || '-1', 10);
+      if (currentItems[idx]) pickItem(currentItems[idx]);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      clearTimeout(debounceTimer);
+      input.value = '';
+      clearBtn.style.display = 'none';
+      if (role === 'origin') {
+        originState = null;
+      } else {
+        destState = null;
+      }
+      renderFieldMeta(role, null);
+      saveState();
+      syncEndpointsOnMap();
+      closeList();
+      input.focus();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!input.contains(e.target) && !listEl.contains(e.target)) {
+        closeList();
+      }
+    });
+  }
+
+  function syncEndpointsOnMap() {
+    if (!mapCtrl || !mapCtrl.setEndpoints) return;
+    mapCtrl.setEndpoints(
+      originState ? { lat: originState.lat, lon: originState.lon, label: originState.label } : null,
+      destState ? { lat: destState.lat, lon: destState.lon, label: destState.label } : null
+    );
+  }
+
+  async function detectDeviceOrigin(interactive = false) {
+    renderFieldMeta('origin', null, 'Detecting current location...');
+    const geo = await TraffiQ.requestCurrentLocation({ interactive, highAccuracy: true });
+    if (geo.status === 'ok' && geo.within_bengaluru) {
+      const rev = geo.reverse_geocode || {};
+      const readable = rev.formatted_address || geo.nearest_area || `Current position (${geo.lat.toFixed(4)}, ${geo.lon.toFixed(4)})`;
+      const isApprox = typeof geo.accuracy_m === 'number' && geo.accuracy_m > 500;
+      originState = {
+        label: readable,
+        lat: geo.lat,
+        lon: geo.lon,
+        area: geo.nearest_area || rev.nearest_area || null,
+        manual: false,
+        isCurrent: true,
+        approximate: isApprox,
+      };
+      originInput.value = readable;
+      originClear.style.display = 'inline-flex';
+      renderFieldMeta('origin', originState);
+      saveState();
+      syncEndpointsOnMap();
+      if (mapCtrl) {
+        mapCtrl.setCurrentLocationMarker(geo.lat, geo.lon, readable);
+        mapCtrl.setView(geo.lat, geo.lon, 13);
+      }
+      return;
+    }
+
+    // Graceful fallback for denied / timeout / unavailable / outside Bengaluru
+    if (!originState) {
+      originInput.value = '';
+      originClear.style.display = 'none';
+    }
+    const fallbackNotice = (geo.status === 'ok' && !geo.within_bengaluru)
+      ? 'Current location is outside Bengaluru; please search an origin in Bengaluru.'
+      : (geo.notice || 'Current location unavailable; search an origin in Bengaluru.');
+    renderFieldMeta('origin', null, fallbackNotice, false);
+    if (!originState) {
+      originInput.focus();
+    }
+  }
+
+  async function initJourneyCity() {
+    const cityId = TraffiQ.getSelectedCity();
+    const [city, modes] = await Promise.all([
+      TraffiQ.apiFetch(`/api/cities/${cityId}`),
+      TraffiQ.apiFetch(`/api/transport/modes?city_id=${cityId}`),
+    ]);
+    if (mapCtrl && !originState) {
+      mapCtrl.setView(city.center_lat, city.center_lon, city.default_zoom || 12);
+    }
+
+    const unsupported = [...(modes.road_modes || []), ...(modes.transit_modes || [])].filter(m => !m.supported);
+    document.getElementById('jpModeSupportInfo').innerHTML = unsupported.length
+      ? `<details><summary style="cursor:pointer;font-weight:500;">Mode Availability (${unsupported.length} unsupported)</summary><ul style="margin:4px 0 0;padding-left:16px;">${unsupported.map(u => `<li><strong>${TraffiQ.escapeHtml(u.label)}:</strong> ${TraffiQ.escapeHtml(u.reason)}</li>`).join('')}</ul></details>`
+      : '';
+  }
+
+  async function handleMapClick(lat, lon) {
+    if (!pickStep) return;
+    let label = `Dropped pin (${lat.toFixed(4)}, ${lon.toFixed(4)})`;
+    let area = null;
+    try {
+      const rev = await TraffiQ.apiFetch(`/api/geocode/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`);
+      if (rev && rev.formatted_address) label = rev.formatted_address;
+      if (rev && rev.nearest_area) area = rev.nearest_area;
+    } catch (_e) {}
+
+    if (pickStep === 1) {
+      originState = { label, lat, lon, area, manual: true, isCurrent: false, approximate: false };
+      originInput.value = label;
+      originClear.style.display = 'inline-flex';
+      renderFieldMeta('origin', originState, insideBengaluru(originState) ? null : 'Location outside Bengaluru bounds.', !insideBengaluru(originState));
+      pickStep = 2;
+      pickBtn.textContent = 'Click Map: Dest (B)';
+    } else {
+      destState = { label, lat, lon, area, manual: true, isCurrent: false, approximate: false };
+      destInput.value = label;
+      destClear.style.display = 'inline-flex';
+      renderFieldMeta('dest', destState, insideBengaluru(destState) ? null : 'Location outside Bengaluru bounds.', !insideBengaluru(destState));
+      pickStep = 0;
+      pickBtn.textContent = 'Pick on Map';
+    }
+    saveState();
+    syncEndpointsOnMap();
+  }
+
+  function validateBeforePlan() {
+    formValidation.innerHTML = '';
+    if (!originState) {
+      renderFieldMeta('origin', null, 'Select a location from the list', true);
+      formValidation.innerHTML = `<div class="tq-notice tq-notice-warn">Please select a valid Origin in Bengaluru from the suggestions or Pick on Map.</div>`;
+      originInput.focus();
+      return false;
+    }
+    if (!destState) {
+      renderFieldMeta('dest', null, 'Select a location from the list', true);
+      formValidation.innerHTML = `<div class="tq-notice tq-notice-warn">Please select a valid Destination in Bengaluru from the suggestions or Pick on Map.</div>`;
+      destInput.focus();
+      return false;
+    }
+    if (!insideBengaluru(originState) || !insideBengaluru(destState)) {
+      formValidation.innerHTML = `<div class="tq-notice tq-notice-error">Both Origin and Destination must lie inside Bengaluru coverage bounds.</div>`;
+      return false;
+    }
+    const distKm = haversineKm(originState.lat, originState.lon, destState.lat, destState.lon);
+    if (distKm < 0.1) {
+      formValidation.innerHTML = `<div class="tq-notice tq-notice-warn">Origin and Destination must be at least 100 m apart.</div>`;
+      return false;
+    }
+    return true;
+  }
+
   async function planJourney() {
-    if (!srcPoint || !dstPoint) return;
+    if (!validateBeforePlan()) return;
     const box = document.getElementById('jpResults');
+    planBtn.disabled = true;
+    const origBtnText = planBtn.textContent;
+    planBtn.textContent = 'Planning...';
     box.innerHTML = TraffiQ.skeletonHtml(5);
     if (mapCtrl) mapCtrl.clearRoutes();
 
@@ -182,40 +606,56 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           city_id: TraffiQ.getSelectedCity(),
-          src_lat: srcPoint.lat,
-          src_lon: srcPoint.lon,
-          dst_lat: dstPoint.lat,
-          dst_lon: dstPoint.lon,
-          src_area: srcPoint.area,
-          dst_area: dstPoint.area,
+          src_lat: originState.lat,
+          src_lon: originState.lon,
+          dst_lat: destState.lat,
+          dst_lon: destState.lon,
+          src_area: originState.area,
+          dst_area: destState.area,
           date: document.getElementById('jpDate').value,
           time: document.getElementById('jpTime').value,
           mode: document.getElementById('jpMode').value,
           preference: document.getElementById('jpPref').value,
         }),
-      });
+      }, 'journey-plan');
 
       const opts = res.options || [];
       const colors = { car: '#176B87', walking: '#33865B', cycling: '#C68A28', bus: '#31748A' };
-      if (mapCtrl && opts.length) {
-        opts.forEach((o, i) => {
+      if (mapCtrl) {
+        opts.forEach((o) => {
           if (o.mode === 'metro' && (o.colored_geometries || []).length) {
-            o.colored_geometries.forEach((cg, gi) => mapCtrl.drawRoute(cg.geometry, cg.colour, false, i === 0 && gi === 0));
+            o.colored_geometries.forEach((cg) => mapCtrl.drawRoute(cg.geometry, cg.colour, Boolean(cg.dashed), false));
           } else if (o.geometry) {
-            mapCtrl.drawRoute(o.geometry, colors[o.mode] || '#176B87', o.mode === 'walking' || o.mode === 'bus', i === 0);
+            mapCtrl.drawRoute(o.geometry, colors[o.mode] || '#176B87', o.mode === 'walking' || o.mode === 'bus', false);
           }
         });
+        syncEndpointsOnMap();
+        mapCtrl.fitAllRoutesAndEndpoints();
       }
 
       const modeNotices = Object.entries(res.mode_status || {})
         .filter(([_m, st]) => st.status !== 'ok')
-        .map(([m, st]) => `<li><strong>${TraffiQ.escapeHtml(m.toUpperCase())}</strong> (${TraffiQ.escapeHtml(st.status)}): ${TraffiQ.escapeHtml(st.error || 'Unavailable')}</li>`)
+        .map(([m, st]) => {
+          const altTxt = st.suggested_alternative ? ` Recommended alternative: <strong>${TraffiQ.escapeHtml(st.suggested_alternative)}</strong>.` : '';
+          const firstTxt = st.next_first_train ? ` Next first train: <strong>${TraffiQ.escapeHtml(st.next_first_train)}</strong>.` : '';
+          return `<li><strong>${TraffiQ.escapeHtml(m.toUpperCase())}</strong> (${TraffiQ.escapeHtml(st.status)}): ${TraffiQ.escapeHtml(st.error || 'Unavailable')}${firstTxt}${altTxt}</li>`;
+        })
         .join('');
 
-      const advHtml = (res.area_advisories || []).map(a => `
+      const advHtml = (res.zone_advisories || res.area_advisories || []).map(a => `
         <div class="tq-section-flat">
-          <strong>${TraffiQ.escapeHtml(a.role)}: ${TraffiQ.escapeHtml(a.area_name)}</strong> ${TraffiQ.badgeHtml(a.category)}
-          <div style="font-size:11.5px;color:#4A5D68;margin-top:4px;">Predicted congestion: ${a.predicted_congestion_level ?? 'N/A'}%.</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+            <strong>${TraffiQ.escapeHtml(a.role)} · ${TraffiQ.escapeHtml(a.predicted_for_label || ('Predicted for: ' + a.zone_name + ' zone'))}</strong>
+            ${TraffiQ.badgeHtml(a.category)}
+          </div>
+          <div style="font-size:12px;color:#142A35;margin-top:4px;">
+            Congestion: <strong class="tabular">${a.predicted_score !== undefined ? Number(a.predicted_score).toFixed(1) : 'N/A'}%</strong>
+            ${a.score_range ? ` (range <span class="tabular">${TraffiQ.escapeHtml(a.score_range)}</span>)` : ''}
+          </div>
+          <div style="font-size:11px;color:${a.confidence === 'Low' ? '#9A660E' : '#526875'};margin-top:2px;">
+            Confidence: <strong>${TraffiQ.escapeHtml(a.confidence || 'Moderate')}</strong>
+            ${!a.within_zone_cutoff && a.distance_to_zone_km ? ` (${a.distance_to_zone_km} km from closest calibrated zone)` : ''}
+          </div>
         </div>
       `).join('');
 
@@ -223,8 +663,8 @@
         if (o.mode === 'metro') {
           return `
             <div class="tq-section-flat" style="margin-top:8px;">
-              <strong>Namma Metro Route (BMRCL):</strong> ${TraffiQ.escapeHtml(o.boarding_station)} &rarr; ${TraffiQ.escapeHtml(o.alighting_station)}
-              (${o.hops} stops, ${o.transfers} interchange${o.transfers === 1 ? '' : 's'})
+              <strong>Namma Metro (BMRCL):</strong> ${TraffiQ.escapeHtml(o.boarding_station)} &rarr; ${TraffiQ.escapeHtml(o.alighting_station)}
+              (${o.hops} stops, ${o.transfers} interchange${o.transfers === 1 ? '' : 's'}, fare ${TraffiQ.escapeHtml(o.fare_info || 'Not available')})
               <div style="display:flex;gap:6px;flex-wrap:wrap;margin:5px 0;">
                 ${(o.line_segments || []).map(ls => `
                   <span class="tq-badge" style="background:${ls.colour};color:#fff;">
@@ -232,8 +672,12 @@
                   </span>
                 `).join('')}
               </div>
+              <ul style="margin:6px 0;padding-left:18px;font-size:12px;">
+                ${(o.legs || []).map(lg => `<li>${TraffiQ.escapeHtml(lg.summary)}</li>`).join('')}
+              </ul>
               <div style="font-size:11.5px;color:#4A5D68;">
                 ${o.interchanges && o.interchanges.length ? `Interchange at: <strong>${TraffiQ.escapeHtml(o.interchanges.join(', '))}</strong> | ` : ''}
+                ${o.headway_summary ? TraffiQ.escapeHtml(o.headway_summary) + ' | ' : ''}
                 Search: ${TraffiQ.escapeHtml(o.search_diagnostics?.selected_algorithm || 'A*')} (Expanded ${o.search_diagnostics?.expanded_nodes} nodes in ${o.search_diagnostics?.execution_ms} ms)
               </div>
             </div>`;
@@ -242,7 +686,7 @@
           return `
             <div class="tq-section-flat" style="margin-top:8px;">
               <strong>BMTC Bus Route ${TraffiQ.escapeHtml(o.route_no)}:</strong> ${TraffiQ.escapeHtml(o.boarding_stop)} &rarr; ${TraffiQ.escapeHtml(o.alighting_stop)}
-              <div style="font-size:11.5px;color:#4A5D68;margin-top:3px;">${TraffiQ.escapeHtml(o.full_name || '')}${o.transfer_stop ? ' | Transfer at ' + TraffiQ.escapeHtml(o.transfer_stop) : ''}</div>
+              <div style="font-size:11.5px;color:#4A5D68;margin-top:3px;">${TraffiQ.escapeHtml(o.full_name || '')}${o.transfer_stop ? ' | Transfer at ' + TraffiQ.escapeHtml(o.transfer_stop) : ''} · Schedule: <strong>Guidance only</strong> · Fare: <strong>${TraffiQ.escapeHtml(o.fare_info || 'Not available')}</strong></div>
             </div>`;
         }
         return '';
@@ -254,17 +698,17 @@
           <div class="tq-table-wrap" style="margin-top:10px;">
             <table class="tq-table">
               <thead>
-                <tr><th>Mode</th><th>Distance</th><th>Est. Duration</th><th>Transfers / Walk</th><th>Incidents</th><th>Source</th></tr>
+                <tr><th>MODE</th><th>DISTANCE</th><th>EST. DURATION</th><th>TRANSFERS / WALK</th><th>INCIDENTS</th><th>SOURCE</th></tr>
               </thead>
               <tbody>
                 ${opts.map(o => `
                   <tr>
                     <td><strong>${TraffiQ.escapeHtml(o.mode.toUpperCase())}</strong>${o.route_no ? ' #' + TraffiQ.escapeHtml(o.route_no) : ''}${o.route_index > 0 && !o.route_no ? ' (Alt ' + o.route_index + ')' : ''}</td>
-                    <td>${o.distance_km ?? 'N/A'} km</td>
-                    <td>${o.duration_min !== null && o.duration_min !== undefined ? o.duration_min + ' min' : '<span style="color:#4A5D68;">Schedule N/A</span>'}</td>
-                    <td>${o.transfers || 0} xfer / ${o.walk_distance_km || 0} km walk</td>
-                    <td>${(o.incident_warnings || []).length ? TraffiQ.badgeHtml('HIGH') + ' ' + o.incident_warnings.map(w => TraffiQ.escapeHtml(w.title)).join(', ') : TraffiQ.badgeHtml('LOW') + ' Clear'}</td>
-                    <td style="font-size:11px;color:#4A5D68;">${TraffiQ.escapeHtml(o.data_source)}</td>
+                    <td class="tabular">${o.distance_km !== null && o.distance_km !== undefined ? Number(o.distance_km).toFixed(1) + ' km' : 'N/A'}</td>
+                    <td class="tabular">${TraffiQ.escapeHtml(o.duration_display || (o.mode === 'bus' ? 'Guidance only' : 'N/A'))}</td>
+                    <td class="tabular">${o.transfers || 0} xfer / ${Number(o.walk_distance_km || 0).toFixed(1)} km walk</td>
+                    <td>${(o.incident_warnings || []).length ? TraffiQ.badgeHtml('HIGH') + ' ' + o.incident_warnings.map(w => TraffiQ.escapeHtml(w.title)).join(', ') : '<span style="color:#526875;">No data</span>'}</td>
+                    <td style="font-size:11px;color:#4A5D68;">${TraffiQ.escapeHtml(o.data_source || 'Verified dataset')}</td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -277,17 +721,21 @@
           </details>
         `;
       } else {
-        tableHtml = `<div class="tq-notice tq-notice-warn" style="margin-top:10px;">No route geometry returned for selected modes.</div>`;
+        tableHtml = `<div class="tq-notice tq-notice-warn" style="margin-top:10px;">No route available for the selected mode and parameters. See availability notices above.</div>`;
       }
 
       box.innerHTML = `
         <div class="tq-section-title"><span>Journey Comparison</span></div>
-        ${modeNotices ? `<details style="margin-bottom:8px;" class="tq-notice"><summary style="cursor:pointer;">Mode Availability Notices</summary><ul style="margin:4px 0 0;padding-left:18px;">${modeNotices}</ul></details>` : ''}
+        ${modeNotices ? `<div style="margin-bottom:8px;" class="tq-notice tq-notice-warn"><strong>Mode Availability Notices</strong><ul style="margin:4px 0 0;padding-left:18px;">${modeNotices}</ul></div>` : ''}
         ${advHtml ? `<div class="tq-grid-2" style="margin-bottom:8px;">${advHtml}</div>` : ''}
         ${tableHtml}
       `;
     } catch (err) {
+      if (err && (err.isAborted || err.name === 'AbortError')) return;
       box.innerHTML = `<div class="tq-notice tq-notice-error">${TraffiQ.escapeHtml(err.message)}</div>`;
+    } finally {
+      planBtn.disabled = false;
+      planBtn.textContent = origBtnText;
     }
   }
 
@@ -298,43 +746,49 @@
       googleMapsBrowserKey: cfg.google_maps_browser_key,
       tileUrl: cfg.tile_url,
       tileAttribution: cfg.tile_attribution,
-      onMapClick: (lat, lon) => {
-        if (!pickStep) return;
-        if (pickStep === 1) {
-          srcPoint = { lat, lon, area: null };
-          document.getElementById('jpSrcCoords').textContent = `Map Origin: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
-          pickStep = 2;
-          document.getElementById('jpPickMapBtn').textContent = 'Click Map: Dest';
-        } else {
-          dstPoint = { lat, lon, area: null };
-          document.getElementById('jpDstCoords').textContent = `Map Dest: ${lat.toFixed(4)}, ${lon.toFixed(4)}`;
-          pickStep = 0;
-          document.getElementById('jpPickMapBtn').textContent = 'Pick on Map';
-        }
+      onMapClick: handleMapClick,
+    });
+
+    setupCombobox({
+      role: 'origin',
+      input: originInput,
+      listEl: originList,
+      clearBtn: originClear,
+      onSelect: (pt) => {
+        originState = pt;
+        renderFieldMeta('origin', pt);
+        saveState();
+        syncEndpointsOnMap();
+        if (mapCtrl) mapCtrl.setView(pt.lat, pt.lon, 13);
       },
     });
+    setupCombobox({
+      role: 'dest',
+      input: destInput,
+      listEl: destList,
+      clearBtn: destClear,
+      onSelect: (pt) => {
+        destState = pt;
+        renderFieldMeta('dest', pt);
+        saveState();
+        syncEndpointsOnMap();
+        if (mapCtrl) mapCtrl.setView(pt.lat, pt.lon, 13);
+      },
+    });
+
+    restoreState();
+    syncEndpointsOnMap();
     await initJourneyCity();
 
-    document.getElementById('jpSrcPreset').addEventListener('change', syncFromPresets);
-    document.getElementById('jpDstPreset').addEventListener('change', syncFromPresets);
-    document.getElementById('jpSrcSearch').addEventListener('change', (e) => geocodeCustom(e.target.value, 'src'));
-    document.getElementById('jpDstSearch').addEventListener('change', (e) => geocodeCustom(e.target.value, 'dst'));
-    document.getElementById('jpPickMapBtn').addEventListener('click', (e) => {
+    // Request device current location automatically if Origin was not manually chosen in this session
+    if (!originState || !originState.manual) {
+      detectDeviceOrigin(false);
+    }
+
+    originLocate.addEventListener('click', () => detectDeviceOrigin(true));
+    pickBtn.addEventListener('click', (e) => {
       pickStep = 1;
-      e.target.textContent = 'Click Map: Origin';
-    });
-    document.getElementById('jpUseMyLoc').addEventListener('click', async () => {
-      const geo = await TraffiQ.requestCurrentLocation({ interactive: true });
-      if (geo.status === 'ok') {
-        srcPoint = { lat: geo.lat, lon: geo.lon, area: geo.nearest_area || null };
-        document.getElementById('jpSrcCoords').textContent = `GPS Origin: ${geo.lat.toFixed(4)}, ${geo.lon.toFixed(4)} (${geo.nearest_area ? 'Nearest: ' + geo.nearest_area : 'Outside Bengaluru coverage'})`;
-        if (mapCtrl) {
-          mapCtrl.setCurrentLocationMarker(geo.lat, geo.lon, 'Your Current Origin');
-          mapCtrl.setView(geo.lat, geo.lon, 13);
-        }
-      } else {
-        alert(geo.notice || 'Location permission denied.');
-      }
+      e.target.textContent = 'Click Map: Origin (A)';
     });
     document.getElementById('jpForm').addEventListener('submit', (e) => { e.preventDefault(); planJourney(); });
     window.addEventListener('traffiq:city-changed', initJourneyCity);

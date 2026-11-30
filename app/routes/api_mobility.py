@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import date
 from flask import Blueprint, jsonify, request
 
-from app.providers.geocoding import geocode_query
+from app.providers.geocoding import autocomplete_locations, geocode_query, reverse_geocode_point
 from app.providers.routing import fetch_road_routes, get_supported_road_modes
 from app.providers.transit import (
     get_supported_transit_modes,
@@ -30,8 +30,26 @@ def geocode():
     data = request.get_json(silent=True) or {}
     city_id = str(data.get("city_id") or "bengaluru")
     query = str(data.get("query") or "")
-    limit = min(15, max(1, int(data.get("limit", 8))))
+    limit = min(8, max(1, int(data.get("limit", 8))))
     return jsonify(geocode_query(city_id, query, limit=limit))
+
+
+@api_mobility.get("/geocode/autocomplete")
+def geocode_autocomplete():
+    city_id = str(request.args.get("city_id") or "bengaluru")
+    query = str(request.args.get("q") or request.args.get("query") or "")
+    limit = min(8, max(1, int(request.args.get("limit", 8))))
+    return jsonify(autocomplete_locations(city_id, query, limit=limit))
+
+
+@api_mobility.get("/geocode/reverse")
+def geocode_reverse():
+    try:
+        lat = float(request.args["lat"])
+        lon = float(request.args["lon"])
+    except (KeyError, TypeError, ValueError):
+        return jsonify({"error": "Valid numeric lat and lon query parameters are required."}), 400
+    return jsonify(reverse_geocode_point(lat, lon))
 
 
 @api_mobility.get("/transport/modes")

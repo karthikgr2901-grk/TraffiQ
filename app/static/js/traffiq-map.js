@@ -51,7 +51,9 @@ window.TraffiQMap = (function () {
       hotspotsGroup: [],
       incidentsGroup: [],
       routesGroup: [],
+      endpointsGroup: [],
     };
+    let routeCoordsAll = [];
     const vis = {
       locationsGroup: true,
       hotspotsGroup: false,
@@ -201,15 +203,48 @@ window.TraffiQMap = (function () {
       },
       clearRoutes() {
         clearBucket('routesGroup');
+        clearBucket('endpointsGroup');
+        routeCoordsAll = [];
       },
-      drawRoute(geojsonGeometry, color = '#247A97', dashed = false, fit = true) {
+      setEndpoints(originPt, destPt) {
+        clearBucket('endpointsGroup');
+        [
+          { pt: originPt, label: 'A', title: (originPt && originPt.label) || 'Origin (A)', color: '#29956A' },
+          { pt: destPt, label: 'B', title: (destPt && destPt.label) || 'Destination (B)', color: '#C94C4C' },
+        ].forEach((ep) => {
+          if (!ep.pt || ep.pt.lat === undefined || ep.pt.lon === undefined) return;
+          const pos = { lat: Number(ep.pt.lat), lng: Number(ep.pt.lon) };
+          routeCoordsAll.push(pos);
+          const mk = new window.google.maps.Marker({
+            position: pos,
+            map,
+            title: ep.title,
+            label: { text: ep.label, color: '#FFFFFF', fontWeight: '700' },
+            icon: {
+              path: window.google.maps.SymbolPath.CIRCLE,
+              scale: 12,
+              fillColor: ep.color,
+              fillOpacity: 1,
+              strokeColor: '#FFFFFF',
+              strokeWeight: 2.5,
+            },
+          });
+          mk.addListener('click', () => {
+            infoWin.setContent(`<div style="color:#142A35;"><strong>${TraffiQ.escapeHtml(ep.label)}: ${TraffiQ.escapeHtml(ep.title)}</strong></div>`);
+            infoWin.open(map, mk);
+          });
+          buckets.endpointsGroup.push(mk);
+        });
+      },
+      drawRoute(geojsonGeometry, color = '#247A97', dashed = false, fit = false) {
         if (!geojsonGeometry || !geojsonGeometry.coordinates) return null;
-        const path = geojsonGeometry.coordinates.map((c) => ({ lat: c[1], lng: c[0] }));
+        const path = geojsonGeometry.coordinates.map((c) => ({ lat: Number(c[1]), lng: Number(c[0]) }));
+        path.forEach((p) => routeCoordsAll.push(p));
         const line = new window.google.maps.Polyline({
           path,
           geodesic: true,
           strokeColor: color,
-          strokeOpacity: dashed ? 0.7 : 0.92,
+          strokeOpacity: dashed ? 0.78 : 0.92,
           strokeWeight: dashed ? 4 : 5,
           map,
         });
@@ -217,9 +252,15 @@ window.TraffiQMap = (function () {
         if (fit && path.length) {
           const bounds = new window.google.maps.LatLngBounds();
           path.forEach((p) => bounds.extend(p));
-          map.fitBounds(bounds, 32);
+          map.fitBounds(bounds, 36);
         }
         return line;
+      },
+      fitAllRoutesAndEndpoints() {
+        if (!routeCoordsAll.length) return;
+        const bounds = new window.google.maps.LatLngBounds();
+        routeCoordsAll.forEach((p) => bounds.extend(p));
+        map.fitBounds(bounds, 40);
       },
       invalidateSize() {
         window.google.maps.event.trigger(map, 'resize');
@@ -250,6 +291,8 @@ window.TraffiQMap = (function () {
         setIncidentMarkers() {},
         drawRoute() {},
         clearRoutes() {},
+        setEndpoints() {},
+        fitAllRoutesAndEndpoints() {},
         invalidateSize() {},
       };
     }
@@ -267,7 +310,9 @@ window.TraffiQMap = (function () {
     const hotspotsGroup = L.layerGroup();
     const incidentsGroup = L.layerGroup().addTo(map);
     const routesGroup = L.layerGroup().addTo(map);
+    const endpointsGroup = L.layerGroup().addTo(map);
     const userGroup = L.layerGroup().addTo(map);
+    let routeLatLngsAll = [];
 
     if (options.onMapClick) {
       map.on('click', (e) => options.onMapClick(e.latlng.lat, e.latlng.lng));
@@ -372,10 +417,33 @@ window.TraffiQMap = (function () {
       },
       clearRoutes() {
         routesGroup.clearLayers();
+        endpointsGroup.clearLayers();
+        routeLatLngsAll = [];
       },
-      drawRoute(geojsonGeometry, color = '#247A97', dashed = false, fit = true) {
+      setEndpoints(originPt, destPt) {
+        endpointsGroup.clearLayers();
+        [
+          { pt: originPt, label: 'A', title: (originPt && originPt.label) || 'Origin (A)', color: '#29956A' },
+          { pt: destPt, label: 'B', title: (destPt && destPt.label) || 'Destination (B)', color: '#C94C4C' },
+        ].forEach((ep) => {
+          if (!ep.pt || ep.pt.lat === undefined || ep.pt.lon === undefined) return;
+          const ll = [Number(ep.pt.lat), Number(ep.pt.lon)];
+          routeLatLngsAll.push(ll);
+          const icon = L.divIcon({
+            className: 'tq-endpoint-pin-wrap',
+            html: `<div class="tq-endpoint-pin" style="background:${ep.color};">${ep.label}</div>`,
+            iconSize: [28, 28],
+            iconAnchor: [14, 14],
+          });
+          const mk = L.marker(ll, { icon, zIndexOffset: 700 });
+          mk.bindPopup(`<strong>${ep.label}: ${TraffiQ.escapeHtml(ep.title)}</strong>`);
+          mk.addTo(endpointsGroup);
+        });
+      },
+      drawRoute(geojsonGeometry, color = '#247A97', dashed = false, fit = false) {
         if (!geojsonGeometry || !geojsonGeometry.coordinates) return;
-        const latlngs = geojsonGeometry.coordinates.map(c => [c[1], c[0]]);
+        const latlngs = geojsonGeometry.coordinates.map(c => [Number(c[1]), Number(c[0])]);
+        latlngs.forEach((ll) => routeLatLngsAll.push(ll));
         const line = L.polyline(latlngs, {
           color,
           weight: dashed ? 4 : 5,
@@ -383,9 +451,16 @@ window.TraffiQMap = (function () {
           dashArray: dashed ? '8 6' : null,
         }).addTo(routesGroup);
         if (fit && latlngs.length) {
-          map.fitBounds(line.getBounds(), { padding: [30, 30] });
+          map.fitBounds(line.getBounds(), { padding: [36, 36] });
         }
         return line;
+      },
+      fitAllRoutesAndEndpoints() {
+        if (!routeLatLngsAll.length) return;
+        const bounds = L.latLngBounds(routeLatLngsAll);
+        if (bounds.isValid()) {
+          map.fitBounds(bounds, { padding: [38, 38], maxZoom: 16 });
+        }
       },
       invalidateSize() {
         setTimeout(() => map.invalidateSize(), 120);

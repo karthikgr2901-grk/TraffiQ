@@ -13,7 +13,7 @@ Open `http://127.0.0.1:5000` in your browser.
    - Switch city selector to **Chennai** to demonstrate multi-city isolation and corridor speed predictions; switch back to **Bengaluru**.
 2. **Traffic Calendar & Long-Weekend AI (`/calendar`)**:
    - Navigate to **November 2026** and click **2026-11-27** (*Kanakadasa Jayanti*, Karnataka DPAR Friday holiday) to show automatic **3-day official long-weekend detection** (`Nov 27–29`) and holiday-aware advisory trace.
-3. **Multimodal Journey Planner (`/journey`)**:
+3. **Smart Journey Planner (`/journey`)**:
    - Select **Indiranagar** to **Electronic City**, choose **Compare All Supported** and click **Plan Journey**.
    - Show distinct genuine mode estimates: **Car** (`driving`), **Walking** (`foot`, slower pedestrian path), **Cycling** (`bicycle`), **Namma Metro (BMRCL)** with Purple/Green/Yellow line colours and Majestic & RV Road interchanges (`A*` diagnostics), and **BMTC Bus** verified route numbers & boarding/alighting stops.
    - Show **Motorcycle** transparently marked `unsupported` on OSRM rather than relabelling Car routes.

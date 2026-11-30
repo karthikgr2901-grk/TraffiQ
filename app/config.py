@@ -61,8 +61,11 @@ class Config:
     MAP_TILE_ATTRIBUTION = os.environ.get("MAP_TILE_ATTRIBUTION", "&copy; OpenStreetMap contributors")
 
     GEOCODING_API_URL = os.environ.get("GEOCODING_API_URL", "https://nominatim.openstreetmap.org/search")
+    PHOTON_GEOCODER_URL = os.environ.get("PHOTON_GEOCODER_URL", "https://photon.komoot.io")
+    GEOCODING_PROVIDER = os.environ.get("GEOCODING_PROVIDER", "photon").lower()
     GEOCODING_API_KEY = os.environ.get("GEOCODING_API_KEY", "")
     GEOCODING_USER_AGENT = os.environ.get("GEOCODING_USER_AGENT", "TraffiQ-Mobility-Platform/1.0")
+    METRO_MAX_WALK_KM = float(os.environ.get("METRO_MAX_WALK_KM", "2.0"))
 
     ROAD_ROUTING_API_URL = os.environ.get("ROAD_ROUTING_API_URL", "https://routing.openstreetmap.de")
     ROAD_ROUTING_API_KEY = os.environ.get("ROAD_ROUTING_API_KEY", "")

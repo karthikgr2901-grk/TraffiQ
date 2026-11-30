@@ -4,10 +4,11 @@ Command executed:
 ```powershell
 python -m unittest discover -s tests -v
 ```
-Result: **38 / 38 tests passed (`11.265s`, 0 failures, 0 errors)**.
+Result: **44 / 44 tests passed (`30.506s`, 0 failures, 0 errors)**.
 
 | Test Suite | Tests | Scope Verified | Status |
 |---|---:|---|---|
+| `tests/test_journey_planner_v2.py` | 6 | `Smart Journey Planner` cleanup, redesigned SVG gauge-Q logo, Photon/gazetteer autocomplete (`Heb`/`Yesh`), OSRM profile URLs & 5 preferences, >=8 Namma Metro scenarios + A*==Dijkstra + OSM curved alignment + out-of-hours + >2km unsupported, BMTC honesty, Zone Congestion Audit & calibration | **Pass** |
 | `tests/test_datasets_ml.py` | 6 | 7 preserved datasets, Bengaluru `v1.0.0`/`v1.1.0`/`v1.2.0` rollback, leak-free `feature_schema`, holiday ablation, K-Means Silhouette `0.4711` | **Pass** |
 | `tests/test_api_core.py` | 5 | 5-tab Bengaluru-only UI routes (`200`), removed routes redirect (`302`), static assets (including 4 SVG logos) & DOM IDs, `/api/cities` (`bengaluru` only), unknown city `404`/`400` | **Pass** |
 | `tests/test_best_time_and_refinement.py` | 10 | Electronic City temporal variation (`03:00 LOW` vs `09:00/19:00 NEUTRAL`), `daytime`/`full_day`/`night` Best Time + IST elapsed exclusion, `mode=hour\|daily` calendar, Haversine `/api/location/nearest`, zero-satellite `/api/map/config` OSM fallback, unified categories, incident cache invalidation | **Pass** |

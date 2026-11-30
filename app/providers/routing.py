@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
+import time
 import urllib.error
 import urllib.request
 from typing import Any
@@ -14,6 +15,7 @@ from app.providers.base import http_get_json
 
 
 IST_TZ = ZoneInfo("Asia/Kolkata")
+OSRM_TIMEOUT_SEC = 8.0
 
 
 # Profiles genuinely supported by FOSSGIS OSRM dedicated routing instances
@@ -246,7 +248,15 @@ def fetch_road_routes(
 
     profile = OSRM_PROFILE_MAP[mode]
     url = _build_osrm_url(base_url, provider, mode, src_lat, src_lon, dst_lat, dst_lon, alternatives)
-    ok, payload, err = http_get_json(url, timeout=9.0)
+    ua = current_app.config.get("GEOCODING_USER_AGENT", "TraffiQ-Mobility-Platform/1.0")
+    ok, payload, err = False, None, None
+    for attempt in range(2):
+        ok, payload, err = http_get_json(url, headers={"User-Agent": ua}, timeout=OSRM_TIMEOUT_SEC)
+        if ok and isinstance(payload, dict):
+            break
+        if attempt == 0:
+            time.sleep(0.4)
+
     if not ok or not isinstance(payload, dict):
         return {
             "status": "unavailable",
@@ -273,6 +283,17 @@ def fetch_road_routes(
         geom = r.get("geometry")
         if not geom or not geom.get("coordinates"):
             continue
+        # Audit GeoJSON [lon, lat] coordinate ordering cleanly
+        raw_coords = geom.get("coordinates", [])
+        valid_coords = [
+            [float(c[0]), float(c[1])]
+            for c in raw_coords
+            if isinstance(c, (list, tuple)) and len(c) >= 2 and -180.0 <= float(c[0]) <= 180.0 and -90.0 <= float(c[1]) <= 90.0
+        ]
+        if len(valid_coords) < 2:
+            continue
+        geom = {"type": "LineString", "coordinates": valid_coords}
+
         dist_m = float(r.get("distance") or 0.0)
         dur_s = float(r.get("duration") or 0.0)
         if dist_m <= 0 or dur_s <= 0:
@@ -289,22 +310,26 @@ def fetch_road_routes(
         for leg in r.get("legs", []):
             legs_out.append({
                 "mode": mode,
-                "distance_km": round(float(leg.get("distance") or 0.0) / 1000.0, 2),
+                "distance_km": round(float(leg.get("distance") or 0.0) / 1000.0, 1),
                 "duration_min": round(float(leg.get("duration") or 0.0) / 60.0, 1),
                 "summary": leg.get("summary") or "",
                 "steps_count": len(leg.get("steps", [])),
             })
+        src_tag = f"OpenStreetMap (FOSSGIS OSRM {profile})" if "routing.openstreetmap.de" in base_url else f"OSRM {profile} ({provider})"
         out_routes.append({
             "route_index": idx,
             "mode": mode,
             "profile": profile,
-            "distance_km": round(dist_km, 2),
+            "distance_m": round(dist_m),
+            "duration_s": round(dur_s),
+            "distance_km": round(dist_km, 1),
             "duration_min": round(dur_s / 60.0, 1),
+            "free_flow_duration_min": round(dur_s / 60.0, 1),
             "avg_speed_kmph": round(avg_speed, 1),
             "geometry": geom,
             "legs": legs_out,
             "estimate_type": "standard_road_routing_estimate",
-            "data_source": f"OSRM {profile} ({'FOSSGIS' if 'routing.openstreetmap.de' in base_url else provider})",
+            "data_source": src_tag,
         })
 
     if not out_routes:

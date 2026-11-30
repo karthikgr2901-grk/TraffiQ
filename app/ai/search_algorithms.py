@@ -136,8 +136,41 @@ def bfs_search(graph: TransportGraph, start: str, goal: str) -> dict[str, Any]:
     }
 
 
-def dijkstra_search(graph: TransportGraph, start: str, goal: str) -> dict[str, Any]:
-    """Dijkstra's shortest-path algorithm for non-negative weighted transport graphs."""
+def _reconstruct_state(
+    parent: dict[tuple[str, str], tuple[tuple[str, str] | None, GraphEdge | None]],
+    goal_state: tuple[str, str],
+) -> tuple[list[str], list[dict[str, Any]], float]:
+    path: list[str] = []
+    edges: list[dict[str, Any]] = []
+    cur: tuple[str, str] | None = goal_state
+    total_cost = 0.0
+    while cur is not None:
+        node_id, _ = cur
+        path.append(node_id)
+        prev_state, edge = parent[cur]
+        if edge is not None and prev_state is not None:
+            total_cost += edge.cost
+            edges.append({
+                "from": prev_state[0],
+                "to": node_id,
+                "cost": round(edge.cost, 4),
+                "line": edge.line,
+                "line_colour": edge.line_colour,
+                "is_transfer": edge.is_transfer,
+            })
+        cur = prev_state
+    path.reverse()
+    edges.reverse()
+    return path, edges, round(total_cost, 4)
+
+
+def dijkstra_search(
+    graph: TransportGraph,
+    start: str,
+    goal: str,
+    transfer_penalty: float = 0.0,
+) -> dict[str, Any]:
+    """Dijkstra's shortest-path algorithm for non-negative weighted transport graphs (with optional line-transfer penalty)."""
     t0 = time.perf_counter()
     if start not in graph.nodes or goal not in graph.nodes:
         return {"found": False, "algorithm": "Dijkstra", "error": "Unknown source or destination node."}
@@ -148,39 +181,51 @@ def dijkstra_search(graph: TransportGraph, start: str, goal: str) -> dict[str, A
             "path": [start],
             "edges": [],
             "hops": 0,
+            "transfers": 0,
             "total_cost": 0.0,
             "expanded_nodes": 1,
             "execution_ms": round((time.perf_counter() - t0) * 1000, 3),
         }
 
-    dist: dict[str, float] = {start: 0.0}
-    parent: dict[str, tuple[str | None, GraphEdge | None]] = {start: (None, None)}
-    pq: list[tuple[float, str]] = [(0.0, start)]
+    start_state = (start, "")
+    dist: dict[tuple[str, str], float] = {start_state: 0.0}
+    parent: dict[tuple[str, str], tuple[tuple[str, str] | None, GraphEdge | None]] = {start_state: (None, None)}
+    pq: list[tuple[float, tuple[str, str]]] = [(0.0, start_state)]
     expanded = 0
 
     while pq:
-        d, u = heapq.heappop(pq)
-        if d > dist.get(u, float("inf")):
+        d, state = heapq.heappop(pq)
+        u, prev_line = state
+        if d > dist.get(state, float("inf")) + 1e-9:
             continue
         expanded += 1
         if u == goal:
-            path, edges, total_cost = _reconstruct(parent, start, goal)
+            path, edges, raw_edge_cost = _reconstruct_state(parent, state)
+            transfers = sum(
+                1 for i in range(1, len(edges))
+                if edges[i]["line"] and edges[i - 1]["line"] and edges[i]["line"] != edges[i - 1]["line"]
+            )
             return {
                 "found": True,
                 "algorithm": "Dijkstra (Minimum Cost)",
                 "path": path,
                 "edges": edges,
                 "hops": max(0, len(path) - 1),
-                "total_cost": total_cost,
+                "transfers": transfers,
+                "edge_cost_sum": raw_edge_cost,
+                "total_cost": round(d, 4),
                 "expanded_nodes": expanded,
                 "execution_ms": round((time.perf_counter() - t0) * 1000, 3),
             }
         for edge in graph.adjacency.get(u, []):
-            nd = d + edge.cost
-            if nd < dist.get(edge.target, float("inf")):
-                dist[edge.target] = nd
-                parent[edge.target] = (u, edge)
-                heapq.heappush(pq, (nd, edge.target))
+            next_line = edge.line or prev_line
+            xfer_cost = transfer_penalty if (transfer_penalty > 0.0 and prev_line and edge.line and edge.line != prev_line) else 0.0
+            nd = d + edge.cost + xfer_cost
+            nxt_state = (edge.target, next_line if transfer_penalty > 0.0 else "")
+            if nd < dist.get(nxt_state, float("inf")) - 1e-9:
+                dist[nxt_state] = nd
+                parent[nxt_state] = (state, edge)
+                heapq.heappush(pq, (nd, nxt_state))
 
     return {
         "found": False,
@@ -196,8 +241,9 @@ def astar_search(
     start: str,
     goal: str,
     heuristic_fn: Callable[[TransportGraph, str, str], float] | None = None,
+    transfer_penalty: float = 0.0,
 ) -> dict[str, Any]:
-    """A* search using an admissible geometric Haversine heuristic when coordinates are present."""
+    """A* search using an admissible geometric Haversine heuristic so optimal cost equals Dijkstra."""
     t0 = time.perf_counter()
     if start not in graph.nodes or goal not in graph.nodes:
         return {"found": False, "algorithm": "A*", "error": "Unknown source or destination node."}
@@ -208,6 +254,7 @@ def astar_search(
             "path": [start],
             "edges": [],
             "hops": 0,
+            "transfers": 0,
             "total_cost": 0.0,
             "expanded_nodes": 1,
             "execution_ms": round((time.perf_counter() - t0) * 1000, 3),
@@ -220,35 +267,46 @@ def astar_search(
         return 0.0
 
     h = heuristic_fn or default_h
-    g_score: dict[str, float] = {start: 0.0}
-    parent: dict[str, tuple[str | None, GraphEdge | None]] = {start: (None, None)}
-    pq: list[tuple[float, float, str]] = [(h(graph, start, goal), 0.0, start)]
+    start_state = (start, "")
+    g_score: dict[tuple[str, str], float] = {start_state: 0.0}
+    parent: dict[tuple[str, str], tuple[tuple[str, str] | None, GraphEdge | None]] = {start_state: (None, None)}
+    pq: list[tuple[float, float, tuple[str, str]]] = [(h(graph, start, goal), 0.0, start_state)]
     expanded = 0
 
     while pq:
-        _f, g_u, u = heapq.heappop(pq)
-        if g_u > g_score.get(u, float("inf")):
+        _f, g_u, state = heapq.heappop(pq)
+        u, prev_line = state
+        if g_u > g_score.get(state, float("inf")) + 1e-9:
             continue
         expanded += 1
         if u == goal:
-            path, edges, total_cost = _reconstruct(parent, start, goal)
+            path, edges, raw_edge_cost = _reconstruct_state(parent, state)
+            transfers = sum(
+                1 for i in range(1, len(edges))
+                if edges[i]["line"] and edges[i - 1]["line"] and edges[i]["line"] != edges[i - 1]["line"]
+            )
             return {
                 "found": True,
                 "algorithm": "A* Search (Admissible Heuristic)",
                 "path": path,
                 "edges": edges,
                 "hops": max(0, len(path) - 1),
-                "total_cost": total_cost,
+                "transfers": transfers,
+                "edge_cost_sum": raw_edge_cost,
+                "total_cost": round(g_u, 4),
                 "expanded_nodes": expanded,
                 "execution_ms": round((time.perf_counter() - t0) * 1000, 3),
             }
         for edge in graph.adjacency.get(u, []):
-            ng = g_u + edge.cost
-            if ng < g_score.get(edge.target, float("inf")):
-                g_score[edge.target] = ng
-                parent[edge.target] = (u, edge)
+            next_line = edge.line or prev_line
+            xfer_cost = transfer_penalty if (transfer_penalty > 0.0 and prev_line and edge.line and edge.line != prev_line) else 0.0
+            ng = g_u + edge.cost + xfer_cost
+            nxt_state = (edge.target, next_line if transfer_penalty > 0.0 else "")
+            if ng < g_score.get(nxt_state, float("inf")) - 1e-9:
+                g_score[nxt_state] = ng
+                parent[nxt_state] = (state, edge)
                 f_v = ng + h(graph, edge.target, goal)
-                heapq.heappush(pq, (f_v, ng, edge.target))
+                heapq.heappush(pq, (f_v, ng, nxt_state))
 
     return {
         "found": False,

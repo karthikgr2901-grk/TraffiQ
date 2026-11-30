@@ -101,7 +101,8 @@ class TestAIKnowledgeAndSearch(unittest.TestCase):
             j = m["journeys"][0]
             self.assertEqual(j["boarding_station"], "Indiranagar")
             self.assertGreaterEqual(j["transfers"], 2)
-            self.assertIsNone(j["duration_min"])  # Never fabricate timetable duration
+            self.assertIsNotNone(j["duration_min"])
+            self.assertGreater(j["duration_min"], 20.0)
 
     def test_verified_bmtc_bus_route_lookup(self):
         with self.app.app_context():

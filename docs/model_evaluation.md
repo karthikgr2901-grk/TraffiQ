@@ -66,6 +66,23 @@ At area-level runtime inference (`ml/inference.py`), `k=5` inverse-distance weig
 - ![Bengaluru Area Mean Congestion](review/charts/bengaluru_area_congestion.png)
 - ![Multi-City Test R2 Comparison](review/charts/multi_city_model_r2.png)
 
-## 4. Documented Limitations & Historical Data Age
+## 4. Journey Planner Congestion Model Audit & Chronological Baseline Benchmark ([`ml/journey_congestion.py`](file:///D:/TraffiQ%201/ml/journey_congestion.py))
+- **Audit Weaknesses Identified Before Modification**:
+  1. Raw Kaggle `Congestion Level` hits a `100.0%` saturation cap in `43.46%` of rows (Hebbal mean `80.09%`, median `90.8%`).
+  2. Kaggle CSV has daily granularity only, whereas BTP 558-junction GeoJSON lacks calendar dates and weather.
+  3. The area-wide multiplier `_compute_unified_hour_score` inflates baseline predictions by up to `1.236x` (`80.14 * 1.236 = 99.06%` on Hebbal at `18:00`), saturating high-mean zones near `100%`.
+- **Chronological Evaluation (Train `6,255` `2022-01-01`–`2023-10-30`, Val `1,340`, Test `1,341` `2024-03-18`–`2024-08-09`)**:
+
+| Model (`Journey Congestion Audit`) | Val MAE | Val RMSE | Val MAPE | Test MAE | Test RMSE | Test MAPE |
+|---|---:|---:|---:|---:|---:|---:|
+| **`SimpleBaseline_Zone_DayType` (Selected)** | `15.8107` | `20.1734` | `27.95%` | **`16.0025`** | **`20.5335`** | **`30.31%`** |
+| `Candidate_Ridge` (`zone+weather+roadwork+dow+holiday`) | `15.7696` | `20.1403` | `27.90%` | `16.0374` | `20.5359` | `30.42%` |
+| `CurrentProduction_RoadMean_v1_2_0` | **`15.7562`** | **`20.1111`** | **`27.83%`** | `16.0641` | `20.6234` | `30.48%` |
+| `Candidate_HistGradientBoosting` | `15.8911` | `20.1574` | `28.08%` | `16.1523` | `20.6099` | `30.66%` |
+
+- **Honest Result**: On the held-out chronological test set, neither tuned ML model (`Ridge`, `HistGradientBoosting`) nor `RoadMean_v1_2_0` beat the simple `SimpleBaseline_Zone_DayType` (`MAE 16.0025`, `RMSE 20.5335`, `MAPE 30.31%`). Therefore the Smart Journey Planner uses `SimpleBaseline_Zone_DayType` fused with dampened BTP `Zone + Hour + DayType` diurnal adjustment (`ml/journey_congestion.py`), polygon + `12 km` cutoff zone mapping (`ml/config.py`), `1 decimal` clamped (`0–100`) output (`Hebbal 18:00` = `85.9% HIGH` instead of saturated `99.06%`), and congestion-adjusted OSRM car time ranges.
+
+## 5. Documented Limitations & Historical Data Age
 - The Bengaluru Kaggle CSV covers `2022-01-01` to `2024-08-09`. Forecasts for `2026` dates are **recurring historical-pattern estimates** rather than validated `2026` sensor observations.
+- BTP junction `Zone + Hour + DayType` spatial holdout (`80/20` across junctions) achieves `MAE = 8.4605`, `RMSE = 15.1802`, `MAPE = 100.89%` (inflated due to near-zero 03:00 AM jam shares).
 - Residual mean on the `v1.1.0` daily test set is `-0.094` percentage points (`std = 20.623`, `P80 absolute error = 23.35` pp).

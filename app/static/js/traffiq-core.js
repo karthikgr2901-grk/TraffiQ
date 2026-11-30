@@ -114,14 +114,26 @@ window.TraffiQ = (function () {
     return istNowParts().hour;
   }
 
-  function requestCurrentLocation({ interactive = false } = {}) {
+  function currentIstTime() {
+    try {
+      const now = new Date();
+      return new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false,
+      }).format(now).replace(/^24:/, '00:');
+    } catch (_e) {
+      const d = new Date();
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+  }
+
+  function requestCurrentLocation({ interactive = false, highAccuracy = false } = {}) {
     return new Promise((resolve) => {
       if (!navigator.geolocation) {
-        resolve({ status: 'unsupported', notice: 'Browser geolocation is unavailable; select a Bengaluru area manually.' });
+        resolve({ status: 'unsupported', notice: 'Browser geolocation is unavailable; enter a Bengaluru location manually.' });
         return;
       }
-      if (!interactive && sessionStorage.getItem('traffiq_geo_denied') === '1') {
-        resolve({ status: 'skipped_denied', notice: 'Location access was previously declined; showing Bengaluru default.' });
+      if (!interactive && !highAccuracy && sessionStorage.getItem('traffiq_geo_denied') === '1') {
+        resolve({ status: 'skipped_denied', notice: 'Location access was previously declined; enter an origin manually.' });
         return;
       }
       navigator.geolocation.getCurrentPosition(
@@ -142,14 +154,18 @@ window.TraffiQ = (function () {
         (err) => {
           if (err && err.code === 1) {
             sessionStorage.setItem('traffiq_geo_denied', '1');
-            resolve({ status: 'denied', notice: 'Location permission denied; showing Bengaluru default view.' });
+            resolve({ status: 'denied', notice: 'Location permission denied; enter an origin manually.' });
           } else if (err && err.code === 3) {
-            resolve({ status: 'timeout', notice: 'Location request timed out; showing Bengaluru default view.' });
+            resolve({ status: 'timeout', notice: 'Location request timed out; enter an origin manually.' });
           } else {
-            resolve({ status: 'unavailable', notice: 'Current location unavailable; select a Bengaluru area manually.' });
+            resolve({ status: 'unavailable', notice: 'Current location unavailable; enter an origin manually.' });
           }
         },
-        { enableHighAccuracy: false, timeout: 7000, maximumAge: 180000 }
+        {
+          enableHighAccuracy: Boolean(highAccuracy),
+          timeout: highAccuracy ? 10000 : 7000,
+          maximumAge: highAccuracy ? 60000 : 180000,
+        }
       );
     });
   }
@@ -239,6 +255,7 @@ window.TraffiQ = (function () {
     skeletonHtml,
     todayIso,
     currentIstHour,
+    currentIstTime,
     requestCurrentLocation,
   };
 })();

@@ -5,9 +5,16 @@ Command executed:
 ```powershell
 python -m unittest discover -s tests -v
 ```
-Result: **38 passed, 0 failed** (`11.265s`).
+Result: **44 passed, 0 failed** (`30.506s`, re-verified after final edits).
 
 ### Test Coverage Breakdown
+- `tests/test_journey_planner_v2.py` (6 test methods / >= 8 Namma Metro scenarios):
+  - Text cleanup (`Smart Journey Planner`, no subtitle, zero `"Multimodal"` in UI templates/About) and new vector SVG logo suite (`logo-mark.svg`, `logo-full.svg`, `favicon.svg`)
+  - Local gazetteer + Photon Komoot autocomplete (`Heb`, `Yesh`), prefix > word-prefix > substring ranking, Bengaluru bbox filtering, `150 m` dedup, and reverse geocode `Dropped pin` fallback
+  - Pre-routing validation (`>= 100 m` distance & Bengaluru bbox bounds returning HTTP `400`)
+  - FOSSGIS OSRM profile URL construction (`routed-car`/`routed-foot`/`routed-bike`), `"1 h 12 min"` formatting >60 min, and all 5 `Priority Preference` modes shifting rankings
+  - Verified BMRCL Namma Metro real-station graph checks (same station, adjacent stations, same line, 1 interchange, 2 interchanges, opposite directions, `>2 km` walking unsupported + alternative mode, `02:15` out-of-hours + first train notice), **A* optimal cost strictly equal to Dijkstra cost**, real curved OSM alignment length, and BMTC `"Guidance only"` / `"Not available"` honesty
+  - Journey Zone Congestion calibration (`Hebbal 18:00` clamped `< 95%`, 1 decimal), `12 km` cutoff low confidence, and chronological audit MAE/RMSE/MAPE vs `Zone + DayType` baseline
 - `tests/test_datasets_ml.py` (6 tests):
   - Dataset inspection metadata coverage across all 7 preserved source files
   - Model registry presence for `bengaluru` (`v1.0.0`, `v1.1.0`, `v1.2.0`) and preserved datasets

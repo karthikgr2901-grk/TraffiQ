@@ -8,6 +8,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from ml.config import classify_congestion_level
+
 
 # Verified coordinates for the 8 Bengaluru areas in Banglore_traffic_Dataset.csv
 # Derived from matching Bengaluru Traffic Police junctions in Data/bengaluru_hotspots.geojson
@@ -44,18 +46,8 @@ BENGALURU_ROAD_COORDS = {
 
 
 def classify_congestion_from_score(congestion_pct: float) -> str:
-    """Classify congestion percentage (0-100) into LOW / NEUTRAL / HIGH.
-
-    Thresholds are grounded in Road Capacity & Congestion Level distributions:
-    - LOW: < 50% congestion (relatively free-flowing)
-    - NEUTRAL: 50% to < 80% congestion (moderate/typical urban traffic)
-    - HIGH: >= 80% congestion (heavy/congested conditions)
-    """
-    if congestion_pct < 50.0:
-        return "LOW"
-    if congestion_pct < 80.0:
-        return "NEUTRAL"
-    return "HIGH"
+    """Classify congestion percentage (0-100) into LOW / NEUTRAL / HIGH via ml.config."""
+    return classify_congestion_level(congestion_pct)
 
 
 def classify_congestion_ratio(ratio: float) -> str:

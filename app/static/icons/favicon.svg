@@ -1,7 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 36" width="36" height="36" role="img" aria-label="TraffiQ">
-  <rect width="36" height="36" rx="9" fill="#142B38"/>
-  <path d="M18 7.5 A10.5 10.5 0 1 0 28.5 18 A10.5 10.5 0 0 0 18 7.5 Z" fill="none" stroke="#F0F7FA" stroke-width="3.2"/>
-  <path d="M13 21.5 C15.2 17.5 18.2 15.2 22.8 14.2" fill="none" stroke="#247A97" stroke-width="2.5" stroke-linecap="round"/>
-  <path d="M21 21.8 L28.5 29" fill="none" stroke="#29956A" stroke-width="3.2" stroke-linecap="round"/>
-  <circle cx="22.8" cy="14.2" r="2.2" fill="#29956A"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="TraffiQ logo">
+  <title>TraffiQ logo</title>
+  <defs>
+    <linearGradient id="favGauge" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#29956A"/>
+      <stop offset="52%" stop-color="#D69B32"/>
+      <stop offset="100%" stop-color="#C94C4C"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="8" fill="#142B38"/>
+  <circle cx="15" cy="15.5" r="8.5" fill="none" stroke="url(#favGauge)" stroke-width="4" stroke-linecap="round"/>
+  <path d="M10.2 18 L14 14.4 L16.4 16.4 L19.6 12" fill="none" stroke="#F0F7FA" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <polygon points="20.6,10.8 16.8,11.6 19.6,14.5" fill="#F0F7FA"/>
+  <path d="M20.5 21 L26.5 25.5" fill="none" stroke="#247A97" stroke-width="3.6" stroke-linecap="round"/>
 </svg>

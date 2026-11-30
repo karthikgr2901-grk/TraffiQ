@@ -3,7 +3,7 @@
 **Tagline:** *Smart Traffic. Smarter Decisions.*  
 **Meaning:** Traffic + Intelligence Quotient.
 
-TraffiQ is a map-centric urban mobility intelligence platform for **Bengaluru, Karnataka** built with Python, Flask, Scikit-learn, SQLite, Leaflet.js, and Chart.js. It combines **Historical Machine Learning Intelligence**, **Karnataka Calendar & Holiday Intelligence**, **Multimodal Route Planning**, and **Administrator-Verified Incident & Official Feed Intelligence** behind a streamlined Liquid Glass interface.
+TraffiQ is a map-centric urban mobility intelligence platform for **Bengaluru, Karnataka** built with Python, Flask, Scikit-learn, SQLite, Leaflet.js, and Chart.js. It combines **Historical Machine Learning Intelligence**, **Karnataka Calendar & Holiday Intelligence**, **Integrated Route Planning**, and **Administrator-Verified Incident & Official Feed Intelligence** behind a streamlined Liquid Glass interface.
 
 ---
 

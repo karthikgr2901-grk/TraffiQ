@@ -1,0 +1,73 @@
+{
+  "audit_weaknesses": [
+    "Raw Kaggle target `Congestion Level` is hard-capped at 100.0 in 43.46% of rows (Hebbal median 90.8%, mean 80.1%).",
+    "Kaggle CSV has daily resolution only (no hour column), whereas BTP 558-junction GeoJSON has 168-hr weekly jam share without calendar dates or weather.",
+    "Existing `_compute_unified_hour_score` multiplies daily baseline by up to 1.236x peak hour_factor (`80.14 * 1.236 = 99.06%` on Hebbal 18:00), causing severe saturation/clipping near 100%.",
+    "Existing `v1.2.0` outputs 2 decimal places without coordinate-to-zone polygon matching or congestion-adjusted OSRM travel time ranges."
+  ],
+  "chronological_split": {
+    "train_rows": 6255,
+    "val_rows": 1340,
+    "test_rows": 1341,
+    "train_dates": "2022-01-01 to 2023-10-30",
+    "val_dates": "2023-10-30 to 2024-03-18",
+    "test_dates": "2024-03-18 to 2024-08-09"
+  },
+  "models_chronological": {
+    "SimpleBaseline_Zone_DayType": {
+      "val": {
+        "mae": 15.8107,
+        "rmse": 20.1734,
+        "mape_pct": 27.95
+      },
+      "test": {
+        "mae": 16.0025,
+        "rmse": 20.5335,
+        "mape_pct": 30.31
+      }
+    },
+    "CurrentProduction_RoadMean_v1_2_0": {
+      "val": {
+        "mae": 15.7562,
+        "rmse": 20.1111,
+        "mape_pct": 27.83
+      },
+      "test": {
+        "mae": 16.0641,
+        "rmse": 20.6234,
+        "mape_pct": 30.48
+      }
+    },
+    "Candidate_Ridge": {
+      "val": {
+        "mae": 15.7696,
+        "rmse": 20.1403,
+        "mape_pct": 27.9
+      },
+      "test": {
+        "mae": 16.0374,
+        "rmse": 20.5359,
+        "mape_pct": 30.42
+      }
+    },
+    "Candidate_HistGradientBoosting": {
+      "val": {
+        "mae": 15.8911,
+        "rmse": 20.1574,
+        "mape_pct": 28.08
+      },
+      "test": {
+        "mae": 16.1523,
+        "rmse": 20.6099,
+        "mape_pct": 30.66
+      }
+    }
+  },
+  "hourly_btp_zone_hour_daytype_holdout": {
+    "mae": 8.4605,
+    "rmse": 15.1802,
+    "mape_pct": 100.89
+  },
+  "ml_beats_zone_daytype_baseline_on_test": false,
+  "selected_journey_model": "SimpleBaseline_Zone_DayType"
+}

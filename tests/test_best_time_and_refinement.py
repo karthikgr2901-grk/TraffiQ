@@ -190,13 +190,20 @@ class TestBestTimeAndRefinement(unittest.TestCase):
         home_html = self.client.get("/").get_data(as_text=True)
         self.assertNotIn("ovToggleSatellite", home_html)
         self.assertIn("ovToggleTraffic", home_html)
-        self.assertIn("traffiq-logo-light.svg", home_html)
+        self.assertIn("logo-full.svg", home_html)
 
         news_html = self.client.get("/news").get_data(as_text=True)
         self.assertIn("nwLightbox", news_html)
         self.assertIn("nwZoomInBtn", news_html)
 
-        for icon_path in ["/static/icons/favicon.svg", "/static/icons/traffiq-logo-light.svg", "/static/icons/traffiq-logo-dark.svg", "/static/icons/traffiq-mark.svg"]:
+        for icon_path in [
+            "/static/icons/favicon.svg",
+            "/static/icons/logo-full.svg",
+            "/static/icons/logo-mark.svg",
+            "/static/icons/traffiq-logo-light.svg",
+            "/static/icons/traffiq-logo-dark.svg",
+            "/static/icons/traffiq-mark.svg",
+        ]:
             ir = self.client.get(icon_path)
             self.assertEqual(ir.status_code, 200)
             ir.close()

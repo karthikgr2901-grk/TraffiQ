@@ -1,7 +1,7 @@
 # TraffiQ — Viva Preparation Q&A
 
 1. **What is the objective of TraffiQ?**  
-   TraffiQ unifies historical traffic ML prediction, regional holiday calendars, multimodal route planning (OSRM + BMRCL Namma Metro + BMTC), verified traffic news, and symbolic AI reasoning in one map-first platform.
+   TraffiQ unifies historical traffic ML prediction, regional holiday calendars, integrated route planning (OSRM + BMRCL Namma Metro + BMTC), verified traffic news, and symbolic AI reasoning in one map-first platform.
 2. **Which AI algorithms are implemented?**  
    Supervised regression/classification (`RoadMeanBaseline`, `Ridge`, `RandomForest`, `GradientBoosting`, `HistGradientBoosting`), unsupervised `KMeans` hotspot clustering (`k=2`, Silhouette `0.4711`), local graph search (`BFS`, `Dijkstra`, `A*`), and symbolic `ForwardChainingEngine` + `BackwardChainingEngine`.
 3. **Why was `RoadMeanBaseline` selected for Bengaluru daily congestion over `RandomForest`?**  

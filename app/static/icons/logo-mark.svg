@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40" role="img" aria-label="TraffiQ logo">
+  <title>TraffiQ logo</title>
+  <defs>
+    <linearGradient id="tqRingGrad" x1="10%" y1="88%" x2="92%" y2="12%">
+      <stop offset="0%" stop-color="#29956A"/>
+      <stop offset="52%" stop-color="#D69B32"/>
+      <stop offset="100%" stop-color="#C94C4C"/>
+    </linearGradient>
+    <linearGradient id="tqTailGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#247A97"/>
+      <stop offset="100%" stop-color="#53B3CF"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="38" height="38" rx="10" fill="#142B38" stroke="#247A97" stroke-opacity="0.45" stroke-width="1.2"/>
+  <circle cx="18.5" cy="19.5" r="10.8" fill="none" stroke="#247A97" stroke-opacity="0.32" stroke-width="4.2"/>
+  <path d="M10.4 26.6 A10.8 10.8 0 1 1 28.4 15.0" fill="none" stroke="url(#tqRingGrad)" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M12.4 22.8 L16.8 18.6 L19.6 20.8 L24.1 15.2" fill="none" stroke="#F0F7FA" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <polygon points="25.2,13.8 21.4,14.8 24.4,17.4" fill="#F0F7FA"/>
+  <path d="M25.0 25.8 L32.2 31.2" fill="none" stroke="url(#tqTailGrad)" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M31.0 28.2 L33.8 32.0 L29.4 31.8" fill="none" stroke="#53B3CF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

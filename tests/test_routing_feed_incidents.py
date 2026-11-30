@@ -28,7 +28,7 @@ class TestRoutingFeedAndSecurity(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         res = r.get_json()["results"]
         self.assertGreater(len(res), 0)
-        self.assertEqual(res[0]["source"], "verified_dataset_location")
+        self.assertIn(res[0]["source"], {"local_gazetteer", "verified_dataset_location"})
 
     def test_identical_origin_dest_rejected(self):
         r = self.client.post("/api/journey/plan", json={
@@ -57,10 +57,11 @@ class TestRoutingFeedAndSecurity(unittest.TestCase):
                 self.assertEqual(res["routes"], [])
 
     def test_bengaluru_metro_works_while_other_cities_isolated(self):
+        # Indiranagar (12.9784, 77.6408) -> Jayanagar (12.9299, 77.5824): both within 2 km walk of operational Metro
         r_blr = self.client.post("/api/journey/plan", json={
             "city_id": "bengaluru",
             "src_lat": 12.9784, "src_lon": 77.6408,
-            "dst_lat": 12.9352, "dst_lon": 77.6245,
+            "dst_lat": 12.9299, "dst_lon": 77.5824,
             "date": "2026-11-30", "time": "09:00", "mode": "metro",
         })
         self.assertEqual(r_blr.status_code, 200)
