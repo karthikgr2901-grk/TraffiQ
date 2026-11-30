@@ -40,7 +40,7 @@ from sklearn.model_selection import GroupShuffleSplit, RandomizedSearchCV, TimeS
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-from ml.baselines import GroupMeanRegressor
+from ml.baselines import GlobalMeanRegressor, GroupMeanRegressor
 from ml.feature_engineering import build_bengaluru_daily_features, build_hourly_cyclical_features
 from ml.preprocessing import classify_congestion_from_score, classify_congestion_ratio
 
@@ -119,12 +119,14 @@ def train_bengaluru_daily_model(
     df = build_bengaluru_daily_features(raw, subdiv="KA")
     df = df.sort_values(["date", "area_name", "road_name"]).reset_index(drop=True)
 
-    cat_cols = ["area_name", "road_name", "weather"]
+    cat_cols = ["area_name", "road_name", "weather", "season", "festival_category"]
     num_cols = [
         "day_of_week",
         "day_of_month",
         "month",
+        "week_of_year",
         "is_weekend",
+        "is_working_day",
         "sin_dow",
         "cos_dow",
         "sin_month",
@@ -132,7 +134,13 @@ def train_bengaluru_daily_model(
         "is_holiday",
         "is_pre_holiday",
         "is_post_holiday",
+        "is_pre_festival_window",
+        "is_post_festival_window",
+        "days_until_next_holiday",
+        "days_since_prev_holiday",
         "is_long_weekend",
+        "consecutive_off_days",
+        "is_first_working_day_after_holiday",
         "has_roadwork",
     ]
     feature_cols = cat_cols + num_cols
@@ -159,12 +167,28 @@ def train_bengaluru_daily_model(
 
     candidates: dict[str, Any] = {}
 
+    # Baseline 0: Global Mean
+    base_global = GlobalMeanRegressor().fit(train_df[feature_cols], y_tr)
+    candidates["GlobalMeanBaseline"] = {
+        "model": base_global,
+        "val": regression_metrics(y_val, base_global.predict(val_df[feature_cols])),
+        "test": regression_metrics(y_te, base_global.predict(test_df[feature_cols])),
+    }
+
     # Baseline 1: Road Mean
     base_road = GroupMeanRegressor(["area_name", "road_name"]).fit(train_df[feature_cols], y_tr)
     candidates["RoadMeanBaseline"] = {
         "model": base_road,
         "val": regression_metrics(y_val, base_road.predict(val_df[feature_cols])),
         "test": regression_metrics(y_te, base_road.predict(test_df[feature_cols])),
+    }
+
+    # Baseline 2: Day-of-Week Mean
+    base_dow = GroupMeanRegressor(["area_name", "day_of_week"]).fit(train_df[feature_cols], y_tr)
+    candidates["AreaDayOfWeekBaseline"] = {
+        "model": base_dow,
+        "val": regression_metrics(y_val, base_dow.predict(val_df[feature_cols])),
+        "test": regression_metrics(y_te, base_dow.predict(test_df[feature_cols])),
     }
 
     # Candidate 1: Ridge with alpha tuning
@@ -287,16 +311,21 @@ def train_bengaluru_daily_model(
     selected_cong_model = candidates[best_name]["model"]
 
     # Also track best parametric/ensemble ML model explicitly alongside baseline
-    ml_only_keys = [k for k in candidates.keys() if k != "RoadMeanBaseline"]
+    ml_only_keys = [k for k in candidates.keys() if not k.endswith("Baseline")]
     best_ml_name = min(ml_only_keys, key=lambda k: (candidates[k]["val"]["mae"], candidates[k]["val"]["rmse"]))
 
-    # Holiday Feature Ablation: compare best ML family with vs without Karnataka holiday flags
-    holiday_cols = {"is_holiday", "is_pre_holiday", "is_post_holiday", "is_long_weekend"}
+    # Holiday & Festival Feature Ablation: compare best ML family with vs without calendar/festival flags
+    holiday_cols = {
+        "is_holiday", "is_pre_holiday", "is_post_holiday", "is_long_weekend",
+        "is_pre_festival_window", "is_post_festival_window", "days_until_next_holiday",
+        "days_since_prev_holiday", "consecutive_off_days", "is_first_working_day_after_holiday",
+    }
+    no_hol_cat = [c for c in cat_cols if c != "festival_category"]
     no_hol_num = [c for c in num_cols if c not in holiday_cols]
-    no_hol_feats = cat_cols + no_hol_num
+    no_hol_feats = no_hol_cat + no_hol_num
     no_hol_pre = ColumnTransformer(
         transformers=[
-            ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), cat_cols),
+            ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), no_hol_cat),
             ("num", Pipeline([("imp", SimpleImputer(strategy="median")), ("scl", StandardScaler())]), no_hol_num),
         ]
     )
@@ -381,11 +410,14 @@ def train_bengaluru_daily_model(
     resids = np.abs(y_val - val_preds)
     residual_p80 = round(float(np.quantile(resids, 0.80)), 2)
 
-    # Slice evaluation (weekday vs weekend, holiday vs non-holiday, per-area)
+    # Slice evaluation (weekday vs weekend, holiday, pre/post-festival, per-area)
     test_preds = np.clip(selected_cong_model.predict(test_df[feature_cols]), 0, 100)
     slice_eval = {
         "weekday": regression_metrics(y_te[test_df["is_weekend"] == 0], test_preds[test_df["is_weekend"] == 0]),
         "weekend": regression_metrics(y_te[test_df["is_weekend"] == 1], test_preds[test_df["is_weekend"] == 1]),
+        "holiday": regression_metrics(y_te[test_df["is_holiday"] == 1], test_preds[test_df["is_holiday"] == 1]) if (test_df["is_holiday"] == 1).any() else None,
+        "pre_festival": regression_metrics(y_te[test_df["is_pre_festival_window"] == 1], test_preds[test_df["is_pre_festival_window"] == 1]) if (test_df["is_pre_festival_window"] == 1).any() else None,
+        "post_festival": regression_metrics(y_te[test_df["is_post_festival_window"] == 1], test_preds[test_df["is_post_festival_window"] == 1]) if (test_df["is_post_festival_window"] == 1).any() else None,
         "by_area": {},
     }
     for area, g in test_df.groupby("area_name"):

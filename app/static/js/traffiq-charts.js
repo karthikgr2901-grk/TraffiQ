@@ -36,6 +36,7 @@ window.TraffiQCharts = (function () {
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          devicePixelRatio: Math.max(window.devicePixelRatio || 1, 2),
           plugins: {
             legend: { display: Boolean(opts.showLegend) },
           },

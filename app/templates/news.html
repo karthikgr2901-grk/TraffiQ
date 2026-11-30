@@ -70,6 +70,25 @@
       </section>
     </div>
   </div>
+  <!-- Full-Screen News Advisory Image Viewer -->
+  <div id="nwLightbox" class="tq-lightbox" role="dialog" aria-modal="true" aria-labelledby="nwLightboxTitle">
+    <div class="tq-lightbox-toolbar">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <strong id="nwLightboxTitle" style="font-size:14px;">Full Traffic Advisory Image</strong>
+        <span id="nwLightboxZoomLabel" class="tabular" style="font-size:12px;opacity:0.85;">100%</span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" id="nwZoomOutBtn" class="tq-btn tq-btn-secondary tq-btn-sm" aria-label="Zoom out">Zoom Out -</button>
+        <button type="button" id="nwZoomResetBtn" class="tq-btn tq-btn-secondary tq-btn-sm" aria-label="Reset zoom">Reset</button>
+        <button type="button" id="nwZoomInBtn" class="tq-btn tq-btn-secondary tq-btn-sm" aria-label="Zoom in">Zoom In +</button>
+        <a id="nwLightboxOrigLink" href="#" target="_blank" rel="noopener noreferrer" class="tq-btn tq-btn-secondary tq-btn-sm">Open Original</a>
+        <button type="button" id="nwLightboxCloseBtn" class="tq-btn tq-btn-danger tq-btn-sm" aria-label="Close full screen viewer">Close (Esc)</button>
+      </div>
+    </div>
+    <div id="nwLightboxStage" class="tq-lightbox-stage">
+      <img id="nwLightboxImg" class="tq-lightbox-img" alt="Full resolution traffic advisory">
+    </div>
+  </div>
 </div>
 {% endblock %}
 
@@ -100,15 +119,26 @@
     const list = document.getElementById('nwList');
     const items = res.incidents || [];
     if (!items.length) {
-      list.innerHTML = `<div class="tq-notice">No active verified traffic alerts currently published for ${TraffiQ.escapeHtml(cityId)}. Expired advisories are automatically removed, and TraffiQ never fabricates incidents.</div>`;
+      list.innerHTML = `<div class="tq-notice">No active verified traffic alerts currently published for Bengaluru. Expired advisories are automatically removed, and TraffiQ never fabricates incidents.</div>`;
     } else {
       list.innerHTML = items.map(i => `
         <article class="tq-section-flat">
-          ${i.image_path ? `<img src="/static/${TraffiQ.escapeHtml(i.image_path)}" alt="${TraffiQ.escapeHtml(i.title)}" style="width:100%;max-height:220px;object-fit:cover;border-radius:8px;margin-bottom:8px;">` : ''}
+          ${i.image_path ? `
+            <div class="tq-news-img-wrap">
+              <img src="/static/${TraffiQ.escapeHtml(i.image_path)}" alt="${TraffiQ.escapeHtml(i.title)}"
+                   class="tq-news-img nw-open-lightbox" data-src="/static/${TraffiQ.escapeHtml(i.image_path)}"
+                   data-title="${TraffiQ.escapeHtml(i.title)}" loading="lazy"
+                   onerror="this.closest('.tq-news-img-wrap').innerHTML='<div class=&quot;tq-notice&quot; style=&quot;margin:8px;&quot;>News advisory image could not be loaded.</div>'">
+              <div class="tq-news-img-bar">
+                <span>Full advisory aspect preserved (click image to zoom)</span>
+                <button type="button" class="tq-btn tq-btn-secondary tq-btn-sm nw-open-lightbox"
+                        data-src="/static/${TraffiQ.escapeHtml(i.image_path)}" data-title="${TraffiQ.escapeHtml(i.title)}">View Full Image</button>
+              </div>
+            </div>` : ''}
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
             <div>
               <h2 style="margin:0;font-size:16px;">${TraffiQ.escapeHtml(i.title)}</h2>
-              <div style="font-size:12px;color:#4A5D68;margin-top:2px;">
+              <div style="font-size:12px;color:#526875;margin-top:2px;">
                 ${TraffiQ.escapeHtml(i.category)} | Area: <strong>${TraffiQ.escapeHtml(i.affected_area)}</strong>
                 ${i.affected_road ? ' (' + TraffiQ.escapeHtml(i.affected_road) + ')' : ''} | Status: <strong>${TraffiQ.escapeHtml((i.effective_status || i.status).toUpperCase())}</strong>
               </div>
@@ -117,10 +147,10 @@
           </div>
           <p style="margin:8px 0;font-size:13px;">${TraffiQ.escapeHtml(i.description)}</p>
           ${(i.recommended_alt_route || i.diversion_details) ? `
-            <div class="tq-notice" style="background:rgba(212,241,224,0.65);color:#185134;margin-bottom:8px;">
+            <div class="tq-notice" style="background:rgba(212,243,229,0.75);color:#185134;margin-bottom:8px;">
               <strong>Recommended Alternative Route:</strong> ${TraffiQ.escapeHtml(i.recommended_alt_route || i.diversion_details)}
             </div>` : ''}
-          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px;color:#4A5D68;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px;color:#526875;">
             <span>Valid: ${TraffiQ.escapeHtml(i.start_datetime.slice(0, 16))} ${i.end_datetime ? 'until ' + TraffiQ.escapeHtml(i.end_datetime.slice(0, 16)) : ''} | Source: ${TraffiQ.escapeHtml(i.source_name)}</span>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <a href="{{ url_for('pages.traffic_map') }}" class="tq-btn tq-btn-secondary tq-btn-sm">View on Map</a>
@@ -134,25 +164,61 @@
 
     const auths = res.official_sources || [];
     document.getElementById('nwAuthorities').innerHTML = auths.map(a => `
-      <div class="tq-section-flat" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <div class="tq-section-flat" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
         <div>
           <strong style="font-size:13px;">${TraffiQ.escapeHtml(a.organisation_name)}</strong>
-          <div style="font-size:11.5px;color:#4A5D68;">${TraffiQ.escapeHtml(a.platform)} | ${TraffiQ.escapeHtml(a.verified_handle || a.category)}</div>
+          <div style="font-size:11.5px;color:#526875;">${TraffiQ.escapeHtml(a.category)} | ${TraffiQ.escapeHtml(a.verified_handle || a.platform)}</div>
         </div>
-        <a href="${TraffiQ.escapeHtml(a.account_url)}" target="_blank" rel="noopener noreferrer" class="tq-btn tq-btn-secondary tq-btn-sm">Open</a>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <a href="${TraffiQ.escapeHtml(a.account_url)}" target="_blank" rel="noopener noreferrer" class="tq-btn tq-btn-secondary tq-btn-sm">Portal</a>
+          ${a.configuration_reference && a.configuration_reference !== a.account_url ? `<a href="${TraffiQ.escapeHtml(a.configuration_reference)}" target="_blank" rel="noopener noreferrer" class="tq-btn tq-btn-secondary tq-btn-sm">X Feed</a>` : ''}
+        </div>
       </div>
-    `).join('') || '<div class="tq-notice">No official sources configured for this city.</div>';
+    `).join('') || '<div class="tq-notice">No official sources configured.</div>';
 
     const fItems = res.feed_items || [];
     document.getElementById('nwFeedItems').innerHTML = fItems.length
       ? fItems.slice(0, 6).map(it => `
         <div class="tq-section-flat">
-          <strong>${TraffiQ.escapeHtml(it.organisation_name)}</strong>
+          <div style="display:flex;justify-content:space-between;gap:6px;align-items:center;">
+            <strong>${TraffiQ.escapeHtml(it.organisation_name)}</strong>
+            <span style="font-size:11px;color:#526875;">${TraffiQ.escapeHtml(String(it.publication_datetime || '').slice(0, 10))}</span>
+          </div>
           <p style="margin:4px 0;font-size:12px;">${TraffiQ.escapeHtml(it.permitted_preview)}</p>
-          <a href="${TraffiQ.escapeHtml(it.canonical_post_url)}" target="_blank" rel="noopener noreferrer" style="font-size:11.5px;">Open Original Post</a>
+          <a href="${TraffiQ.escapeHtml(it.canonical_post_url)}" target="_blank" rel="noopener noreferrer" style="font-size:11.5px;">Open Original Source</a>
         </div>
       `).join('')
-      : '<div class="tq-notice">Official social posts appear here when RSS or administrator-curated links are added.</div>';
+      : '<div class="tq-notice">Official news summaries appear here when RSS or curated links are added.</div>';
+  }
+
+  // Full-Screen Image Viewer state & controls
+  let zoomScale = 1.0;
+  const lb = document.getElementById('nwLightbox');
+  const lbImg = document.getElementById('nwLightboxImg');
+  const lbStage = document.getElementById('nwLightboxStage');
+  const lbZoomLbl = document.getElementById('nwLightboxZoomLabel');
+  const lbTitle = document.getElementById('nwLightboxTitle');
+  const lbOrig = document.getElementById('nwLightboxOrigLink');
+
+  function applyZoom(val) {
+    zoomScale = Math.max(0.5, Math.min(4.0, Math.round(val * 100) / 100));
+    lbImg.style.transform = `scale(${zoomScale})`;
+    lbStage.classList.toggle('zoomed', zoomScale > 1.01);
+    lbZoomLbl.textContent = `${Math.round(zoomScale * 100)}%`;
+  }
+
+  function openLightbox(src, title) {
+    lbImg.src = src;
+    lbTitle.textContent = title || 'Traffic Advisory Image';
+    lbOrig.href = src;
+    applyZoom(1.0);
+    lb.classList.add('open');
+    document.getElementById('nwLightboxCloseBtn').focus();
+  }
+
+  function closeLightbox() {
+    lb.classList.remove('open');
+    lbImg.removeAttribute('src');
   }
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -160,6 +226,25 @@
     ['nwStatus', 'nwCategory', 'nwSeverity'].forEach(id => document.getElementById(id).addEventListener('change', loadNews));
     document.getElementById('nwSearch').addEventListener('input', loadNews);
     window.addEventListener('traffiq:city-changed', loadNews);
+
+    document.getElementById('nwList').addEventListener('click', (e) => {
+      const target = e.target.closest('.nw-open-lightbox');
+      if (target && target.dataset.src) {
+        openLightbox(target.dataset.src, target.dataset.title);
+      }
+    });
+    document.getElementById('nwZoomInBtn').addEventListener('click', () => applyZoom(zoomScale + 0.35));
+    document.getElementById('nwZoomOutBtn').addEventListener('click', () => applyZoom(zoomScale - 0.35));
+    document.getElementById('nwZoomResetBtn').addEventListener('click', () => applyZoom(1.0));
+    document.getElementById('nwLightboxCloseBtn').addEventListener('click', closeLightbox);
+    lb.addEventListener('click', (e) => { if (e.target === lbStage) closeLightbox(); });
+    document.addEventListener('keydown', (e) => {
+      if (!lb.classList.contains('open')) return;
+      if (e.key === 'Escape') closeLightbox();
+      else if (e.key === '+' || e.key === '=') applyZoom(zoomScale + 0.35);
+      else if (e.key === '-') applyZoom(zoomScale - 0.35);
+      else if (e.key === '0') applyZoom(1.0);
+    });
   });
 })();
 </script>

@@ -11,6 +11,7 @@ import pandas as pd
 
 from app.config import DATA_DIR
 from app.db import get_db
+from app.providers.holidays_provider import get_authoritative_holiday_map
 from ml.inference import load_model_bundle, predict_bengaluru_area, predict_bengaluru_area_24h, predict_segment_city_area
 from ml.preprocessing import BENGALURU_AREA_COORDS, classify_congestion_from_score
 
@@ -18,10 +19,12 @@ from ml.preprocessing import BENGALURU_AREA_COORDS, classify_congestion_from_sco
 IST_TZ = ZoneInfo("Asia/Kolkata")
 _BEST_TIME_CACHE: dict[tuple[Any, ...], dict[str, Any]] = {}
 _PERIOD_BOUNDS: dict[str, tuple[int, int]] = {
-    "all_day": (8, 21),
+    "daytime": (8, 21),
+    "full_day": (0, 23),
     "morning": (6, 11),
     "afternoon": (12, 16),
     "evening": (17, 22),
+    "night": (22, 5),
 }
 _INCIDENT_PENALTY = {"CRITICAL": 14.0, "HIGH": 10.0, "MEDIUM": 6.0, "LOW": 3.0}
 
@@ -29,6 +32,14 @@ _INCIDENT_PENALTY = {"CRITICAL": 14.0, "HIGH": 10.0, "MEDIUM": 6.0, "LOW": 3.0}
 def invalidate_prediction_cache() -> None:
     """Clear cached best-time and hourly prediction profiles (e.g., on model rollback or incident changes)."""
     _BEST_TIME_CACHE.clear()
+
+
+def get_db_holiday_map(region: str = "KA") -> dict[date, str]:
+    """Load authoritative holiday map (Karnataka DPAR 2026 + python-holidays)."""
+    try:
+        return get_authoritative_holiday_map(region)
+    except Exception:
+        return {}
 
 
 @lru_cache(maxsize=8)
@@ -45,7 +56,7 @@ def _load_segments_df(city_id: str) -> pd.DataFrame:
 
 def _parse_date(date_str: str | None) -> date:
     if not date_str:
-        return date.today()
+        return datetime.now(IST_TZ).date()
     return date.fromisoformat(str(date_str)[:10])
 
 
@@ -54,13 +65,19 @@ def predict_for_city_location(
     area_name: str,
     road_name: str | None = None,
     date_str: str | None = None,
-    hour: int = 9,
+    hour: int | None = None,
     weather: str = "Clear",
     roadwork: str = "No",
+    now_ist: datetime | None = None,
 ) -> dict[str, Any]:
     """Generate validated ML prediction, historical context, and active incidents for a city location."""
+    ist_now = now_ist or datetime.now(IST_TZ)
     target_date = _parse_date(date_str)
-    hour = max(0, min(23, int(hour)))
+    chosen_hour = ist_now.hour if hour is None else max(0, min(23, int(hour)))
+    is_historical_analysis = (target_date < ist_now.date()) or (
+        target_date == ist_now.date() and chosen_hour < ist_now.hour
+    )
+
     db = get_db()
     city = db.execute("SELECT * FROM cities WHERE id = ?", (city_id,)).fetchone()
     if not city:
@@ -72,15 +89,17 @@ def predict_for_city_location(
         coords_info = BENGALURU_AREA_COORDS.get(area_name)
         coords = (coords_info["lat"], coords_info["lon"]) if coords_info else None
         jdf = _load_junctions_df()
+        hol_map = get_db_holiday_map("KA")
         pred = predict_bengaluru_area(
             area_name=area_name,
             road_name=road_name,
             target_date=target_date,
-            hour=hour,
+            hour=chosen_hour,
             weather=weather,
             roadwork=roadwork,
             junctions_df=jdf,
             area_coords=coords,
+            custom_holidays=hol_map,
         )
         # Historical area baseline from cleaned CSV
         b_csv = DATA_DIR / "processed" / "bengaluru" / "bengaluru_daily_clean.csv"
@@ -97,7 +116,8 @@ def predict_for_city_location(
                     "mean_speed_kmph": round(float(sub["avg_speed_kmph"].mean()), 2),
                     "high_congestion_share_pct": round(float((sub["congestion_category"] == "HIGH").mean() * 100), 1),
                 }
-        pred["data_status"] = "ML Model Forecast (Daily Kaggle Baseline + Hourly BTP Junction Profile)"
+        pred["data_status"] = "Historical-Profile Estimate (Daily Kaggle ML Baseline + BTP 168-hr Junction Profile)"
+        pred["is_historical_analysis"] = is_historical_analysis
     else:
         sdf = _load_segments_df(city_id)
         if sdf.empty:
@@ -112,7 +132,7 @@ def predict_for_city_location(
             city_id=city_id,
             segment_row=seg_row,
             target_date=target_date,
-            hour=hour,
+            hour=chosen_hour,
             subdiv=city["holiday_region"],
         )
         pred["historical_summary"] = {
@@ -122,6 +142,7 @@ def predict_for_city_location(
             "typical_congestion_pct": round(float(seg_row["congestion_ratio"]) * 100, 1),
         }
         pred["data_status"] = "ML Model Forecast (Corridor Segment Speed Profile)"
+        pred["is_historical_analysis"] = is_historical_analysis
 
     # Attach active verified incidents affecting this city / area
     d_iso = target_date.isoformat()
@@ -164,17 +185,24 @@ def predict_for_city_location(
     return pred
 
 
-def _resolve_period(period: str | None, start_hour: int | None, end_hour: int | None) -> tuple[str, int, int]:
-    p_key = (period or "all_day").strip().lower()
-    if p_key in _PERIOD_BOUNDS and not (p_key == "custom"):
-        if p_key == "all_day" and start_hour is not None and end_hour is not None and (start_hour, end_hour) != (6, 22):
+def _resolve_period(period: str | None, start_hour: int | None, end_hour: int | None) -> tuple[str, int, int, list[int]]:
+    p_key = (period or "daytime").strip().lower()
+    if p_key == "all_day":
+        p_key = "daytime"
+    if p_key in _PERIOD_BOUNDS and p_key != "custom":
+        if p_key == "daytime" and start_hour is not None and end_hour is not None and (start_hour, end_hour) not in {(6, 22), (8, 21)}:
             s = max(0, min(23, int(start_hour)))
             e = max(0, min(23, int(end_hour)))
-            return ("custom", min(s, e), max(s, e))
-        return (p_key, _PERIOD_BOUNDS[p_key][0], _PERIOD_BOUNDS[p_key][1])
-    s = max(0, min(23, int(6 if start_hour is None else start_hour)))
-    e = max(0, min(23, int(22 if end_hour is None else end_hour)))
-    return ("custom", min(s, e), max(s, e))
+            lo, hi = min(s, e), max(s, e)
+            return ("custom", lo, hi, list(range(lo, hi + 1)))
+        s, e = _PERIOD_BOUNDS[p_key]
+        if p_key == "night":
+            return ("night", 22, 5, [22, 23, 0, 1, 2, 3, 4, 5])
+        return (p_key, s, e, list(range(s, e + 1)))
+    s = max(0, min(23, int(8 if start_hour is None else start_hour)))
+    e = max(0, min(23, int(21 if end_hour is None else end_hour)))
+    lo, hi = min(s, e), max(s, e)
+    return ("custom", lo, hi, list(range(lo, hi + 1)))
 
 
 def _incident_hour_penalty(incidents: list[dict[str, Any]], target_date: date, hr: int) -> float:
@@ -195,15 +223,16 @@ def get_hourly_profile_and_best_time(
     road_name: str | None = None,
     start_hour: int | None = None,
     end_hour: int | None = None,
-    period: str | None = "all_day",
+    period: str | None = "daytime",
     now_ist: datetime | None = None,
 ) -> dict[str, Any]:
     """Compute hour-by-hour unified predictions (0..23) and period/elapsed-aware best departure window."""
     target_date = _parse_date(date_str)
     ist_now = now_ist or datetime.now(IST_TZ)
     is_today = target_date == ist_now.date()
+    is_past_date = target_date < ist_now.date()
     min_future_hour = (ist_now.hour + (1 if ist_now.minute >= 15 else 0)) if is_today else 0
-    resolved_period, s_hr, e_hr = _resolve_period(period, start_hour, end_hour)
+    resolved_period, s_hr, e_hr, allowed_hours = _resolve_period(period, start_hour, end_hour)
 
     db = get_db()
     inc_rows = db.execute(
@@ -243,6 +272,7 @@ def get_hourly_profile_and_best_time(
 
     hourly_points: list[dict[str, Any]] = []
     cal_ctx: dict[str, Any] = {}
+    hol_map = get_db_holiday_map("KA") if city_id == "bengaluru" else {}
     if city_id == "bengaluru":
         coords_info = BENGALURU_AREA_COORDS.get(area_name)
         coords = (coords_info["lat"], coords_info["lon"]) if coords_info else None
@@ -253,6 +283,7 @@ def get_hourly_profile_and_best_time(
             target_date=target_date,
             junctions_df=jdf,
             area_coords=coords,
+            custom_holidays=hol_map,
         )
         metric_label = "Expected Congestion Index (%)"
         for pt in raw_24:
@@ -274,7 +305,7 @@ def get_hourly_profile_and_best_time(
         metric_label = "Congestion Index (%)"
         for hr in range(24):
             res = predict_for_city_location(
-                city_id=city_id, area_name=area_name, road_name=road_name, date_str=d_iso, hour=hr
+                city_id=city_id, area_name=area_name, road_name=road_name, date_str=d_iso, hour=hr, now_ist=ist_now
             )
             cal_ctx = res.get("calendar") or cal_ctx
             eff = min(100.0, float(res["predicted_congestion_level"]))
@@ -288,13 +319,14 @@ def get_hourly_profile_and_best_time(
                 "incident_adjusted": res.get("incident_adjusted", False),
             })
 
-    morning = [p for p in hourly_points if 6 <= p["hour"] <= 12]
-    evening = [p for p in hourly_points if 16 <= p["hour"] <= 22]
+    morning = [p for p in hourly_points if 6 <= p["hour"] <= 11]
+    evening = [p for p in hourly_points if 16 <= p["hour"] <= 21]
     morning_peak = max(morning, key=lambda p: (p["score"], p.get("hourly_jam_share_pct") or 0.0))
     evening_peak = max(evening, key=lambda p: (p["score"], p.get("hourly_jam_share_pct") or 0.0))
     highest_slot = max(hourly_points, key=lambda p: p["score"])
 
-    in_period = [p for p in hourly_points if s_hr <= p["hour"] <= e_hr]
+    pts_by_hr = {p["hour"]: p for p in hourly_points}
+    in_period = [pts_by_hr[h] for h in allowed_hours if h in pts_by_hr]
     candidates = [p for p in in_period if p["hour"] >= min_future_hour] if is_today else list(in_period)
 
     no_remaining_today = False
@@ -315,7 +347,8 @@ def get_hourly_profile_and_best_time(
             now_ist=ist_now,
         )
         best_window = f"Tomorrow {tmrw['recommended_departure_window']}"
-        alternative_window = tmrw.get("alternative_departure_window")
+        # Ensure backup stays inside requested period (tomorrow's alternative inside same period)
+        alternative_window = f"Tomorrow {tmrw['alternative_departure_window']}" if tmrw.get("alternative_departure_window") else None
         reason = (
             f"All departure slots in the selected {resolved_period.replace('_', ' ')} window ({s_hr:02d}:00-{e_hr:02d}:00) "
             f"for today have elapsed in IST. For tomorrow, {tmrw['recommended_departure_window']} offers the lowest expected congestion."
@@ -323,7 +356,6 @@ def get_hourly_profile_and_best_time(
     else:
         lowest_slot = min(candidates, key=lambda p: (p["score"], p.get("hourly_jam_share_pct") or 0.0, p["hour"]))
         if len(candidates) >= 2:
-            # Build contiguous 2-hour windows
             pairs = [
                 (
                     candidates[i],
@@ -332,22 +364,24 @@ def get_hourly_profile_and_best_time(
                     ((candidates[i].get("hourly_jam_share_pct") or 0.0) + (candidates[i + 1].get("hourly_jam_share_pct") or 0.0)) / 2.0,
                 )
                 for i in range(len(candidates) - 1)
-                if candidates[i + 1]["hour"] == candidates[i]["hour"] + 1
+                if ((candidates[i + 1]["hour"] - candidates[i]["hour"]) % 24) == 1
             ]
             if not pairs:
                 best_pair = (lowest_slot, lowest_slot, lowest_slot["score"], lowest_slot.get("hourly_jam_share_pct") or 0.0)
-                best_window = f"{lowest_slot['label']} - {lowest_slot['hour'] + 1:02d}:00"
+                best_window = f"{lowest_slot['label']} - {(lowest_slot['hour'] + 1) % 24:02d}:00"
             else:
-                best_pair = min(pairs, key=lambda x: (x[2], x[3], x[0]["hour"]))
-                best_window = f"{best_pair[0]['label']} - {best_pair[1]['hour'] + 1:02d}:00"
-                # Pick a separated alternative window (>= 3 hours apart) so commuters have a practical backup option
+                best_pair = min(pairs, key=lambda x: (x[2], x[3], allowed_hours.index(x[0]["hour"]) if x[0]["hour"] in allowed_hours else x[0]["hour"]))
+                end_disp = (best_pair[1]["hour"] + 1) % 24
+                best_window = f"{best_pair[0]['label']} - {'24:00' if best_pair[1]['hour'] == 23 and resolved_period == 'full_day' else f'{end_disp:02d}:00'}"
+                # Backup MUST remain inside `pairs` (which is strictly inside selected travel period)
                 alt_pairs = [p for p in pairs if abs(p[0]["hour"] - best_pair[0]["hour"]) >= 3]
                 if alt_pairs:
                     alt = min(alt_pairs, key=lambda x: (x[2], x[3], x[0]["hour"]))
-                    alternative_window = f"{alt[0]['label']} - {alt[1]['hour'] + 1:02d}:00"
+                    alt_end = (alt[1]["hour"] + 1) % 24
+                    alternative_window = f"{alt[0]['label']} - {'24:00' if alt[1]['hour'] == 23 and resolved_period == 'full_day' else f'{alt_end:02d}:00'}"
             best_pair_score = round(best_pair[2], 1)
         else:
-            best_window = f"{lowest_slot['label']} - {min(23, lowest_slot['hour'] + 1):02d}:00"
+            best_window = f"{lowest_slot['label']} - {(lowest_slot['hour'] + 1) % 24:02d}:00"
             best_pair_score = round(lowest_slot["score"], 1)
 
         day_desc = (
@@ -356,16 +390,17 @@ def get_hourly_profile_and_best_time(
             else ("weekend" if cal_ctx.get("is_weekend") else "weekday")
         )
         inc_note = (
-            f" Active incident advisory near {area_name}: allow extra buffer."
+            f" Active alert near {area_name}: allow extra buffer."
             if relevant_incidents
             else ""
         )
-        alt_note = f" Backup option: {alternative_window}." if alternative_window else ""
+        alt_note = f" Backup option inside period: {alternative_window}." if alternative_window else ""
+        hist_note = " (Historical date analysis.)" if is_past_date else ""
         reason = (
-            f"For {area_name} on a {day_desc} ({resolved_period.replace('_', ' ')} window), "
-            f"{best_window} has the lowest expected congestion (~{best_pair_score}%), staying clearer than "
-            f"morning rush ({morning_peak['label']}, {morning_peak['score']}%) and evening rush ({evening_peak['label']}, {evening_peak['score']}%)."
-            f"{alt_note}{inc_note}"
+            f"For {area_name} on a {day_desc} ({resolved_period.replace('_', ' ')} period), "
+            f"{best_window} has the lowest estimated congestion (~{best_pair_score}%), clearer than "
+            f"morning peak ({morning_peak['label']}, {morning_peak['score']}%) and evening peak ({evening_peak['label']}, {evening_peak['score']}%)."
+            f"{alt_note}{inc_note}{hist_note}"
         )
 
     result = {
@@ -374,14 +409,20 @@ def get_hourly_profile_and_best_time(
         "road_name": road_name,
         "date": d_iso,
         "period": resolved_period,
+        "is_historical_analysis": is_past_date,
         "window_bounds": {"start_hour": s_hr, "end_hour": e_hr},
         "no_remaining_today": no_remaining_today,
         "metric_label": metric_label,
         "granularity_note": (
-            "Hourly forecast blends Bengaluru area road baselines with inverse-distance weighted junction rush curves and verified calendar/incident context."
+            "Historical-profile estimate combining Daily Kaggle ML road baseline with area-normalized BTP 168-hr junction curve and verified calendar/incident context."
             if city_id == "bengaluru"
             else "Hourly pattern uses the city's corridor segment speed ML model across hours 00:00-23:00."
         ),
+        "methodology": {
+            "window_length_hours": 2,
+            "cost_function": "Mean unified hourly congestion index (%) over consecutive 2-hour slots including verified incident penalties",
+            "tie_breaker": "Lower area BTP junction jam-share (%), then earliest chronological slot in selected period",
+        },
         "hourly": hourly_points,
         "morning_peak": morning_peak,
         "evening_peak": evening_peak,

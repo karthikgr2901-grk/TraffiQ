@@ -89,36 +89,64 @@ Scope: Inspection of existing `D:\TraffiQ 1` backend, ML pipelines, provider int
 
 ---
 
-## BUG-08: Repetitive `06:00 - 08:00` Best Time & Cross-Page Category Inconsistency
-- **Affected Files**: `app/services/prediction_service.py`, `ml/inference.py`, `app/templates/overview.html`, `app/templates/peak_hours.html`
-- **Expected Behaviour**: Best Time varies cleanly across Bengaluru areas, supports Travel Period preferences (`All Day`, `Morning`, `Afternoon`, `Evening`, `Custom`), excludes elapsed hours on today's date in `Asia/Kolkata`, incorporates verified incidents, and uses one consistent `LOW`/`NEUTRAL`/`HIGH` classification across map, panel, chart, and calendar.
-- **Root Cause**:
-  1. `get_hourly_profile_and_best_time()` searched a fixed `06:00 - 22:00` band where BTP early-morning `06:00-07:00` jam shares (`< 2%`) always beat daytime hours, without travel period filtering or IST current-hour exclusion.
-  2. `predict_bengaluru_area()` sampled a single nearest BTP junction (`idxmin`) and kept two unaligned categories (`daily_category` vs `hourly_category`).
-- **Fix Applied**:
-  1. Switched area hourly inference to `k=5` inverse-distance weighting (`ml/inference.py`) and introduced a unified hour-aware Effective Congestion Index + single authoritative `category` (`<50` LOW, `50-79` NEUTRAL, `>=80` HIGH) across map, chart, advisor, and calendar.
-  2. Implemented period-aware Best Time optimization (`all_day` `08:00-21:00`, `morning` `06:00-11:00`, `afternoon` `12:00-16:00`, `evening` `17:00-22:00`, `custom`), IST elapsed-hour exclusion, incident weighting + cache invalidation (`invalidate_prediction_cache()`), and alternative departure windows.
-- **Status**: Resolved & Verified in `tests/test_best_time_and_refinement.py` and live `http://127.0.0.1:5000` API checks (`Whitefield -> 13:00 - 15:00`, `M.G. Road -> 08:00 - 10:00`).
-
----
-
 ## BUG-07: Karnataka 2026 Government Holiday Accuracy
 - **Affected Pages**: Traffic Calendar (`/calendar`), Predictor & Advisor
 - **Expected Behaviour**: Reflects official Karnataka Government DPAR 2026 Notification (`No. DPAR 16 HHL 2025`), including `Basava Jayanti` (2026-04-20), `Kanakadasa Jayanti` (2026-11-27), `Makar Sankranti` (2026-01-15), and `Deepavali / Bali Padyami` (2026-11-10).
 - **Actual Behaviour**: `python-holidays` alone omitted `Basava Jayanti` and `Kanakadasa Jayanti` and had 1–2 day calendar discrepancies on lunar festivals.
 - **Root Cause**: Upstream `holidays` library approximation for Indian state lunar holidays.
 - **Proposed Fix**: Seed verified Karnataka DPAR 2026 official holidays into `holidays` DB table with source attribution and prioritize verified DB records in `holidays_provider.py` and `feature_engineering.py`.
-- **Status**: Resolved & Verified (`33/33` unittest suite passes; live FOSSGIS routing + admin expiry tested).
+- **Status**: Resolved & Verified (`38/38` unittest suite passes).
 
 ---
 
 ## BUG-08: Repetitive `06:00 - 08:00` Best Time & Cross-Page Category Inconsistency
 - **Affected Files**: `app/services/prediction_service.py`, `ml/inference.py`, `app/templates/overview.html`, `app/templates/peak_hours.html`
-- **Expected Behaviour**: Best Time varies cleanly across Bengaluru areas, supports Travel Period preferences (`All Day`, `Morning`, `Afternoon`, `Evening`, `Custom`), excludes elapsed hours on today's date in `Asia/Kolkata`, incorporates verified incidents, and uses one consistent `LOW`/`NEUTRAL`/`HIGH` classification across map, panel, chart, and calendar.
+- **Expected Behaviour**: Best Time varies cleanly across Bengaluru areas, supports Travel Period preferences (`Daytime`, `Full Day`, `Morning`, `Afternoon`, `Evening`, `Night`, `Custom`), excludes elapsed hours on today's date in `Asia/Kolkata`, incorporates verified incidents, and uses one consistent `LOW`/`NEUTRAL`/`HIGH` classification across map, panel, chart, and calendar.
 - **Root Cause**:
   1. `get_hourly_profile_and_best_time()` searched a fixed `06:00 - 22:00` band where BTP early-morning `06:00-07:00` jam shares (`< 2%`) always beat daytime hours, without travel period filtering or IST current-hour exclusion.
   2. `predict_bengaluru_area()` sampled a single nearest BTP junction (`idxmin`) and kept two unaligned categories (`daily_category` vs `hourly_category`).
 - **Fix Applied**:
-  1. Switched area hourly inference to `k=5` inverse-distance weighting (`ml/inference.py`) and introduced a unified hour-aware Effective Congestion Index + single authoritative `category` (`<50` LOW, `50-79` NEUTRAL, `>=80` HIGH) across map, chart, advisor, and calendar.
-  2. Implemented period-aware Best Time optimization (`all_day` `08:00-21:00`, `morning` `06:00-11:00`, `afternoon` `12:00-16:00`, `evening` `17:00-22:00`, `custom`), IST elapsed-hour exclusion, incident weighting + cache invalidation (`invalidate_prediction_cache()`), and alternative departure windows.
-- **Status**: Resolved & Verified in `tests/test_best_time_and_refinement.py` and live `http://127.0.0.1:5000` API checks (`Whitefield -> 13:00 - 15:00`, `M.G. Road -> 08:00 - 10:00`).
+  1. Switched area hourly inference to multi-point spatial probing + per-area normalized unified hour score and single authoritative `category` (`<50` LOW, `50-79` NEUTRAL, `>=80` HIGH) across map, chart, advisor, and calendar.
+  2. Implemented period-aware Best Time optimization (`daytime` `08:00-21:00`, `full_day` `00:00-23:00`, `morning` `06:00-11:00`, `afternoon` `12:00-16:00`, `evening` `17:00-22:00`, `night` `22:00-05:00`, `custom`), IST elapsed-hour exclusion, incident weighting + cache invalidation (`invalidate_prediction_cache()`), and alternative departure windows.
+- **Status**: Resolved & Verified in `tests/test_best_time_and_refinement.py` and live `http://127.0.0.1:5000` API checks.
+
+---
+
+## BUG-09: Electronic City Flat `LOW` Across 24 Hours and 31 Calendar Days
+- **Affected Files**: `ml/inference.py`, `ml/preprocessing.py`, `app/services/calendar_service.py`, `app/routes/api_public.py`
+- **Expected Behaviour**: Electronic City hourly predictions differentiate quiet early-morning windows (`01:00-05:00`, `LOW`) from peak commuter windows (`09:00` morning & `18:00-19:00` evening, `NEUTRAL`/`HIGH`), and `/calendar` shows realistic variation across weekdays, weekends, and holidays matching the single-date prediction page.
+- **Root Cause**:
+  1. `ml/inference.py` previously normalized BTP `jam_share_pct` by a fixed citywide `20.0` constant, suppressing outer-ring corridors below `50%` `LOW` at all hours.
+  2. `BENGALURU_AREA_COORDS["Electronic City"]` omitted key corridor points (`BENGALURU_ROAD_COORDS`, e.g., `Silk Board Junction`).
+  3. `/api/map/locations` passed default `road_name` rather than area-wide (`road_name=None`), causing map marker scores to diverge from panel/chart/calendar predictions.
+- **Fix Applied**: Added `_resolve_area_probe_points()` across area + corridor coordinates, per-area `65th`-percentile daytime anchor normalization in `_compute_unified_hour_score()`, vectorized `predict_bengaluru_calendar_month_batch()` (`mode=hour|daily`), and `road_name=None` alignment in `/api/map/locations`.
+- **Status**: Resolved & Verified (`Electronic City`: `38.6%` LOW at `03:00` -> `55.3%` NEUTRAL at `09:00` -> `61.5%` NEUTRAL at `19:00`; Dec 2026 calendar: `23 NEUTRAL, 8 LOW`).
+
+---
+
+## BUG-10: Karnataka DPAR 2026 Holiday Source Shadowing
+- **Affected Files**: `app/seed.py`, `app/providers/holidays_provider.py`
+- **Expected Behaviour**: Official `KARNATAKA_DPAR_2026` rows (such as Republic Day `2026-01-26` and Christmas Day `2026-12-25`) carry verified `Karnataka DPAR Notification` provenance even when overlapping federal dates from `python-holidays`.
+- **Actual Behaviour**: Seeding used `INSERT OR IGNORE`, leaving earlier federal rows intact and skipping DPAR updates.
+- **Root Cause**: `UNIQUE(region, holiday_date, holiday_name)` conflict handling skipped updating `source` and `is_official` metadata on duplicate dates.
+- **Fix Applied**: Changed `seed_database()` holiday upsert to `ON CONFLICT(region, holiday_date, holiday_name) DO UPDATE` so all 20 official `KARNATAKA_DPAR_2026` notifications remain authoritative.
+- **Status**: Resolved & Verified.
+
+---
+
+## BUG-11: Cropped Traffic News Images & Missing Full-Screen Lightbox
+- **Affected Files**: `app/templates/news.html`, `app/static/css/traffiq.css`, `app/services/incident_service.py`
+- **Expected Behaviour**: Traffic advisory images uploaded by admins (e.g., BTP diversion maps/banners) render uncropped without cutting off text or route details, remain sharp on upload, and open in a crisp full-screen viewer with zoom/pan controls.
+- **Actual Behaviour**: Cards enforced `object-fit: cover; max-height: 220px`, cropping top/bottom advisory text, with no lightbox zoom modal.
+- **Root Cause**: Fixed-height `cover` thumbnail styling + conservative JPEG recompression.
+- **Fix Applied**: Switched `.tq-news-img` to `object-fit: contain; max-height: 460px`, upgraded Pillow upload preservation (`quality=95, subsampling=0` JPEG / lossless PNG / high-quality WebP), and added the accessible full-screen `#nwLightbox` modal (`+`, `-`, `0`, `Esc`, Open Original, `onerror` fallback).
+- **Status**: Resolved & Verified.
+
+---
+
+## BUG-12: Duplicate Authority Cards in Official Feeds
+- **Affected Files**: `app/seed.py`, `app/templates/feed.html`
+- **Expected Behaviour**: Each Bengaluru traffic agency appears once as a unified authoritative card combining its official website and verified X handle.
+- **Actual Behaviour**: Separate rows for BTP/BMRCL/BMTC websites and X accounts rendered redundant agency cards.
+- **Fix Applied**: Deduplicated `feed_sources` to 5 canonical Bengaluru organizations (`Bengaluru Traffic Police (BTP)`, `Bengaluru City Police (BCP)`, `BMRCL (Namma Metro)`, `BMTC (Bengaluru Metropolitan Transport Corp)`, `Bangalore Development Authority (BDA)`) with grouped Website + X links and seeded 4 curated advisory items in `feed_items`.
+- **Status**: Resolved & Verified.

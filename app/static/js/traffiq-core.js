@@ -85,12 +85,73 @@ window.TraffiQ = (function () {
     return out + '</div>';
   }
 
+  function istNowParts() {
+    try {
+      const now = new Date();
+      const fmtDate = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
+      }).format(now);
+      const hrStr = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Kolkata', hour: '2-digit', hour12: false,
+      }).format(now);
+      let hr = parseInt(hrStr, 10);
+      if (isNaN(hr) || hr === 24) hr = 0;
+      return { date: fmtDate, hour: hr };
+    } catch (_e) {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return { date: `${y}-${m}-${day}`, hour: d.getHours() };
+    }
+  }
+
   function todayIso() {
-    const d = new Date();
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
+    return istNowParts().date;
+  }
+
+  function currentIstHour() {
+    return istNowParts().hour;
+  }
+
+  function requestCurrentLocation({ interactive = false } = {}) {
+    return new Promise((resolve) => {
+      if (!navigator.geolocation) {
+        resolve({ status: 'unsupported', notice: 'Browser geolocation is unavailable; select a Bengaluru area manually.' });
+        return;
+      }
+      if (!interactive && sessionStorage.getItem('traffiq_geo_denied') === '1') {
+        resolve({ status: 'skipped_denied', notice: 'Location access was previously declined; showing Bengaluru default.' });
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          try {
+            sessionStorage.removeItem('traffiq_geo_denied');
+            const lat = pos.coords.latitude;
+            const lon = pos.coords.longitude;
+            const acc = pos.coords.accuracy;
+            const nearest = await apiFetch(`/api/location/nearest?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&reverse=1`);
+            const out = Object.assign({ status: 'ok', lat, lon, accuracy_m: acc }, nearest);
+            window.dispatchEvent(new CustomEvent('traffiq:geolocation-resolved', { detail: out }));
+            resolve(out);
+          } catch (err) {
+            resolve({ status: 'error', notice: `Unable to match location: ${err.message}` });
+          }
+        },
+        (err) => {
+          if (err && err.code === 1) {
+            sessionStorage.setItem('traffiq_geo_denied', '1');
+            resolve({ status: 'denied', notice: 'Location permission denied; showing Bengaluru default view.' });
+          } else if (err && err.code === 3) {
+            resolve({ status: 'timeout', notice: 'Location request timed out; showing Bengaluru default view.' });
+          } else {
+            resolve({ status: 'unavailable', notice: 'Current location unavailable; select a Bengaluru area manually.' });
+          }
+        },
+        { enableHighAccuracy: false, timeout: 7000, maximumAge: 180000 }
+      );
+    });
   }
 
   function initGlobalControls() {
@@ -177,5 +238,7 @@ window.TraffiQ = (function () {
     apiFetch,
     skeletonHtml,
     todayIso,
+    currentIstHour,
+    requestCurrentLocation,
   };
 })();

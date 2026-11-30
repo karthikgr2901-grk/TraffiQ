@@ -82,18 +82,19 @@
       "city_id": "bengaluru",
       "models": {
         "bengaluru_daily": {
-          "active_version": "v1.1.0",
+          "active_version": "v1.2.0",
           "available_versions": [
             "v1.0.0",
-            "v1.1.0"
+            "v1.1.0",
+            "v1.2.0"
           ],
           "metadata": {
             "city_id": "bengaluru",
             "model_key": "bengaluru_daily",
             "model_name": "RoadMeanBaseline",
-            "version": "v1.1.0",
+            "version": "v1.2.0",
             "dataset_version": "Banglore_traffic_Dataset_v1",
-            "training_date": "2026-11-30T05:26:31.847189+00:00",
+            "training_date": "2026-11-30T11:16:07.203296+00:00",
             "training_period": "2022-01-01 to 2023-10-30",
             "validation_period": "2023-10-30 to 2024-03-18",
             "test_period": "2024-03-18 to 2024-08-09",
@@ -108,10 +109,14 @@
               "area_name",
               "road_name",
               "weather",
+              "season",
+              "festival_category",
               "day_of_week",
               "day_of_month",
               "month",
+              "week_of_year",
               "is_weekend",
+              "is_working_day",
               "sin_dow",
               "cos_dow",
               "sin_month",
@@ -119,10 +124,33 @@
               "is_holiday",
               "is_pre_holiday",
               "is_post_holiday",
+              "is_pre_festival_window",
+              "is_post_festival_window",
+              "days_until_next_holiday",
+              "days_since_prev_holiday",
               "is_long_weekend",
+              "consecutive_off_days",
+              "is_first_working_day_after_holiday",
               "has_roadwork"
             ],
             "candidate_comparison": {
+              "GlobalMeanBaseline": {
+                "val": {
+                  "mae": 19.672,
+                  "rmse": 23.0487,
+                  "mse": 531.2418,
+                  "r2": -0.0011,
+                  "wape_pct": 24.14
+                },
+                "test": {
+                  "mae": 20.2266,
+                  "rmse": 23.8686,
+                  "mse": 569.7123,
+                  "r2": -0.0002,
+                  "wape_pct": 25.16
+                },
+                "best_params": {}
+              },
               "RoadMeanBaseline": {
                 "val": {
                   "mae": 15.7562,
@@ -140,39 +168,56 @@
                 },
                 "best_params": {}
               },
-              "Ridge": {
+              "AreaDayOfWeekBaseline": {
                 "val": {
-                  "mae": 15.8909,
-                  "rmse": 20.1954,
-                  "mse": 407.8539,
-                  "r2": 0.2315,
-                  "wape_pct": 19.5
+                  "mae": 15.8262,
+                  "rmse": 20.2011,
+                  "mse": 408.0832,
+                  "r2": 0.231,
+                  "wape_pct": 19.42
                 },
                 "test": {
-                  "mae": 16.0714,
-                  "rmse": 20.6396,
-                  "mse": 425.9934,
-                  "r2": 0.2521,
+                  "mae": 15.9648,
+                  "rmse": 20.5069,
+                  "mse": 420.5324,
+                  "r2": 0.2617,
+                  "wape_pct": 19.86
+                },
+                "best_params": {}
+              },
+              "Ridge": {
+                "val": {
+                  "mae": 15.8701,
+                  "rmse": 20.1643,
+                  "mse": 406.5987,
+                  "r2": 0.2338,
+                  "wape_pct": 19.47
+                },
+                "test": {
+                  "mae": 16.0703,
+                  "rmse": 20.6621,
+                  "mse": 426.9208,
+                  "r2": 0.2505,
                   "wape_pct": 19.99
                 },
                 "best_params": {
-                  "mdl__alpha": 15.0
+                  "mdl__alpha": 0.1
                 }
               },
               "GradientBoostingRegressor": {
                 "val": {
-                  "mae": 16.0969,
-                  "rmse": 20.1938,
-                  "mse": 407.7895,
-                  "r2": 0.2316,
-                  "wape_pct": 19.75
+                  "mae": 16.1179,
+                  "rmse": 20.2555,
+                  "mse": 410.2852,
+                  "r2": 0.2269,
+                  "wape_pct": 19.78
                 },
                 "test": {
-                  "mae": 16.2828,
-                  "rmse": 20.6627,
-                  "mse": 426.9477,
-                  "r2": 0.2504,
-                  "wape_pct": 20.25
+                  "mae": 16.2866,
+                  "rmse": 20.6597,
+                  "mse": 426.8248,
+                  "r2": 0.2506,
+                  "wape_pct": 20.26
                 },
                 "best_params": {
                   "mdl__n_estimators": 100,
@@ -183,17 +228,17 @@
               },
               "HistGradientBoostingRegressor": {
                 "val": {
-                  "mae": 16.0998,
-                  "rmse": 20.3566,
-                  "mse": 414.3905,
-                  "r2": 0.2191,
-                  "wape_pct": 19.75
+                  "mae": 15.8375,
+                  "rmse": 20.3239,
+                  "mse": 413.0605,
+                  "r2": 0.2216,
+                  "wape_pct": 19.43
                 },
                 "test": {
-                  "mae": 16.2236,
-                  "rmse": 20.8345,
-                  "mse": 434.0784,
-                  "r2": 0.2379,
+                  "mae": 16.2295,
+                  "rmse": 20.7544,
+                  "mse": 430.7467,
+                  "r2": 0.2438,
                   "wape_pct": 20.18
                 },
                 "best_params": {
@@ -205,18 +250,18 @@
               },
               "RandomForestRegressor": {
                 "val": {
-                  "mae": 15.8398,
-                  "rmse": 20.1398,
-                  "mse": 405.611,
-                  "r2": 0.2357,
-                  "wape_pct": 19.43
+                  "mae": 15.8571,
+                  "rmse": 20.1801,
+                  "mse": 407.2362,
+                  "r2": 0.2326,
+                  "wape_pct": 19.46
                 },
                 "test": {
-                  "mae": 16.1202,
-                  "rmse": 20.6372,
-                  "mse": 425.894,
-                  "r2": 0.2523,
-                  "wape_pct": 20.05
+                  "mae": 16.0618,
+                  "rmse": 20.5855,
+                  "mse": 423.7629,
+                  "r2": 0.256,
+                  "wape_pct": 19.98
                 },
                 "best_params": {
                   "mdl__n_estimators": 80,
@@ -226,18 +271,18 @@
               },
               "ExtraTreesRegressor": {
                 "val": {
-                  "mae": 15.8229,
-                  "rmse": 20.1336,
-                  "mse": 405.3598,
-                  "r2": 0.2362,
-                  "wape_pct": 19.41
+                  "mae": 15.8716,
+                  "rmse": 20.1834,
+                  "mse": 407.3697,
+                  "r2": 0.2324,
+                  "wape_pct": 19.47
                 },
                 "test": {
-                  "mae": 16.1252,
-                  "rmse": 20.7052,
-                  "mse": 428.7059,
-                  "r2": 0.2473,
-                  "wape_pct": 20.05
+                  "mae": 16.0961,
+                  "rmse": 20.6709,
+                  "mse": 427.2871,
+                  "r2": 0.2498,
+                  "wape_pct": 20.02
                 },
                 "best_params": {
                   "mdl__n_estimators": 80,
@@ -309,9 +354,9 @@
               },
               "RandomForestClassifier": {
                 "val": {
-                  "accuracy": 0.6,
-                  "balanced_accuracy": 0.5311,
-                  "macro_f1": 0.5153,
+                  "accuracy": 0.591,
+                  "balanced_accuracy": 0.5226,
+                  "macro_f1": 0.5057,
                   "high_precision": 0.8302,
                   "high_recall": 0.6624,
                   "labels": [
@@ -321,26 +366,26 @@
                   ],
                   "confusion_matrix": [
                     [
-                      67,
-                      70,
+                      75,
+                      62,
                       52
                     ],
                     [
-                      61,
-                      170,
+                      81,
+                      150,
                       64
                     ],
                     [
-                      40,
-                      249,
+                      54,
+                      235,
                       567
                     ]
                   ]
                 },
                 "test": {
-                  "accuracy": 0.5899,
-                  "balanced_accuracy": 0.5056,
-                  "macro_f1": 0.4978,
+                  "accuracy": 0.5913,
+                  "balanced_accuracy": 0.51,
+                  "macro_f1": 0.5023,
                   "high_precision": 0.8212,
                   "high_recall": 0.684,
                   "labels": [
@@ -350,18 +395,18 @@
                   ],
                   "confusion_matrix": [
                     [
-                      63,
-                      86,
+                      67,
+                      82,
                       53
                     ],
                     [
-                      80,
-                      163,
+                      82,
+                      161,
                       70
                     ],
                     [
-                      30,
-                      231,
+                      31,
+                      230,
                       565
                     ]
                   ]
@@ -369,9 +414,9 @@
               },
               "ExtraTreesClassifier": {
                 "val": {
-                  "accuracy": 0.6007,
-                  "balanced_accuracy": 0.5341,
-                  "macro_f1": 0.5186,
+                  "accuracy": 0.5963,
+                  "balanced_accuracy": 0.5286,
+                  "macro_f1": 0.5129,
                   "high_precision": 0.8302,
                   "high_recall": 0.6624,
                   "labels": [
@@ -381,26 +426,26 @@
                   ],
                   "confusion_matrix": [
                     [
-                      70,
-                      67,
+                      72,
+                      65,
                       52
                     ],
                     [
-                      63,
-                      168,
+                      71,
+                      160,
                       64
                     ],
                     [
-                      38,
-                      251,
+                      43,
+                      246,
                       567
                     ]
                   ]
                 },
                 "test": {
-                  "accuracy": 0.5861,
-                  "balanced_accuracy": 0.4996,
-                  "macro_f1": 0.4919,
+                  "accuracy": 0.5891,
+                  "balanced_accuracy": 0.5051,
+                  "macro_f1": 0.4972,
                   "high_precision": 0.8212,
                   "high_recall": 0.684,
                   "labels": [
@@ -410,18 +455,18 @@
                   ],
                   "confusion_matrix": [
                     [
-                      62,
-                      87,
+                      64,
+                      85,
                       53
                     ],
                     [
-                      84,
-                      159,
+                      82,
+                      161,
                       70
                     ],
                     [
-                      34,
-                      227,
+                      33,
+                      228,
                       565
                     ]
                   ]
@@ -429,100 +474,40 @@
               },
               "GradientBoostingClassifier": {
                 "val": {
-                  "accuracy": 0.6545,
-                  "balanced_accuracy": 0.4256,
-                  "macro_f1": 0.4226,
-                  "high_precision": 0.7312,
-                  "high_recall": 0.9089,
+                  "accuracy": 0.6582,
+                  "balanced_accuracy": 0.4349,
+                  "macro_f1": 0.4374,
+                  "high_precision": 0.7315,
+                  "high_recall": 0.91,
                   "labels": [
                     "LOW",
                     "NEUTRAL",
                     "HIGH"
                   ],
                   "confusion_matrix": [
-                    [
-                      17,
-                      72,
-                      100
-                    ],
-                    [
-                      27,
-                      82,
-                      186
-                    ],
-                    [
-                      16,
-                      62,
-                      778
-                    ]
-                  ]
-                },
-                "test": {
-                  "accuracy": 0.6503,
-                  "balanced_accuracy": 0.4372,
-                  "macro_f1": 0.4321,
-                  "high_precision": 0.7111,
-                  "high_recall": 0.9177,
-                  "labels": [
-                    "LOW",
-                    "NEUTRAL",
-                    "HIGH"
-                  ],
-                  "confusion_matrix": [
-                    [
-                      17,
-                      69,
-                      116
-                    ],
                     [
                       24,
-                      97,
-                      192
+                      66,
+                      99
                     ],
                     [
-                      4,
-                      64,
-                      758
-                    ]
-                  ]
-                }
-              },
-              "HistGradientBoostingClassifier": {
-                "val": {
-                  "accuracy": 0.6522,
-                  "balanced_accuracy": 0.4314,
-                  "macro_f1": 0.4345,
-                  "high_precision": 0.7284,
-                  "high_recall": 0.9054,
-                  "labels": [
-                    "LOW",
-                    "NEUTRAL",
-                    "HIGH"
-                  ],
-                  "confusion_matrix": [
-                    [
-                      28,
-                      59,
-                      102
-                    ],
-                    [
-                      37,
-                      71,
+                      29,
+                      79,
                       187
                     ],
                     [
-                      23,
-                      58,
-                      775
+                      18,
+                      59,
+                      779
                     ]
                   ]
                 },
                 "test": {
-                  "accuracy": 0.6458,
-                  "balanced_accuracy": 0.4411,
-                  "macro_f1": 0.4402,
-                  "high_precision": 0.7121,
-                  "high_recall": 0.9044,
+                  "accuracy": 0.6607,
+                  "balanced_accuracy": 0.4524,
+                  "macro_f1": 0.4533,
+                  "high_precision": 0.7135,
+                  "high_recall": 0.9225,
                   "labels": [
                     "LOW",
                     "NEUTRAL",
@@ -531,118 +516,178 @@
                   "confusion_matrix": [
                     [
                       22,
-                      68,
-                      112
+                      65,
+                      115
                     ],
+                    [
+                      20,
+                      102,
+                      191
+                    ],
+                    [
+                      7,
+                      57,
+                      762
+                    ]
+                  ]
+                }
+              },
+              "HistGradientBoostingClassifier": {
+                "val": {
+                  "accuracy": 0.6485,
+                  "balanced_accuracy": 0.4265,
+                  "macro_f1": 0.429,
+                  "high_precision": 0.7261,
+                  "high_recall": 0.9042,
+                  "labels": [
+                    "LOW",
+                    "NEUTRAL",
+                    "HIGH"
+                  ],
+                  "confusion_matrix": [
+                    [
+                      28,
+                      61,
+                      100
+                    ],
+                    [
+                      36,
+                      67,
+                      192
+                    ],
+                    [
+                      19,
+                      63,
+                      774
+                    ]
+                  ]
+                },
+                "test": {
+                  "accuracy": 0.6518,
+                  "balanced_accuracy": 0.4479,
+                  "macro_f1": 0.4506,
+                  "high_precision": 0.7124,
+                  "high_recall": 0.9116,
+                  "labels": [
+                    "LOW",
+                    "NEUTRAL",
+                    "HIGH"
+                  ],
+                  "confusion_matrix": [
                     [
                       26,
-                      97,
-                      190
+                      60,
+                      116
                     ],
                     [
-                      9,
-                      70,
-                      747
+                      30,
+                      95,
+                      188
+                    ],
+                    [
+                      7,
+                      66,
+                      753
                     ]
                   ]
                 }
               }
             },
             "selected_classifier": "ExtraTreesClassifier",
-            "best_ml_regressor": "ExtraTreesRegressor",
+            "best_ml_regressor": "HistGradientBoostingRegressor",
             "holiday_ablation": {
               "best_ml_with_holidays": {
-                "model_name": "ExtraTreesRegressor",
+                "model_name": "HistGradientBoostingRegressor",
                 "val": {
-                  "mae": 15.8229,
-                  "rmse": 20.1336,
-                  "mse": 405.3598,
-                  "r2": 0.2362,
-                  "wape_pct": 19.41
+                  "mae": 15.8375,
+                  "rmse": 20.3239,
+                  "mse": 413.0605,
+                  "r2": 0.2216,
+                  "wape_pct": 19.43
                 },
                 "test": {
-                  "mae": 16.1252,
-                  "rmse": 20.7052,
-                  "mse": 428.7059,
-                  "r2": 0.2473,
-                  "wape_pct": 20.05
+                  "mae": 16.2295,
+                  "rmse": 20.7544,
+                  "mse": 430.7467,
+                  "r2": 0.2438,
+                  "wape_pct": 20.18
                 },
                 "test_holiday_slice": {
-                  "mae": 13.744,
-                  "rmse": 17.3372,
-                  "mse": 300.5783,
-                  "r2": 0.3831,
-                  "wape_pct": 16.59
+                  "mae": 14.0077,
+                  "rmse": 17.2132,
+                  "mse": 296.2947,
+                  "r2": 0.3919,
+                  "wape_pct": 16.91
                 },
                 "test_long_weekend_slice": {
-                  "mae": 16.5406,
-                  "rmse": 21.4979,
-                  "mse": 462.1593,
-                  "r2": 0.2253,
-                  "wape_pct": 21.07
+                  "mae": 17.1918,
+                  "rmse": 21.9379,
+                  "mse": 481.2713,
+                  "r2": 0.1932,
+                  "wape_pct": 21.9
                 }
               },
               "ridge_without_holidays": {
                 "val": {
-                  "mae": 15.9066,
-                  "rmse": 20.2039,
-                  "mse": 408.1991,
-                  "r2": 0.2308,
+                  "mae": 15.9096,
+                  "rmse": 20.1806,
+                  "mse": 407.258,
+                  "r2": 0.2326,
                   "wape_pct": 19.52
                 },
                 "test": {
-                  "mae": 16.061,
-                  "rmse": 20.6264,
-                  "mse": 425.4488,
-                  "r2": 0.2531,
-                  "wape_pct": 19.97
+                  "mae": 16.0638,
+                  "rmse": 20.635,
+                  "mse": 425.8026,
+                  "r2": 0.2524,
+                  "wape_pct": 19.98
                 },
                 "test_holiday_slice": {
-                  "mae": 13.5801,
-                  "rmse": 17.1247,
-                  "mse": 293.2564,
-                  "r2": 0.3981,
-                  "wape_pct": 16.39
+                  "mae": 13.879,
+                  "rmse": 17.3144,
+                  "mse": 299.7877,
+                  "r2": 0.3847,
+                  "wape_pct": 16.75
                 }
               },
               "extratrees_without_holidays": {
                 "val": {
-                  "mae": 15.8397,
-                  "rmse": 20.1402,
-                  "mse": 405.6282,
-                  "r2": 0.2356,
-                  "wape_pct": 19.43
+                  "mae": 15.8814,
+                  "rmse": 20.1748,
+                  "mse": 407.0206,
+                  "r2": 0.233,
+                  "wape_pct": 19.48
                 },
                 "test": {
-                  "mae": 16.1386,
-                  "rmse": 20.7111,
-                  "mse": 428.9496,
-                  "r2": 0.2469,
-                  "wape_pct": 20.07
+                  "mae": 16.1263,
+                  "rmse": 20.6989,
+                  "mse": 428.4465,
+                  "r2": 0.2478,
+                  "wape_pct": 20.06
                 },
                 "test_holiday_slice": {
-                  "mae": 13.7568,
-                  "rmse": 17.3651,
-                  "mse": 301.5479,
-                  "r2": 0.3811,
-                  "wape_pct": 16.61
+                  "mae": 13.8485,
+                  "rmse": 17.3835,
+                  "mse": 302.1855,
+                  "r2": 0.3798,
+                  "wape_pct": 16.72
                 }
               }
             },
             "volume_model_metrics": {
               "val": {
-                "mae": 8459.6153,
-                "rmse": 10489.4977,
-                "mse": 110029561.3008,
-                "r2": 0.3099,
-                "wape_pct": 28.98
+                "mae": 8443.006,
+                "rmse": 10466.1653,
+                "mse": 109540616.2264,
+                "r2": 0.313,
+                "wape_pct": 28.93
               },
               "test": {
-                "mae": 8495.0972,
-                "rmse": 10451.899,
-                "mse": 109242191.7751,
-                "r2": 0.3369,
-                "wape_pct": 29.3
+                "mae": 8511.1986,
+                "rmse": 10458.2284,
+                "mse": 109374541.8457,
+                "r2": 0.3361,
+                "wape_pct": 29.36
               }
             },
             "evaluation_metrics": {
@@ -673,6 +718,27 @@
                 "mse": 477.8116,
                 "r2": 0.1851,
                 "wape_pct": 21.04
+              },
+              "holiday": {
+                "mae": 13.6273,
+                "rmse": 17.1786,
+                "mse": 295.104,
+                "r2": 0.3943,
+                "wape_pct": 16.45
+              },
+              "pre_festival": {
+                "mae": 17.2558,
+                "rmse": 21.9286,
+                "mse": 480.865,
+                "r2": 0.2273,
+                "wape_pct": 21.67
+              },
+              "post_festival": {
+                "mae": 15.6655,
+                "rmse": 19.5068,
+                "mse": 380.5169,
+                "r2": 0.2831,
+                "wape_pct": 19.09
               },
               "by_area": {
                 "Electronic City": {
@@ -750,6 +816,16 @@
                 "importance_std": 0.0
               },
               {
+                "feature": "season",
+                "importance_mean": 0.0,
+                "importance_std": 0.0
+              },
+              {
+                "feature": "festival_category",
+                "importance_mean": 0.0,
+                "importance_std": 0.0
+              },
+              {
                 "feature": "day_of_week",
                 "importance_mean": 0.0,
                 "importance_std": 0.0
@@ -765,7 +841,17 @@
                 "importance_std": 0.0
               },
               {
+                "feature": "week_of_year",
+                "importance_mean": 0.0,
+                "importance_std": 0.0
+              },
+              {
                 "feature": "is_weekend",
+                "importance_mean": 0.0,
+                "importance_std": 0.0
+              },
+              {
+                "feature": "is_working_day",
                 "importance_mean": 0.0,
                 "importance_std": 0.0
               },
@@ -805,7 +891,37 @@
                 "importance_std": 0.0
               },
               {
+                "feature": "is_pre_festival_window",
+                "importance_mean": 0.0,
+                "importance_std": 0.0
+              },
+              {
+                "feature": "is_post_festival_window",
+                "importance_mean": 0.0,
+                "importance_std": 0.0
+              },
+              {
+                "feature": "days_until_next_holiday",
+                "importance_mean": 0.0,
+                "importance_std": 0.0
+              },
+              {
+                "feature": "days_since_prev_holiday",
+                "importance_mean": 0.0,
+                "importance_std": 0.0
+              },
+              {
                 "feature": "is_long_weekend",
+                "importance_mean": 0.0,
+                "importance_std": 0.0
+              },
+              {
+                "feature": "consecutive_off_days",
+                "importance_mean": 0.0,
+                "importance_std": 0.0
+              },
+              {
+                "feature": "is_first_working_day_after_holiday",
                 "importance_mean": 0.0,
                 "importance_std": 0.0
               },

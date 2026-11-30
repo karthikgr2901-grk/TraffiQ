@@ -45,10 +45,11 @@ class TestDatasetsAndML(unittest.TestCase):
     def test_model_activation_roundtrip(self):
         meta_v1 = activate_model_version("bengaluru", "bengaluru_daily", "v1.0.0", BASE_DIR / "ml" / "artifacts")
         self.assertEqual(meta_v1["version"], "v1.0.0")
-        meta_v11 = activate_model_version("bengaluru", "bengaluru_daily", "v1.1.0", BASE_DIR / "ml" / "artifacts")
-        self.assertEqual(meta_v11["version"], "v1.1.0")
-        self.assertIn("ExtraTreesRegressor", meta_v11["candidate_comparison"])
-        self.assertIn("holiday_ablation", meta_v11)
+        meta_v12 = activate_model_version("bengaluru", "bengaluru_daily", "v1.2.0", BASE_DIR / "ml" / "artifacts")
+        self.assertEqual(meta_v12["version"], "v1.2.0")
+        self.assertIn("ExtraTreesRegressor", meta_v12["candidate_comparison"])
+        self.assertIn("holiday_ablation", meta_v12)
+        self.assertIn("pre_festival", meta_v12["slice_evaluation"])
 
     def test_hotspot_clustering_report_valid(self):
         hpath = BASE_DIR / "Data" / "metadata" / "hotspot_clustering_report.json"

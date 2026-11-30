@@ -6,6 +6,17 @@ import pandas as pd
 from sklearn.base import BaseEstimator, RegressorMixin
 
 
+class GlobalMeanRegressor(BaseEstimator, RegressorMixin):
+    """Global mean baseline regressor."""
+
+    def fit(self, X: pd.DataFrame, y: pd.Series):
+        self.global_mean_ = float(np.mean(np.asarray(y, dtype=float)))
+        return self
+
+    def predict(self, X: pd.DataFrame) -> np.ndarray:
+        return np.full(len(X), self.global_mean_, dtype=float)
+
+
 class GroupMeanRegressor(BaseEstimator, RegressorMixin):
     """Simple baseline regressor predicting the historical mean per group key."""
 

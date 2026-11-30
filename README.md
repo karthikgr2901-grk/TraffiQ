@@ -10,12 +10,12 @@ TraffiQ is a map-centric urban mobility intelligence platform for **Bengaluru, K
 ## Key Features
 
 - **5-Tab Streamlined Public Navigation + Upper-Right Admin Access**:
-  1. **Control Map (`/`)**: 3-panel Liquid Glass workspace featuring interactive Bengaluru map layers (area predictions, BTP congestion hotspots, verified alerts, optional licensed satellite layer), Travel Period Best Time selection, hourly forecast chart, and commuter-friendly guidance.
-  2. **Forecast & Calendar (`/prediction`, `/peak-hours`, `/calendar`)**: Bengaluru area & road predictions (`LOW`, `NEUTRAL`, `HIGH`), period-aware Best Time optimization (`All Day`, `Morning`, `Afternoon`, `Evening`, `Custom`) with IST elapsed-hour exclusion, Karnataka DPAR 2026 holiday detection, and long-weekend forecasting.
-  3. **Journey Planner (`/journey`)**: Configurable Nominatim + Bengaluru dataset geocoding, mode-specific FOSSGIS OSRM road routing (`car`, `walking`, `cycling`), BMRCL Namma Metro graph search (`A*`/`Dijkstra`/`BFS`), BMTC bus route lookup, explicit `unsupported` reporting for motorcycle without car-route relabelling, and incident warnings.
-  4. **Alerts & Feeds (`/news`, `/feed`)**: Administrator-verified Bengaluru traffic alerts with images, external source links, automatic expiry/cleanup, and official Bengaluru Police / BMRCL / BMTC feeds.
+  1. **Control Map (`/`)**: 3-panel Liquid Glass workspace with custom SVG branding, automatic browser geolocation (`Haversine` nearest-area matching via `/api/location/nearest`), `Asia/Kolkata` live date/hour defaults, interactive Bengaluru map layers (Google Maps JS + Traffic Layer when `GOOGLE_MAPS_BROWSER_KEY` is configured, automatic OSM/Leaflet road map fallback otherwise, no satellite toggle), Travel Period Best Time selection, hourly forecast chart, and commuter-friendly guidance.
+  2. **Forecast & Calendar (`/prediction`, `/peak-hours`, `/calendar`)**: Bengaluru area & road predictions (`LOW`, `NEUTRAL`, `HIGH`) via per-area normalized BTP 168-hr diurnal profiles fused with daily ML baselines (`v1.2.0`), period-aware Best Time optimization (`Daytime (08:00 - 21:00)`, `Full Day (00:00 - 24:00)`, `Morning`, `Afternoon`, `Evening`, `Night`, `Custom`) with IST elapsed-hour exclusion, Karnataka DPAR 2026 holiday detection, long-weekend forecasting, and dual calendar modes (`Selected Hour Forecast` vs `Daily Average Regime`).
+  3. **Journey Planner (`/journey`)**: Google Geocoding + Google Routes v2 (`TRAFFIC_AWARE` when `GOOGLE_MAPS_SERVER_KEY` is set) with automatic Nominatim/dataset geocoding + FOSSGIS OSRM road routing fallback (`car`, `walking`, `cycling`), BMRCL Namma Metro graph search (`A*`/`Dijkstra`/`BFS`), BMTC bus route lookup, explicit `unsupported` reporting for motorcycle without car-route relabelling, and incident warnings.
+  4. **Alerts & Feeds (`/news`, `/feed`)**: Administrator-verified Bengaluru traffic alerts with high-quality images, uncropped `object-fit: contain` rendering + full-screen zoom/pan lightbox (`#nwLightbox`), automatic expiry/cleanup, 5 deduplicated official Bengaluru agency cards, and curated traffic advisories.
   5. **About TraffiQ (`/about`)**: Project purpose, how TraffiQ works, Bengaluru dataset acknowledgements, documented limitations, Privacy Policy (`/privacy`), and Terms of Use (`/terms`).
-- **Backend AI & ML Pipeline (`ml/`, `app/ai/`)**: Chronological & spatial group-aware splitting (`v1.0.0` + `v1.1.0` with `ExtraTreesRegressor`, `HistGradientBoostingRegressor`, `RandomForestRegressor`, `GradientBoostingRegressor`, `Ridge`, `RoadMeanBaseline`, holiday-feature ablation, K-Means hotspot clustering, Knowledge Base + Forward/Backward Chaining + BFS/Dijkstra/A*).
+- **Backend AI & ML Pipeline (`ml/`, `app/ai/`)**: Chronological & spatial group-aware splitting (`v1.0.0`, `v1.1.0`, `v1.2.0` with `RoadMeanBaseline`, `AreaDayOfWeekBaseline`, `HistGradientBoostingRegressor`, `ExtraTreesRegressor`, `RandomForestRegressor`, `GradientBoostingRegressor`, `Ridge`, `GlobalMeanBaseline`, expanded 26-feature seasonal/pre-festival/post-festival schema, K-Means hotspot clustering, Knowledge Base + Forward/Backward Chaining + BFS/Dijkstra/A*). See [docs/GOOGLE_MAPS_SETUP.md](docs/GOOGLE_MAPS_SETUP.md), [docs/CALENDAR_FORECASTING.md](docs/CALENDAR_FORECASTING.md), and [docs/UI_DESIGN_SYSTEM.md](docs/UI_DESIGN_SYSTEM.md).
 - **Secure Single-Administrator Portal (`/admin`, `/admin/login`)**: Protected by a single administrator account, `scrypt` password hashes, CSRF tokens, sliding-window login rate limiting, SSRF URL validation, XSS sanitization, and audit logs. Cities are automatically scoped to Bengaluru.
 
 ---
@@ -44,12 +44,15 @@ If `SECRET_KEY` is omitted from `.env`, TraffiQ generates a high-entropy server-
 Key environment variables:
 - `SECRET_KEY` — Flask session signing key
 - `APP_TIMEZONE` — Default `Asia/Kolkata`
-- `MAP_TILE_URL` / `MAP_TILE_ATTRIBUTION` — OpenStreetMap tile template
-- `SATELLITE_TILE_URL` / `SATELLITE_TILE_ATTRIBUTION` — Optional licensed satellite tile provider (disabled if blank)
-- `GEOCODING_API_URL` / `GEOCODING_USER_AGENT` — Nominatim endpoint
-- `ROAD_ROUTING_API_URL` / `ROAD_ROUTING_PROVIDER` — OSRM endpoint (default `https://router.project-osrm.org`)
+- `GOOGLE_MAPS_BROWSER_KEY` — Optional Google Maps JavaScript SDK browser key (HTTP-referrer restricted; powers Maps JS + live Traffic Layer)
+- `GOOGLE_MAPS_SERVER_KEY` — Optional Google Maps server key (never exposed to browser JS; powers Routes v2 & Geocoding)
+- `MAP_TILE_URL` / `MAP_TILE_ATTRIBUTION` — OpenStreetMap road tile fallback when `GOOGLE_MAPS_BROWSER_KEY` is blank
+- `GEOCODING_API_URL` / `GEOCODING_USER_AGENT` — Nominatim fallback endpoint
+- `ROAD_ROUTING_API_URL` / `ROAD_ROUTING_PROVIDER` — FOSSGIS OSRM fallback endpoint (default `https://routing.openstreetmap.de`)
 - `TRANSIT_ROUTING_API_URL` / `TRANSIT_GTFS_DIR` — Optional OpenTripPlanner endpoint or local GTFS directory (`Data/transit/<city_id>/`)
 - `X_BEARER_TOKEN` / `SOCIAL_FEED_API_KEY` — Optional official social API credentials
+
+See [docs/GOOGLE_MAPS_SETUP.md](docs/GOOGLE_MAPS_SETUP.md) for full Google Cloud key restrictions and billing details.
 
 ### 2. Install Dependencies (if using a fresh environment)
 ```powershell

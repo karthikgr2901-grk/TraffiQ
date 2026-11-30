@@ -53,12 +53,15 @@
       ? sources.map(s => `
         <div class="tq-section-flat">
           <div style="font-weight:600;">${TraffiQ.escapeHtml(s.organisation_name)}</div>
-          <div style="font-size:11.5px;color:#52636D;">${TraffiQ.escapeHtml(s.category)} | ${TraffiQ.escapeHtml(s.platform)}</div>
-          <div style="font-size:11px;color:#52636D;margin:4px 0;">Status: ${TraffiQ.escapeHtml(s.last_status || 'configured')}${s.last_successful_refresh ? ' (Refreshed ' + s.last_successful_refresh.slice(0, 16) + ')' : ''}</div>
-          <a href="${TraffiQ.escapeHtml(s.account_url)}" target="_blank" rel="noopener noreferrer" class="tq-btn tq-btn-secondary tq-btn-sm">Visit Official Source</a>
+          <div style="font-size:11.5px;color:#526875;">${TraffiQ.escapeHtml(s.category)} | ${TraffiQ.escapeHtml(s.verified_handle || s.platform)}</div>
+          <div style="font-size:11px;color:#526875;margin:4px 0;">Status: ${TraffiQ.escapeHtml(s.last_status || 'configured')}${s.last_successful_refresh ? ' (Refreshed ' + s.last_successful_refresh.slice(0, 16) + ')' : ''}</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <a href="${TraffiQ.escapeHtml(s.account_url)}" target="_blank" rel="noopener noreferrer" class="tq-btn tq-btn-secondary tq-btn-sm">Official Website</a>
+            ${s.configuration_reference && s.configuration_reference !== s.account_url ? `<a href="${TraffiQ.escapeHtml(s.configuration_reference)}" target="_blank" rel="noopener noreferrer" class="tq-btn tq-btn-secondary tq-btn-sm">${TraffiQ.escapeHtml(s.verified_handle || 'X / Official Feed')}</a>` : ''}
+          </div>
         </div>
       `).join('')
-      : '<div class="tq-notice">No official feed sources configured for this city yet.</div>';
+      : '<div class="tq-notice">No official feed sources configured yet.</div>';
 
     const cap = (itemRes.status && itemRes.status.platform_capabilities) || {};
     document.getElementById('fdPlatformBanner').innerHTML = `

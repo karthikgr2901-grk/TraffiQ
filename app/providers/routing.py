@@ -1,11 +1,19 @@
 """Configurable road routing provider adapter with dedicated mode endpoints and speed sanity checks."""
 from __future__ import annotations
 
+from datetime import datetime, timezone
+import json
+import urllib.error
+import urllib.request
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from flask import current_app
 
 from app.providers.base import http_get_json
+
+
+IST_TZ = ZoneInfo("Asia/Kolkata")
 
 
 # Profiles genuinely supported by FOSSGIS OSRM dedicated routing instances
@@ -81,6 +89,105 @@ def _build_osrm_url(base_url: str, provider: str, mode: str, src_lat: float, src
     return f"{base_url}/route/v1/{profile}/{coords}{query}"
 
 
+def _fetch_google_routes(
+    src_lat: float,
+    src_lon: float,
+    dst_lat: float,
+    dst_lon: float,
+    mode: str,
+    alternatives: bool,
+    departure_iso: str | None = None,
+) -> dict[str, Any]:
+    """Query Google Routes API v2 (computeRoutes) safely when GOOGLE_MAPS_SERVER_KEY is configured."""
+    server_key = (current_app.config.get("GOOGLE_MAPS_SERVER_KEY") or "").strip()
+    if not server_key:
+        return {"status": "unconfigured", "mode": mode, "routes": [], "error": "GOOGLE_MAPS_SERVER_KEY not configured."}
+
+    travel_map = {"car": "DRIVE", "walking": "WALK", "cycling": "BICYCLE"}
+    if mode not in travel_map:
+        return {"status": "unsupported", "mode": mode, "routes": [], "error": f"Google Routes does not support {mode}."}
+
+    body: dict[str, Any] = {
+        "origin": {"location": {"latLng": {"latitude": src_lat, "longitude": src_lon}}},
+        "destination": {"location": {"latLng": {"latitude": dst_lat, "longitude": dst_lon}}},
+        "travelMode": travel_map[mode],
+        "polylineEncoding": "GEO_JSON_LINESTRING",
+        "computeAlternativeRoutes": bool(alternatives),
+        "units": "METRIC",
+    }
+    if mode == "car":
+        body["routingPreference"] = "TRAFFIC_AWARE"
+        if departure_iso:
+            try:
+                dep_dt = datetime.fromisoformat(departure_iso)
+                if dep_dt.tzinfo is None:
+                    dep_dt = dep_dt.replace(tzinfo=IST_TZ)
+                now_utc = datetime.now(timezone.utc)
+                if dep_dt.astimezone(timezone.utc) > now_utc:
+                    body["departureTime"] = dep_dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+                    body["trafficModel"] = "BEST_GUESS"
+            except ValueError:
+                pass
+
+    req = urllib.request.Request(
+        "https://routes.googleapis.com/directions/v2:computeRoutes",
+        data=json.dumps(body).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "X-Goog-Api-Key": server_key,
+            "X-Goog-FieldMask": "routes.duration,routes.distanceMeters,routes.polyline.geoJsonLinestring,routes.description",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=8.0) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        err_txt = exc.read().decode("utf-8", errors="ignore")[:240]
+        return {"status": "auth_error" if exc.code in {401, 403} else "unavailable", "mode": mode, "routes": [], "error": f"Google Routes HTTP {exc.code}: {err_txt}"}
+    except Exception as exc:
+        return {"status": "unavailable", "mode": mode, "routes": [], "error": str(exc)}
+
+    raw_routes = payload.get("routes") or []
+    out_routes = []
+    max_spd = MAX_MODE_SPEED_KMPH.get(mode, 130.0)
+    for idx, r in enumerate(raw_routes):
+        geom = r.get("polyline", {}).get("geoJsonLinestring")
+        dist_m = float(r.get("distanceMeters") or 0.0)
+        dur_str = str(r.get("duration") or "0s").rstrip("s")
+        try:
+            dur_s = float(dur_str)
+        except ValueError:
+            dur_s = 0.0
+        if not geom or dist_m <= 0 or dur_s <= 0:
+            continue
+        dist_km = dist_m / 1000.0
+        avg_spd = dist_km / (dur_s / 3600.0)
+        if avg_spd > max_spd:
+            continue
+        out_routes.append({
+            "route_index": idx,
+            "mode": mode,
+            "profile": travel_map[mode].lower(),
+            "distance_km": round(dist_km, 2),
+            "duration_min": round(dur_s / 60.0, 1),
+            "avg_speed_kmph": round(avg_spd, 1),
+            "geometry": geom,
+            "legs": [{
+                "mode": mode,
+                "distance_km": round(dist_km, 2),
+                "duration_min": round(dur_s / 60.0, 1),
+                "summary": r.get("description") or "Google Routes corridor",
+                "steps_count": len(geom.get("coordinates", [])),
+            }],
+            "estimate_type": "traffic_aware_google_estimate" if mode == "car" else "google_standard_mode_estimate",
+            "data_source": "Google Routes API (TRAFFIC_AWARE)" if mode == "car" else f"Google Routes API ({travel_map[mode]})",
+        })
+    if not out_routes:
+        return {"status": "no_route", "mode": mode, "routes": [], "error": "Google Routes returned no valid geometry."}
+    return {"status": "ok", "mode": mode, "provider": "google_routes", "routes": out_routes}
+
+
 def fetch_road_routes(
     src_lat: float,
     src_lon: float,
@@ -88,8 +195,9 @@ def fetch_road_routes(
     dst_lon: float,
     mode: str = "car",
     alternatives: bool = True,
+    departure_iso: str | None = None,
 ) -> dict[str, Any]:
-    """Query configured road routing API and validate mode-specific speeds & geometries."""
+    """Query Google Routes API v2 if configured (with OSRM fallback) and validate mode-specific speeds."""
     provider = current_app.config.get("ROAD_ROUTING_PROVIDER", "osrm_multimode").lower()
     base_url = (current_app.config.get("ROAD_ROUTING_API_URL") or "").rstrip("/")
 
@@ -98,7 +206,7 @@ def fetch_road_routes(
             "status": "unsupported",
             "mode": mode,
             "routes": [],
-            "error": "Motorcycle/scooter routing is unsupported on OSRM (requires Valhalla or GraphHopper motorcycle profile); car routes are not relabelled.",
+            "error": "Motorcycle/scooter routing is unsupported on OSRM/Google Routes here (requires Valhalla or GraphHopper motorcycle profile); car routes are not relabelled.",
         }
 
     if mode not in OSRM_PROFILE_MAP:
@@ -109,12 +217,21 @@ def fetch_road_routes(
             "error": f"Mode '{mode}' is not a road routing profile.",
         }
 
+    # Try Google Routes API first if server key is configured
+    g_server_key = (current_app.config.get("GOOGLE_MAPS_SERVER_KEY") or "").strip()
+    google_note = None
+    if g_server_key and mode in {"car", "walking", "cycling"}:
+        gres = _fetch_google_routes(src_lat, src_lon, dst_lat, dst_lon, mode, alternatives, departure_iso=departure_iso)
+        if gres["status"] == "ok":
+            return gres
+        google_note = gres.get("error")
+
     if not base_url:
         return {
             "status": "unavailable",
             "mode": mode,
             "routes": [],
-            "error": "ROAD_ROUTING_API_URL is not configured.",
+            "error": google_note or "ROAD_ROUTING_API_URL is not configured.",
         }
 
     # Note: router.project-osrm.org only hosts driving; refuse walking/cycling if pointed at it

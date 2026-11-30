@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 36" width="160" height="36" role="img" aria-label="TraffiQ - Smart Traffic. Smarter Decisions.">
+  <rect x="0" y="0" width="36" height="36" rx="9" fill="rgba(255,255,255,0.12)" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
+  <path d="M18 7.5 A10.5 10.5 0 1 0 28.5 18 A10.5 10.5 0 0 0 18 7.5 Z" fill="none" stroke="#F0F7FA" stroke-width="3"/>
+  <path d="M13 21.5 C15.2 17.5 18.2 15.2 22.8 14.2" fill="none" stroke="#53B3CF" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M21 21.8 L28.2 28.8" fill="none" stroke="#29956A" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="22.8" cy="14.2" r="2.2" fill="#29956A"/>
+  <text x="46" y="24" font-family="'IBM Plex Sans', system-ui, sans-serif" font-size="19" font-weight="700" letter-spacing="-0.4" fill="#F0F7FA">Traffi<tspan fill="#53B3CF">Q</tspan></text>
+</svg>

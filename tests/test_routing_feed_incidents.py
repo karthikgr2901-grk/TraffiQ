@@ -88,7 +88,8 @@ class TestRoutingFeedAndSecurity(unittest.TestCase):
 
     def test_official_feed_registry_and_ssrf_xss(self):
         src = self.client.get("/api/feed/sources?city_id=bengaluru").get_json()["sources"]
-        self.assertGreaterEqual(len(src), 6)
+        self.assertGreaterEqual(len(src), 4)
+        self.assertLessEqual(len(src), 6)
         ok1, _ = validate_external_url("http://127.0.0.1:8080/secret", allow_empty=False)
         ok2, _ = validate_external_url("http://169.254.169.254/latest/meta-data/", allow_empty=False)
         ok4, _ = validate_external_url("https://btp.gov.in/", allow_empty=False)

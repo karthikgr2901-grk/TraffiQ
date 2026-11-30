@@ -1,6 +1,7 @@
 """Idempotent database seeding from verified datasets, holiday calendars, and ML artifacts."""
 from __future__ import annotations
 
+import hashlib
 import json
 from datetime import datetime, timezone
 from pathlib import Path
@@ -169,20 +170,49 @@ CITY_CONFIGS = [
 ]
 
 OFFICIAL_FEED_SOURCES = [
-    ("bengaluru", "Bengaluru Traffic Police (Official Portal)", "Official Portal", "https://btp.gov.in/", "btp.gov.in", "official_portal", "Traffic Police"),
-    ("bengaluru", "Bengaluru Traffic Police (@blrcitytraffic)", "X / Twitter", "https://x.com/blrcitytraffic", "@blrcitytraffic", "official_profile", "Traffic Police"),
-    ("bengaluru", "Bengaluru City Police", "Official Portal", "https://bcp.karnataka.gov.in/", "bcp.karnataka.gov.in", "official_portal", "City Police"),
-    ("bengaluru", "BMRCL Namma Metro (Official Portal)", "Official Portal", "https://english.bmrc.co.in/", "english.bmrc.co.in", "official_portal", "Metro"),
-    ("bengaluru", "BMRCL Namma Metro (@cpronammametro)", "X / Twitter", "https://x.com/cpronammametro", "@cpronammametro", "official_profile", "Metro"),
-    ("bengaluru", "BMTC (Official Portal)", "Official Portal", "https://mybmtc.karnataka.gov.in/", "mybmtc.karnataka.gov.in", "official_portal", "Bus"),
-    ("bengaluru", "BMTC (@BMTC_BENGALURU)", "X / Twitter", "https://x.com/BMTC_BENGALURU", "@BMTC_BENGALURU", "official_profile", "Bus"),
-    ("chennai", "Greater Chennai Police Traffic", "Official Portal", "https://eservices.tnpolice.gov.in/", "eservices.tnpolice.gov.in", "official_portal", "Traffic Police"),
-    ("chennai", "Chennai Metro Rail Limited (CMRL)", "Official Portal", "https://chennaimetrorail.org/", "chennaimetrorail.org", "official_portal", "Metro"),
-    ("delhi", "Delhi Traffic Police", "Official Portal", "https://traffic.delhipolice.gov.in/", "traffic.delhipolice.gov.in", "official_portal", "Traffic Police"),
-    ("delhi", "Delhi Metro Rail Corporation (DMRC)", "Official Portal", "https://www.delhimetrorail.com/", "delhimetrorail.com", "official_portal", "Metro"),
-    ("hyderabad", "Hyderabad Traffic Police", "Official Portal", "https://traffic.htp.gov.in/", "traffic.htp.gov.in", "official_portal", "Traffic Police"),
-    ("mumbai", "Mumbai Traffic Police", "Official Portal", "https://trafficpolicemumbai.mahapolice.gov.in/", "trafficpolicemumbai.mahapolice.gov.in", "official_portal", "Traffic Police"),
-    ("pune", "Pune City Police", "Official Portal", "https://punepolice.gov.in/", "punepolice.gov.in", "official_portal", "Traffic Police"),
+    ("bengaluru", "Bengaluru Traffic Police (BTP)", "Official Portal & X", "https://btp.gov.in/", "@blrcitytraffic", "official_portal", "Traffic Police", "https://x.com/blrcitytraffic"),
+    ("bengaluru", "Bengaluru City Police (BCP)", "Official Portal & X", "https://bcp.karnataka.gov.in/", "@BlrCityPolice", "official_portal", "City Police", "https://x.com/BlrCityPolice"),
+    ("bengaluru", "BMRCL (Namma Metro)", "Official Portal & X", "https://english.bmrc.co.in/", "@cpronammametro", "official_portal", "Metro", "https://x.com/cpronammametro"),
+    ("bengaluru", "BMTC (Bengaluru Metropolitan Transport Corp)", "Official Portal & X", "https://mybmtc.karnataka.gov.in/", "@BMTC_BENGALURU", "official_portal", "Bus", "https://x.com/BMTC_BENGALURU"),
+    ("bengaluru", "Bangalore Development Authority (BDA)", "Official Portal", "https://bdabangalore.org/", "bdabangalore.org", "official_portal", "Road Infrastructure", "https://bdabangalore.org/"),
+    ("chennai", "Greater Chennai Police Traffic", "Official Portal", "https://eservices.tnpolice.gov.in/", "eservices.tnpolice.gov.in", "official_portal", "Traffic Police", None),
+    ("chennai", "Chennai Metro Rail Limited (CMRL)", "Official Portal", "https://chennaimetrorail.org/", "chennaimetrorail.org", "official_portal", "Metro", None),
+    ("delhi", "Delhi Traffic Police", "Official Portal", "https://traffic.delhipolice.gov.in/", "traffic.delhipolice.gov.in", "official_portal", "Traffic Police", None),
+    ("delhi", "Delhi Metro Rail Corporation (DMRC)", "Official Portal", "https://www.delhimetrorail.com/", "delhimetrorail.com", "official_portal", "Metro", None),
+    ("hyderabad", "Hyderabad Traffic Police", "Official Portal", "https://traffic.htp.gov.in/", "traffic.htp.gov.in", "official_portal", "Traffic Police", None),
+    ("mumbai", "Mumbai Traffic Police", "Official Portal", "https://trafficpolicemumbai.mahapolice.gov.in/", "trafficpolicemumbai.mahapolice.gov.in", "official_portal", "Traffic Police", None),
+    ("pune", "Pune City Police", "Official Portal", "https://punepolice.gov.in/", "punepolice.gov.in", "official_portal", "Traffic Police", None),
+]
+
+VERIFIED_BENGALURU_CURATED_ITEMS = [
+    (
+        "Bengaluru Traffic Police (BTP)",
+        "https://btp.gov.in/",
+        "Traffic Diversion",
+        "2026-11-06T08:00:00+05:30",
+        "Ballari Road 18-month elevated corridor advisory (UAS Quarters to Mekhri Circle): goods vehicles and KSRTC/private buses diverted; KIA airport commuters advised Cantonment-Tannery Rd-Nagawara Rd or BEL Circle-ORR bypasses.",
+    ),
+    (
+        "Bengaluru Traffic Police (BTP)",
+        "https://x.com/blrcitytraffic",
+        "Official Traffic Advisory",
+        "2026-11-12T09:00:00+05:30",
+        "Enforced no-parking corridors and lane regulation along Ballari Road, Palace Road, Jayamahal Road, Nandidurga Road, and C.V. Raman Road around elevated corridor works.",
+    ),
+    (
+        "BMRCL (Namma Metro)",
+        "https://english.bmrc.co.in/",
+        "Metro Update",
+        "2026-11-18T10:30:00+05:30",
+        "Namma Metro Pink Line Bannerghatta corridor elevated section updates alongside Purple and Green Line rolling-stock peak-hour capacity upgrades.",
+    ),
+    (
+        "BMTC (Bengaluru Metropolitan Transport Corp)",
+        "https://mybmtc.karnataka.gov.in/",
+        "Bus Feeder Integration",
+        "2026-11-20T11:00:00+05:30",
+        "BMTC mini-bus metro feeder deployment and NCMC Common Mobility Card integration supporting last-mile links to Bengaluru metro stations.",
+    ),
 ]
 
 
@@ -308,9 +338,13 @@ def seed_database(db_path: Path) -> None:
         for hdate, hname in KARNATAKA_DPAR_2026:
             conn.execute(
                 """
-                INSERT OR IGNORE INTO holidays
+                INSERT INTO holidays
                 (region, holiday_name, holiday_date, category, source, verification_status)
                 VALUES ('KA', ?, ?, 'Government of Karnataka General Holiday', 'Karnataka DPAR Notification No. DPAR 16 HHL 2025', 'verified')
+                ON CONFLICT(region, holiday_date, holiday_name) DO UPDATE SET
+                  category = excluded.category,
+                  source = excluded.source,
+                  verification_status = 'verified'
                 """,
                 (hname, hdate),
             )
@@ -321,16 +355,55 @@ def seed_database(db_path: Path) -> None:
             (json.dumps(CITY_CONFIGS[0]["capabilities"]),),
         )
 
-        # 7. Official feed sources (never fake social posts!)
-        for cid, org, plat, url, handle, itype, cat in OFFICIAL_FEED_SOURCES:
+        # 7. Official feed sources (deduplicate Bengaluru legacy entries & group multi-platform links cleanly)
+        for cid, org, plat, url, handle, itype, cat, ref_url in OFFICIAL_FEED_SOURCES:
             conn.execute(
                 """
                 INSERT OR IGNORE INTO feed_sources
-                (city_id, organisation_name, platform, account_url, verified_handle, integration_type, category, attribution, enabled, last_status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 'official_link_ready')
+                (city_id, organisation_name, platform, account_url, verified_handle, integration_type, configuration_reference, category, attribution, enabled, last_status)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 'official_link_ready')
                 """,
-                (cid, org, plat, url, handle, itype, cat, f"Official source: {org}"),
+                (cid, org, plat, url, handle, itype, ref_url, cat, f"Official verified source: {org}"),
             )
+
+        # Remove superseded duplicate Bengaluru feed_sources once canonical grouped rows exist
+        canonical_pairs = {(org, plat) for cid, org, plat, *_ in OFFICIAL_FEED_SOURCES if cid == "bengaluru"}
+        existing_blr = conn.execute(
+            "SELECT id, organisation_name, platform FROM feed_sources WHERE city_id = 'bengaluru'"
+        ).fetchall()
+        for r in existing_blr:
+            if (r["organisation_name"], r["platform"]) not in canonical_pairs:
+                # Re-point any historical feed_items to the canonical source with matching org if present
+                canon = conn.execute(
+                    "SELECT id FROM feed_sources WHERE city_id = 'bengaluru' AND organisation_name = ? AND platform != ? LIMIT 1",
+                    (r["organisation_name"], r["platform"]),
+                ).fetchone()
+                if canon:
+                    conn.execute("UPDATE feed_items SET source_id = ? WHERE source_id = ?", (canon["id"], r["id"]))
+                has_items = conn.execute("SELECT COUNT(*) FROM feed_items WHERE source_id = ?", (r["id"],)).fetchone()[0]
+                if not has_items:
+                    conn.execute("DELETE FROM feed_sources WHERE id = ?", (r["id"],))
+
+        # Keep curated official Bengaluru news summaries present without duplicates
+        for org_name, post_url, tcat, pub_dt, summary in VERIFIED_BENGALURU_CURATED_ITEMS:
+            s_row = conn.execute(
+                "SELECT id FROM feed_sources WHERE city_id = 'bengaluru' AND organisation_name = ?",
+                (org_name,),
+            ).fetchone()
+            if s_row:
+                exists = conn.execute(
+                    "SELECT id FROM feed_items WHERE source_id = ? AND canonical_post_url = ? AND permitted_preview = ?",
+                    (s_row["id"], post_url, summary),
+                ).fetchone()
+                if not exists:
+                    conn.execute(
+                        """
+                        INSERT OR IGNORE INTO feed_items
+                        (source_id, external_post_id, publication_datetime, permitted_preview, canonical_post_url, traffic_category, retrieval_datetime, availability_status)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, 'available')
+                        """,
+                        (s_row["id"], f"curated_{hashlib.sha256(summary.encode('utf-8')).hexdigest()[:12]}", pub_dt, summary, post_url, tcat, now_iso),
+                    )
 
         conn.commit()
     finally:

@@ -57,6 +57,7 @@
   const mpDate = document.getElementById('mpDate');
   const mpHour = document.getElementById('mpHour');
   mpDate.value = TraffiQ.todayIso();
+  mpHour.value = String(TraffiQ.currentIstHour());
 
   async function inspectMarker(areaName) {
     const cityId = TraffiQ.getSelectedCity();
@@ -115,7 +116,12 @@
 
   document.addEventListener('DOMContentLoaded', async () => {
     const cfg = await TraffiQ.apiFetch('/api/map/config');
-    mapCtrl = TraffiQMap.createMap('dedicatedTrafficMap', { tileUrl: cfg.tile_url, tileAttribution: cfg.tile_attribution });
+    mapCtrl = await TraffiQMap.createMapAsync('dedicatedTrafficMap', {
+      provider: cfg.provider,
+      googleMapsBrowserKey: cfg.google_maps_browser_key,
+      tileUrl: cfg.tile_url,
+      tileAttribution: cfg.tile_attribution,
+    });
     await loadMapData();
 
     document.getElementById('mpRefreshBtn').addEventListener('click', loadMapData);

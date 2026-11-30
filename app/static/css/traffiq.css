@@ -1,16 +1,24 @@
 /* TraffiQ Design System — Refined Liquid Glass Bengaluru Mobility Platform */
 :root {
-  --tq-nav: rgba(20, 43, 56, 0.86);
+  --glass-surface: rgba(239, 248, 252, 0.52);
+  --glass-surface-strong: rgba(244, 249, 252, 0.78);
+  --glass-dark: rgba(20, 43, 56, 0.78);
+  --glass-border: rgba(255, 255, 255, 0.58);
+  --glass-highlight: rgba(255, 255, 255, 0.74);
+  --glass-blur: 20px;
+  --glass-radius: 16px;
+
+  --tq-nav: var(--glass-dark);
   --tq-nav-solid: #142B38;
-  --tq-glass: rgba(255, 255, 255, 0.62);
-  --tq-glass-strong: rgba(255, 255, 255, 0.78);
-  --tq-glass-subtle: rgba(240, 247, 250, 0.54);
-  --tq-glass-border: rgba(220, 233, 238, 0.92);
-  --tq-border: #DCE9EE;
-  --tq-text: #152A35;
+  --tq-glass: var(--glass-surface);
+  --tq-glass-strong: var(--glass-surface-strong);
+  --tq-glass-subtle: rgba(240, 247, 250, 0.42);
+  --tq-glass-border: var(--glass-border);
+  --tq-border: rgba(220, 233, 238, 0.85);
+  --tq-text: #142A35;
   --tq-text-muted: #526875;
-  --tq-primary: #287B96;
-  --tq-primary-hover: #1E6178;
+  --tq-primary: #247A97;
+  --tq-primary-hover: #1B6078;
   --tq-accent: #536D7A;
 
   --tq-low: #29956A;
@@ -22,10 +30,10 @@
   --tq-unknown: #8B9BA5;
   --tq-unknown-bg: rgba(235, 241, 244, 0.85);
 
-  --tq-radius: 16px;
+  --tq-radius: var(--glass-radius);
   --tq-radius-sm: 11px;
-  --tq-blur: blur(22px) saturate(170%);
-  --tq-shadow: 0 12px 34px rgba(20, 43, 56, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --tq-blur: blur(20px) saturate(165%);
+  --tq-shadow: 0 12px 34px rgba(20, 43, 56, 0.10), inset 0 1px 0 var(--glass-highlight);
   --tq-font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -38,10 +46,10 @@ html, body {
   padding: 0;
   min-height: 100%;
   background:
-    radial-gradient(circle at 12% 16%, rgba(40, 123, 150, 0.16) 0%, transparent 44%),
-    radial-gradient(circle at 86% 14%, rgba(41, 149, 106, 0.11) 0%, transparent 40%),
-    radial-gradient(circle at 70% 86%, rgba(83, 109, 122, 0.13) 0%, transparent 46%),
-    #F0F7FA;
+    radial-gradient(circle at 12% 16%, rgba(36, 122, 151, 0.18) 0%, transparent 45%),
+    radial-gradient(circle at 86% 14%, rgba(41, 149, 106, 0.12) 0%, transparent 40%),
+    radial-gradient(circle at 70% 86%, rgba(83, 109, 122, 0.15) 0%, transparent 46%),
+    #DCE9EE;
   background-attachment: fixed;
   color: var(--tq-text);
   font-family: var(--tq-font);
@@ -200,12 +208,12 @@ a:hover { text-decoration: underline; }
   text-decoration: none;
 }
 
-/* ---------- Streamlined 6-Tab Liquid Glass Subnav ---------- */
+/* ---------- Streamlined 5-Tab Liquid Glass Subnav ---------- */
 .tq-subnav {
-  background: rgba(255, 255, 255, 0.56);
+  background: rgba(244, 249, 252, 0.56);
   backdrop-filter: var(--tq-blur);
   -webkit-backdrop-filter: var(--tq-blur);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.62);
+  border-bottom: 1px solid var(--glass-border);
   padding: 7px 18px;
   display: flex;
   align-items: center;
@@ -797,6 +805,84 @@ a:hover { text-decoration: underline; }
     border-radius: var(--tq-radius);
     justify-content: center;
   }
+}
+
+/* ---------- Traffic News Full Aspect Image & Lightbox Viewer ---------- */
+.tq-news-img-wrap {
+  position: relative;
+  width: 100%;
+  background: rgba(20, 43, 56, 0.06);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 10px;
+  text-align: center;
+}
+.tq-news-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 460px;
+  object-fit: contain;
+  margin: 0 auto;
+  cursor: zoom-in;
+  background: transparent;
+}
+.tq-news-img-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgba(20, 43, 56, 0.72);
+  color: #F0F7FA;
+  font-size: 11.5px;
+}
+
+.tq-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  background: rgba(14, 29, 39, 0.90);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: none;
+  flex-direction: column;
+}
+.tq-lightbox.open { display: flex; }
+.tq-lightbox-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px;
+  background: rgba(20, 43, 56, 0.88);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  color: #F0F7FA;
+}
+.tq-lightbox-stage {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  touch-action: pan-x pan-y pinch-zoom;
+  cursor: grab;
+}
+.tq-lightbox-stage.zoomed {
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+.tq-lightbox-img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  transform-origin: top left;
+  transition: transform 0.14s ease-out;
+  border-radius: 8px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {

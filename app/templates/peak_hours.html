@@ -26,10 +26,12 @@
       <div class="tq-form-group" style="margin-bottom:0;">
         <label class="tq-label" for="pkPeriod">Travel Period</label>
         <select id="pkPeriod" class="tq-select">
-          <option value="all_day" selected>All Day (08:00 - 21:00)</option>
+          <option value="daytime" selected>Daytime (08:00 - 21:00)</option>
+          <option value="full_day">Full Day (00:00 - 24:00)</option>
           <option value="morning">Morning (06:00 - 11:00)</option>
           <option value="afternoon">Afternoon (12:00 - 16:00)</option>
           <option value="evening">Evening (17:00 - 22:00)</option>
+          <option value="night">Night (22:00 - 05:00)</option>
           <option value="custom">Custom Time Range</option>
         </select>
       </div>
@@ -131,7 +133,14 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    const periodMap = { all_day: [8, 21], morning: [6, 11], afternoon: [12, 16], evening: [17, 22] };
+    const periodMap = {
+      daytime: [8, 21],
+      full_day: [0, 23],
+      morning: [6, 11],
+      afternoon: [12, 16],
+      evening: [17, 22],
+      night: [22, 5],
+    };
     const pkPeriod = document.getElementById('pkPeriod');
     const pkStart = document.getElementById('pkStart');
     const pkEnd = document.getElementById('pkEnd');

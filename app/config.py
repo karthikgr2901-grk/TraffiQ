@@ -54,10 +54,11 @@ class Config:
     SESSION_COOKIE_SECURE = os.environ.get("SESSION_COOKIE_SECURE", "false").lower() == "true"
 
     # External provider adapters (all configurable via environment variables)
+    MAP_PROVIDER = os.environ.get("MAP_PROVIDER", "leaflet_osm").lower()
+    GOOGLE_MAPS_BROWSER_KEY = os.environ.get("GOOGLE_MAPS_BROWSER_KEY", "").strip()
+    GOOGLE_MAPS_SERVER_KEY = os.environ.get("GOOGLE_MAPS_SERVER_KEY", "").strip()
     MAP_TILE_URL = os.environ.get("MAP_TILE_URL", "https://tile.openstreetmap.org/{z}/{x}/{y}.png")
     MAP_TILE_ATTRIBUTION = os.environ.get("MAP_TILE_ATTRIBUTION", "&copy; OpenStreetMap contributors")
-    SATELLITE_TILE_URL = os.environ.get("SATELLITE_TILE_URL", "")
-    SATELLITE_TILE_ATTRIBUTION = os.environ.get("SATELLITE_TILE_ATTRIBUTION", "")
 
     GEOCODING_API_URL = os.environ.get("GEOCODING_API_URL", "https://nominatim.openstreetmap.org/search")
     GEOCODING_API_KEY = os.environ.get("GEOCODING_API_KEY", "")

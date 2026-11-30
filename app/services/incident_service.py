@@ -83,7 +83,14 @@ def save_news_image(file_storage: FileStorage | None) -> str | None:
             upload_dir.mkdir(parents=True, exist_ok=True)
             fname = f"{uuid.uuid4().hex}.{ext}"
             dest = upload_dir / fname
-            clean_img.save(dest, format=fmt)
+            save_kwargs: dict[str, Any] = {"format": fmt}
+            if fmt == "JPEG":
+                save_kwargs.update({"quality": 95, "subsampling": 0, "optimize": True})
+            elif fmt == "WEBP":
+                save_kwargs.update({"quality": 95, "method": 4})
+            elif fmt == "PNG":
+                save_kwargs.update({"optimize": True})
+            clean_img.save(dest, **save_kwargs)
             return f"uploads/news/{fname}"
     except (UnidentifiedImageError, OSError) as exc:
         raise ValueError(f"Invalid or corrupted image file: {exc}") from exc

@@ -5,9 +5,11 @@ import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
+from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 from app import create_app
+from app.providers.routing import fetch_road_routes
 from app.services.admin_service import enroll_admin
 from app.services.incident_service import create_incident
 from app.services.prediction_service import get_hourly_profile_and_best_time, predict_for_city_location
@@ -122,6 +124,96 @@ class TestBestTimeAndRefinement(unittest.TestCase):
         self.assertNotIn("Backward Chaining", adv["explanation"])
         self.assertNotIn("Rule R", adv["explanation"])
         self.assertIn("reasoning_trace", adv)  # internal reasoning trace retained
+
+    def test_temporal_hours_electronic_city_varies_not_flat_low(self):
+        hours_checked = [0, 3, 7, 9, 12, 15, 18, 20, 23]
+        scores = {}
+        cats = {}
+        for hr in hours_checked:
+            p = self.client.post("/api/predict", json={
+                "city_id": "bengaluru", "area_name": "Electronic City", "date": "2026-12-02", "hour": hr
+            }).get_json()
+            scores[hr] = p["predicted_congestion_level"]
+            cats[hr] = p["category"]
+        self.assertEqual(cats[3], "LOW")
+        self.assertEqual(cats[9], "NEUTRAL")
+        self.assertEqual(cats[18], "NEUTRAL")
+        self.assertGreater(scores[18], scores[3] + 15.0)
+
+    def test_calendar_festival_pre_post_long_weekend_and_modes(self):
+        cal_hr = self.client.get("/api/calendar/month?city_id=bengaluru&area_name=Electronic%20City&year=2026&month=12&hour=9&mode=hour").get_json()
+        cats = {d["category"] for d in cal_hr["days"]}
+        self.assertIn("NEUTRAL", cats)
+        self.assertIn("LOW", cats)
+        xmas_pre = next(d for d in cal_hr["days"] if d["date"] == "2026-12-23")
+        xmas = next(d for d in cal_hr["days"] if d["date"] == "2026-12-25")
+        xmas_post = next(d for d in cal_hr["days"] if d["date"] == "2026-12-26")
+        self.assertTrue(xmas_pre["is_pre_festival_window"])
+        self.assertTrue(xmas["is_holiday"])
+        self.assertTrue(xmas["is_long_weekend"])
+        self.assertTrue(xmas_post["is_post_festival_window"])
+
+        cal_daily = self.client.get("/api/calendar/month?city_id=bengaluru&area_name=Electronic%20City&year=2026&month=12&mode=daily").get_json()
+        self.assertEqual(cal_daily["mode"], "daily")
+        self.assertEqual(len(cal_daily["days"]), 31)
+
+    def test_travel_periods_include_full_day_and_night_with_inbounds_backup(self):
+        for pkey, valid_hrs in [("full_day", set(range(24))), ("night", {22, 23, 0, 1, 2, 3, 4, 5}), ("afternoon", {12, 13, 14, 15, 16})]:
+            r = self.client.post("/api/predict/best-time", json={
+                "city_id": "bengaluru", "area_name": "Whitefield", "date": "2026-12-02", "period": pkey
+            }).get_json()
+            s_hr = int(r["recommended_departure_window"][:2])
+            self.assertIn(s_hr, valid_hrs, f"Primary {s_hr} outside {pkey}")
+            if r.get("alternative_departure_window"):
+                alt_hr = int(r["alternative_departure_window"][:2])
+                self.assertIn(alt_hr, valid_hrs, f"Backup {alt_hr} outside {pkey}")
+
+    def test_nearest_geolocation_inside_outside_bengaluru(self):
+        r_in = self.client.get("/api/location/nearest?lat=12.971&lon=77.745").get_json()
+        self.assertTrue(r_in["within_bengaluru"])
+        self.assertEqual(r_in["nearest_area"], "Whitefield")
+
+        r_out = self.client.get("/api/location/nearest?lat=19.0760&lon=72.8777").get_json()
+        self.assertFalse(r_out["within_bengaluru"])
+        self.assertIsNone(r_out["nearest_area"])
+
+        r_bad = self.client.get("/api/location/nearest?lat=999&lon=77")
+        self.assertEqual(r_bad.status_code, 400)
+
+    def test_map_config_no_satellite_no_secret_and_google_fallback(self):
+        cfg = self.client.get("/api/map/config").get_json()
+        self.assertNotIn("satellite_tile_url", cfg)
+        self.assertNotIn("satellite_available", cfg)
+        self.assertEqual(cfg["provider"], "leaflet_osm")
+        self.assertTrue(cfg["config_notice"])
+
+        home_html = self.client.get("/").get_data(as_text=True)
+        self.assertNotIn("ovToggleSatellite", home_html)
+        self.assertIn("ovToggleTraffic", home_html)
+        self.assertIn("traffiq-logo-light.svg", home_html)
+
+        news_html = self.client.get("/news").get_data(as_text=True)
+        self.assertIn("nwLightbox", news_html)
+        self.assertIn("nwZoomInBtn", news_html)
+
+        for icon_path in ["/static/icons/favicon.svg", "/static/icons/traffiq-logo-light.svg", "/static/icons/traffiq-logo-dark.svg", "/static/icons/traffiq-mark.svg"]:
+            ir = self.client.get(icon_path)
+            self.assertEqual(ir.status_code, 200)
+            ir.close()
+
+        srcs = self.client.get("/api/feed/sources?city_id=bengaluru").get_json()["sources"]
+        names = [s["organisation_name"] for s in srcs]
+        self.assertEqual(len(names), len(set(names)))
+        self.assertLessEqual(len(names), 6)
+
+        # Simulate Google Routes HTTP 403 -> clean fallback to OSRM without raising
+        with self.app.app_context():
+            self.app.config["GOOGLE_MAPS_SERVER_KEY"] = "test-invalid-key"
+            with patch("app.providers.routing._fetch_google_routes", return_value={"status": "auth_error", "mode": "car", "routes": [], "error": "HTTP 403"}):
+                with patch("app.providers.routing.http_get_json", return_value=(False, None, "offline")):
+                    res = fetch_road_routes(12.9716, 77.5946, 12.9352, 77.6245, mode="car")
+                    self.assertEqual(res["status"], "unavailable")
+            self.app.config["GOOGLE_MAPS_SERVER_KEY"] = ""
 
 
 if __name__ == "__main__":

@@ -21,8 +21,17 @@ All raw datasets in `Data/` are preserved without modification. Inspection metad
   1. `bengaluru_daily`: Daily area/road congestion & volume model trained on the 8,936 daily CSV rows (`2022-01-01` to `2024-08-09`).
   2. `bengaluru_hourly_junctions`: Spatial hour-of-week profile model trained on the 93,744 real BTP hourly junction observations (`558` junctions), queried at each area's verified coordinates and clearly labelled as a recurring weekly junction profile.
 
-## 3. Data Quality Cleaning Actions
+## 3. Historical Statistical Verification (`Banglore_traffic_Dataset.csv`, 2022–2024)
+- **Overall Daily Distribution (`8,936` rows)**: Mean daily Congestion Level `80.82%`, mean speed `39.45 km/h`.
+- **Festival & Holiday Regime Averages (2022–2024)**:
+  - Ordinary working/non-festival days: `80.79%`
+  - Pre-festival window (`1–3` days prior): `81.10%`
+  - Public Holiday / Festival days: `79.84%`
+  - Post-festival window (`1–3` days after): `80.98%`
+- **Area Class Distribution Example (`Electronic City`)**: `43.1%` `LOW`, `44.0%` `NEUTRAL`, `12.9%` `HIGH`. Combined with multi-corridor `BENGALURU_ROAD_COORDS` (`Hosur Road`, `Silk Board Junction`) and per-area 65th-percentile BTP normalization, hourly predictions accurately reflect midnight/early-morning `LOW` drops vs office-hour `NEUTRAL`/`HIGH` peaks instead of collapsing flatly to `LOW`.
+
+## 4. Data Quality Cleaning Actions
 - Preserved genuine congestion peaks (`Congestion Level` up to 100.0, `Traffic Volume` up to 72,039) without trimming legitimate extremes.
 - Removed 7 invalid corridor segments in Delhi and 5 invalid segments in Pune with zero/missing speed or length.
-- Standardized area/road names and attached verified coordinates for Bengaluru's 8 areas and 16 roads from BTP junctions (`Data/bengaluru_hotspots.geojson`).
+- Standardized area/road names and attached verified coordinates for Bengaluru's 8 areas and 16 roads from BTP junctions (`Data/bengaluru_hotspots.geojson`), plus `Silk Board Junction` / `Electronic City` multi-corridor probing.
 - Imputed missing `free_flow_kmph` values in GeoJSON speed segments using training-split median imputation inside Scikit-learn pipelines.

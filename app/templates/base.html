@@ -32,13 +32,7 @@
 <body>
   <header class="tq-topbar">
     <a class="tq-brand" href="{{ url_for('pages.overview') }}" aria-label="TraffiQ Home">
-      <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
-        <rect width="32" height="32" rx="8" fill="rgba(255,255,255,0.14)"/>
-        <circle cx="15" cy="15" r="8" fill="none" stroke="#EFF4F6" stroke-width="2.5"/>
-        <path d="M18 18 L25 25" stroke="#53B3CF" stroke-width="3" stroke-linecap="round"/>
-        <circle cx="15" cy="15" r="2.6" fill="#48BB78"/>
-      </svg>
-      <span>TraffiQ</span>
+      <img src="{{ url_for('static', filename='icons/traffiq-logo-light.svg') }}" alt="TraffiQ" height="30" style="display:block;width:auto;">
       <span class="tq-brand-sub">Smart Traffic. Smarter Decisions.</span>
     </a>
 

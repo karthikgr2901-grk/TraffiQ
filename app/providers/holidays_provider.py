@@ -71,8 +71,8 @@ def get_verified_holidays_for_year(region: str, year: int) -> list[dict[str, Any
     return sorted(combined.values(), key=lambda x: x["holiday_date"])
 
 
-def get_date_calendar_context(target_date: date, region: str) -> dict[str, Any]:
-    """Return full holiday, weekend, and long-weekend context prioritizing authoritative DB records."""
+def get_authoritative_holiday_map(region: str = "KA") -> dict[date, str]:
+    """Build complete verified holiday date->name map prioritizing authoritative DPAR 2026 & DB entries."""
     db = get_db()
     rows = db.execute(
         "SELECT holiday_date, holiday_name, source FROM holidays WHERE region = ? AND verification_status = 'verified'",
@@ -85,63 +85,17 @@ def get_date_calendar_context(target_date: date, region: str) -> dict[str, Any]:
         if dpar_2026_present and r["holiday_date"].startswith("2026-") and "python-holidays" in (r["source"] or ""):
             continue
         try:
-            custom_map[date.fromisoformat(r["holiday_date"])] = r["holiday_name"]
+            custom_map[date.fromisoformat(str(r["holiday_date"])[:10])] = str(r["holiday_name"])
         except ValueError:
             continue
 
-    # If DPAR 2026 is present for KA, compute flags directly against authoritative KA 2026 holidays
-    if dpar_2026_present and target_date.year == 2026:
-        # Build clean 2025/2026/2027 map replacing 2026 KA python-holidays entries
-        ka_2025 = get_india_subdiv_holidays("KA", (2025,))
-        ka_2027 = get_india_subdiv_holidays("KA", (2027,))
-        merged = {}
-        merged.update(ka_2025)
-        merged.update({d: n for d, n in custom_map.items() if d.year == 2026})
-        merged.update(ka_2027)
-        # Compute directly using merged map without python-holidays 2026 overriding
-        from datetime import timedelta
-        hol_map = merged
-        is_holiday = target_date in hol_map
-        holiday_name = hol_map.get(target_date)
-        dow = target_date.weekday()
-        is_weekend = dow >= 5
-        is_pre_holiday = (target_date + timedelta(days=1)) in hol_map
-        is_post_holiday = (target_date - timedelta(days=1)) in hol_map
+    base_years = (2024, 2025, 2027, 2028) if dpar_2026_present else (2024, 2025, 2026, 2027, 2028)
+    merged = dict(get_india_subdiv_holidays(region, base_years))
+    merged.update(custom_map)
+    return merged
 
-        def is_off(d: date) -> bool:
-            return d.weekday() >= 5 or (d in hol_map)
 
-        block_len = 0
-        block_start = target_date
-        if is_off(target_date):
-            cur = target_date
-            while is_off(cur - timedelta(days=1)):
-                cur -= timedelta(days=1)
-            block_start = cur
-            cur = target_date
-            while is_off(cur + timedelta(days=1)):
-                cur += timedelta(days=1)
-            block_len = (cur - block_start).days + 1
-        has_hol_in_block = any((block_start + timedelta(days=i)) in hol_map for i in range(block_len)) if block_len >= 3 else False
-        is_long_weekend = bool(block_len >= 3 and has_hol_in_block)
-        is_possible_extended = False
-        if not is_long_weekend:
-            if (dow == 0 and (target_date + timedelta(days=1)) in hol_map) or (dow == 4 and (target_date - timedelta(days=1)) in hol_map):
-                is_possible_extended = True
-        return {
-            "date": target_date.isoformat(),
-            "day_of_week": dow,
-            "day_name": target_date.strftime("%A"),
-            "month": target_date.month,
-            "day_of_month": target_date.day,
-            "is_weekend": is_weekend,
-            "is_holiday": is_holiday,
-            "holiday_name": holiday_name,
-            "is_pre_holiday": is_pre_holiday,
-            "is_post_holiday": is_post_holiday,
-            "is_long_weekend": is_long_weekend,
-            "long_weekend_length": block_len if is_long_weekend else 0,
-            "is_possible_extended_weekend": is_possible_extended,
-        }
-
-    return compute_calendar_flags(target_date, subdiv=region, custom_holidays=custom_map)
+def get_date_calendar_context(target_date: date, region: str) -> dict[str, Any]:
+    """Return full holiday, pre/post-festival, weekend, and long-weekend context prioritizing authoritative DB records."""
+    hol_map = get_authoritative_holiday_map(region)
+    return compute_calendar_flags(target_date, subdiv=region, override_holidays=hol_map)

@@ -84,7 +84,8 @@ def plan_multimodal_journey(
 
     for m in modes_to_query:
         if m in road_modes:
-            res = fetch_road_routes(src_lat, src_lon, dst_lat, dst_lon, mode=m, alternatives=True)
+            dep_iso = f"{date_str}T{time_str}:00" if date_str and time_str else None
+            res = fetch_road_routes(src_lat, src_lon, dst_lat, dst_lon, mode=m, alternatives=True, departure_iso=dep_iso)
             mode_status[m] = {"status": res["status"], "error": res.get("error")}
             for r in res.get("routes", []):
                 inc_warnings = _check_route_incidents(r.get("geometry"), active_incidents)

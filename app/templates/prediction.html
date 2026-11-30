@@ -80,6 +80,7 @@
   const prArea = document.getElementById('prArea');
   const prRoad = document.getElementById('prRoad');
   document.getElementById('prDate').value = TraffiQ.todayIso();
+  document.getElementById('prHour').value = String(TraffiQ.currentIstHour());
 
   async function loadCityLocs() {
     const cityId = TraffiQ.getSelectedCity();

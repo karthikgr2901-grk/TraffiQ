@@ -110,6 +110,7 @@
   let pickStep = 0;
 
   document.getElementById('jpDate').value = TraffiQ.todayIso();
+  document.getElementById('jpTime').value = String(TraffiQ.currentIstHour()).padStart(2, '0') + ':00';
 
   async function initJourneyCity() {
     const cityId = TraffiQ.getSelectedCity();
@@ -292,7 +293,9 @@
 
   document.addEventListener('DOMContentLoaded', async () => {
     const cfg = await TraffiQ.apiFetch('/api/map/config');
-    mapCtrl = TraffiQMap.createMap('journeyMap', {
+    mapCtrl = await TraffiQMap.createMapAsync('journeyMap', {
+      provider: cfg.provider,
+      googleMapsBrowserKey: cfg.google_maps_browser_key,
       tileUrl: cfg.tile_url,
       tileAttribution: cfg.tile_attribution,
       onMapClick: (lat, lon) => {
@@ -320,15 +323,18 @@
       pickStep = 1;
       e.target.textContent = 'Click Map: Origin';
     });
-    document.getElementById('jpUseMyLoc').addEventListener('click', () => {
-      if (!navigator.geolocation) return alert('Geolocation not supported.');
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          srcPoint = { lat: pos.coords.latitude, lon: pos.coords.longitude, area: null };
-          document.getElementById('jpSrcCoords').textContent = `GPS Origin: ${srcPoint.lat.toFixed(4)}, ${srcPoint.lon.toFixed(4)}`;
-        },
-        () => alert('Location permission denied.')
-      );
+    document.getElementById('jpUseMyLoc').addEventListener('click', async () => {
+      const geo = await TraffiQ.requestCurrentLocation({ interactive: true });
+      if (geo.status === 'ok') {
+        srcPoint = { lat: geo.lat, lon: geo.lon, area: geo.nearest_area || null };
+        document.getElementById('jpSrcCoords').textContent = `GPS Origin: ${geo.lat.toFixed(4)}, ${geo.lon.toFixed(4)} (${geo.nearest_area ? 'Nearest: ' + geo.nearest_area : 'Outside Bengaluru coverage'})`;
+        if (mapCtrl) {
+          mapCtrl.setCurrentLocationMarker(geo.lat, geo.lon, 'Your Current Origin');
+          mapCtrl.setView(geo.lat, geo.lon, 13);
+        }
+      } else {
+        alert(geo.notice || 'Location permission denied.');
+      }
     });
     document.getElementById('jpForm').addEventListener('submit', (e) => { e.preventDefault(); planJourney(); });
     window.addEventListener('traffiq:city-changed', initJourneyCity);

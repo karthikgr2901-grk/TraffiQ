@@ -17,10 +17,39 @@ def get_india_subdiv_holidays(subdiv: str, years: tuple[int, ...]) -> dict[date,
     return dict(cal)
 
 
-def compute_calendar_flags(target_date: date, subdiv: str = "KA", custom_holidays: dict[date, str] | None = None) -> dict:
-    """Compute verified holiday, pre/post-holiday, weekend, and long-weekend context for a date."""
-    years = (target_date.year - 1, target_date.year, target_date.year + 1)
-    hol_map = dict(get_india_subdiv_holidays(subdiv, years))
+def _get_season(month: int) -> str:
+    if month in {12, 1, 2}:
+        return "Winter"
+    if month in {3, 4, 5}:
+        return "Summer"
+    if month in {6, 7, 8, 9}:
+        return "Monsoon"
+    return "Post-Monsoon"
+
+
+def _classify_festival_category(holiday_name: str | None) -> str:
+    if not holiday_name:
+        return "None"
+    n = holiday_name.lower()
+    if any(k in n for k in ["republic", "independence", "gandhi", "may day", "labour"]):
+        return "National / Civic"
+    if any(k in n for k in ["rajyotsava", "kanakadasa", "basava", "valmiki", "ambedkar"]):
+        return "State / Cultural"
+    return "Religious / Festival"
+
+
+def compute_calendar_flags(
+    target_date: date,
+    subdiv: str = "KA",
+    custom_holidays: dict[date, str] | None = None,
+    override_holidays: dict[date, str] | None = None,
+) -> dict:
+    """Compute verified holiday, pre/post-festival, weekend, season, and long-weekend context for a date."""
+    if override_holidays is not None:
+        hol_map = dict(override_holidays)
+    else:
+        years = (target_date.year - 1, target_date.year, target_date.year + 1)
+        hol_map = dict(get_india_subdiv_holidays(subdiv, years))
     if custom_holidays:
         hol_map.update(custom_holidays)
 
@@ -28,6 +57,7 @@ def compute_calendar_flags(target_date: date, subdiv: str = "KA", custom_holiday
     holiday_name = hol_map.get(target_date)
     dow = target_date.weekday()  # 0=Mon..6=Sun
     is_weekend = dow >= 5
+    is_working_day = (not is_weekend) and (not is_holiday)
     is_pre_holiday = (target_date + timedelta(days=1)) in hol_map
     is_post_holiday = (target_date - timedelta(days=1)) in hol_map
 
@@ -65,15 +95,30 @@ def compute_calendar_flags(target_date: date, subdiv: str = "KA", custom_holiday
 
     # Days until next holiday & days since previous holiday (bounded search +/- 60 days)
     days_until = 60
+    next_hol_name = None
     for delta in range(0, 61):
-        if (target_date + timedelta(days=delta)) in hol_map:
+        cand = target_date + timedelta(days=delta)
+        if cand in hol_map:
             days_until = delta
+            next_hol_name = hol_map[cand]
             break
     days_since = 60
+    prev_hol_name = None
     for delta in range(0, 61):
-        if (target_date - timedelta(days=delta)) in hol_map:
+        cand = target_date - timedelta(days=delta)
+        if cand in hol_map:
             days_since = delta
+            prev_hol_name = hol_map[cand]
             break
+
+    is_pre_festival_window = bool((not is_holiday) and 1 <= days_until <= 3)
+    is_post_festival_window = bool((not is_holiday) and 1 <= days_since <= 3)
+    is_first_workday_after_hol = bool(
+        is_working_day and (
+            ((target_date - timedelta(days=1)) in hol_map)
+            or (dow == 0 and any((target_date - timedelta(days=k)) in hol_map for k in (1, 2, 3)))
+        )
+    )
 
     return {
         "date": target_date.isoformat(),
@@ -81,27 +126,31 @@ def compute_calendar_flags(target_date: date, subdiv: str = "KA", custom_holiday
         "day_name": target_date.strftime("%A"),
         "month": target_date.month,
         "day_of_month": target_date.day,
+        "week_of_year": int(target_date.isocalendar().week),
+        "season": _get_season(target_date.month),
         "is_weekend": is_weekend,
+        "is_working_day": is_working_day,
         "is_holiday": is_holiday,
         "holiday_name": holiday_name,
+        "festival_category": _classify_festival_category(holiday_name),
         "is_pre_holiday": is_pre_holiday,
         "is_post_holiday": is_post_holiday,
+        "is_pre_festival_window": is_pre_festival_window,
+        "is_post_festival_window": is_post_festival_window,
+        "next_holiday_name": next_hol_name,
+        "prev_holiday_name": prev_hol_name,
         "is_long_weekend": is_long_weekend,
         "long_weekend_length": block_len if is_long_weekend else 0,
+        "consecutive_off_days": block_len,
         "is_possible_extended_weekend": is_possible_extended,
+        "is_first_working_day_after_holiday": is_first_workday_after_hol,
         "days_until_next_holiday": days_until,
         "days_since_prev_holiday": days_since,
     }
 
 
 def build_bengaluru_daily_features(df: pd.DataFrame, subdiv: str = "KA") -> pd.DataFrame:
-    """Build strictly forecast-time-available features for Bengaluru daily traffic records.
-
-    Notice: We intentionally exclude simultaneous targets/derived columns
-    (Average Speed, Travel Time Index, Congestion Level, Road Capacity Utilization,
-    Environmental Impact, Incident Reports, etc.) when predicting traffic volume/congestion,
-    preventing target leakage.
-    """
+    """Build strictly forecast-time-available features for Bengaluru daily traffic records."""
     out = df.copy()
     dates = pd.to_datetime(out["date"]).dt.date
     years = tuple(sorted({d.year for d in dates} | {min(d.year for d in dates) - 1, max(d.year for d in dates) + 1}))
@@ -111,26 +160,27 @@ def build_bengaluru_daily_features(df: pd.DataFrame, subdiv: str = "KA") -> pd.D
     out["day_of_week"] = d_series.dt.day_of_week
     out["day_of_month"] = d_series.dt.day
     out["month"] = d_series.dt.month
+    out["week_of_year"] = d_series.dt.isocalendar().week.astype(int)
+    out["season"] = [_get_season(m) for m in out["month"]]
     out["is_weekend"] = (out["day_of_week"] >= 5).astype(int)
     out["sin_dow"] = np.sin(2 * np.pi * out["day_of_week"] / 7.0)
     out["cos_dow"] = np.cos(2 * np.pi * out["day_of_week"] / 7.0)
     out["sin_month"] = np.sin(2 * np.pi * (out["month"] - 1) / 12.0)
     out["cos_month"] = np.cos(2 * np.pi * (out["month"] - 1) / 12.0)
 
-    out["is_holiday"] = [int(d in hol_map) for d in dates]
-    out["is_pre_holiday"] = [int((d + timedelta(days=1)) in hol_map) for d in dates]
-    out["is_post_holiday"] = [int((d - timedelta(days=1)) in hol_map) for d in dates]
-
-    # Long weekend indicator
-    lw_flags = []
-    for d in dates:
-        if d.weekday() >= 5 or d in hol_map:
-            # Check if adjacent day is holiday or weekend forming >= 3 days
-            info = compute_calendar_flags(d, subdiv=subdiv)
-            lw_flags.append(int(info["is_long_weekend"]))
-        else:
-            lw_flags.append(0)
-    out["is_long_weekend"] = lw_flags
+    cal_cache = {d: compute_calendar_flags(d, subdiv=subdiv) for d in set(dates)}
+    out["is_holiday"] = [int(cal_cache[d]["is_holiday"]) for d in dates]
+    out["is_working_day"] = [int(cal_cache[d]["is_working_day"]) for d in dates]
+    out["festival_category"] = [cal_cache[d]["festival_category"] for d in dates]
+    out["is_pre_holiday"] = [int(cal_cache[d]["is_pre_holiday"]) for d in dates]
+    out["is_post_holiday"] = [int(cal_cache[d]["is_post_holiday"]) for d in dates]
+    out["is_pre_festival_window"] = [int(cal_cache[d]["is_pre_festival_window"]) for d in dates]
+    out["is_post_festival_window"] = [int(cal_cache[d]["is_post_festival_window"]) for d in dates]
+    out["days_until_next_holiday"] = [int(cal_cache[d]["days_until_next_holiday"]) for d in dates]
+    out["days_since_prev_holiday"] = [int(cal_cache[d]["days_since_prev_holiday"]) for d in dates]
+    out["is_long_weekend"] = [int(cal_cache[d]["is_long_weekend"]) for d in dates]
+    out["consecutive_off_days"] = [int(cal_cache[d]["consecutive_off_days"]) for d in dates]
+    out["is_first_working_day_after_holiday"] = [int(cal_cache[d]["is_first_working_day_after_holiday"]) for d in dates]
     out["has_roadwork"] = (out["roadwork"].astype(str).str.lower() == "yes").astype(int)
     return out
 

@@ -1,37 +1,49 @@
 # TraffiQ Machine Learning Model Evaluation Report
 
-All models were trained with `ml/train.py` using leak-free feature sets (excluding simultaneous targets such as `Average Speed`, `Travel Time Index`, `Road Capacity Utilization`, and `Environmental Impact`). Both `v1.0.0` and `v1.1.0` artifacts are preserved under `ml/artifacts/bengaluru/`.
+All models were trained with `ml/train.py` using leak-free feature sets (excluding simultaneous targets such as `Average Speed`, `Travel Time Index`, `Road Capacity Utilization`, and `Environmental Impact`). Historical versions `v1.0.0`, `v1.1.0`, and active `v1.2.0` artifacts are preserved under `ml/artifacts/bengaluru/`.
 
-## 1. Bengaluru Daily Model Comparison (`bengaluru_daily`, v1.1.0 Active)
+## 1. Bengaluru Daily Model Comparison (`bengaluru_daily`, `v1.2.0` Active)
 - **Dataset Split (Chronological)**: Train `6,255` (`2022-01-01`–`2023-10-30`), Validation `1,340` (`2023-10-30`–`2024-03-18`), Test `1,341` (`2024-03-18`–`2024-08-09`).
-- **Target**: Daily `Congestion Level` (`0–100%`).
-- **Inference Latency (Measured on `v1.1.0`)**: `1.542 ms` for all `1,341` test rows (`0.0011 ms` per row).
+- **Expanded Feature Schema (`26` features)**: Adds `season`, `festival_category`, `week_of_year`, `is_working_day`, `is_pre_festival_window` (`1–3d` prior), `is_post_festival_window` (`1–3d` after), `days_until_next_holiday`, `days_since_prev_holiday`, `consecutive_off_days`, and `is_first_working_day_after_holiday`.
+- **Target**: Daily `Congestion Level` (`0–100%`) and `Traffic Volume` (`vehicles/day`).
+- **Inference Latency & Error Bounds (`v1.2.0`)**: `2.84 ms` batch for `1,341` test rows (`0.0021 ms` per row); residual mean `-0.094` pp, residual std `20.623`, P80 absolute interval `23.35` pp.
 
-| Candidate / Baseline | Val MAE | Val R² | Test MAE | Test RMSE | Test R² |
-|---|---:|---:|---:|---:|---:|
-| **`RoadMeanBaseline` (Selected Overall)** | **15.7562** | **0.2379** | **16.0641** | **20.6234** | **0.2533** |
-| **`ExtraTreesRegressor` (Best Parametric ML)** | **15.8229** | **0.2362** | **16.1252** | **20.7052** | **0.2473** |
-| `RandomForestRegressor` | 15.8398 | 0.2357 | 16.1202 | 20.6372 | 0.2523 |
-| `Ridge` | 15.8909 | 0.2315 | 16.0714 | 20.6396 | 0.2521 |
-| `GradientBoostingRegressor` | 16.0969 | 0.2316 | 16.2828 | 20.6627 | 0.2504 |
-| `HistGradientBoostingRegressor` | 16.0998 | 0.2191 | 16.2236 | 20.8345 | 0.2379 |
+| Candidate / Baseline | Val MAE | Val R² | Test MAE | Test RMSE | Test R² | Test WAPE |
+|---|---:|---:|---:|---:|---:|---:|
+| **`RoadMeanBaseline` (Selected Overall)** | **15.7562** | **0.2379** | 16.0641 | 20.6234 | 0.2533 | 19.98% |
+| `AreaDayOfWeekBaseline` | 15.8262 | 0.2310 | **15.9648** | **20.5069** | **0.2617** | **19.86%** |
+| **`HistGradientBoostingRegressor` (Best Parametric ML on Val MAE)** | **15.8375** | 0.2216 | 16.2295 | 20.7544 | 0.2438 | 20.18% |
+| `RandomForestRegressor` | 15.8571 | 0.2326 | 16.0618 | 20.5855 | 0.2560 | 19.98% |
+| `Ridge` | 15.8701 | **0.2338** | 16.0703 | 20.6621 | 0.2505 | 19.99% |
+| `ExtraTreesRegressor` | 15.8716 | 0.2324 | 16.0961 | 20.6709 | 0.2498 | 20.02% |
+| `GradientBoostingRegressor` | 16.1179 | 0.2269 | 16.2866 | 20.6597 | 0.2506 | 20.26% |
+| `GlobalMeanBaseline` | 19.6720 | -0.0011 | 20.2266 | 23.8686 | -0.0002 | 25.16% |
 
-### Holiday-Feature Ablation (`is_holiday`, `is_pre_holiday`, `is_post_holiday`, `is_long_weekend`)
+### Regime Subgroup Evaluation (`RoadMeanBaseline` Test Split, `v1.2.0`)
+| Regime Slice | Test MAE | Test RMSE | Test R² | Test WAPE |
+|---|---:|---:|---:|---:|
+| `weekday` | 15.7970 | 20.1529 | 0.2790 | 19.59% |
+| `weekend` | 16.7947 | 21.8589 | 0.1851 | 21.04% |
+| `holiday` | **13.6273** | **17.1786** | **0.3943** | **16.45%** |
+| `pre_festival` | 17.2558 | 21.9286 | 0.2273 | 21.67% |
+| `post_festival` | 15.6655 | 19.5068 | 0.2831 | 19.09% |
+
+### Holiday-Feature Ablation (`v1.2.0`)
 | Variant | Val MAE | Test MAE | Test Holiday-Slice MAE | Test Holiday R² |
 |---|---:|---:|---:|---:|
-| `ExtraTreesRegressor` (with holidays) | `15.8229` | `16.1252` | **`13.7440`** | **`0.3831`** |
-| `ExtraTreesRegressor` (without holidays) | `15.8397` | `16.1386` | `13.7568` | `0.3811` |
-| `Ridge` (without holidays) | `15.9066` | `16.0610` | `13.5801` | `0.3981` |
+| `HistGradientBoostingRegressor` (with expanded holiday/festival features) | **`15.8375`** | `16.2295` | `14.0077` | **`0.3919`** |
+| `ExtraTreesRegressor` (without holidays) | `15.8814` | `16.1263` | `13.8485` | `0.3798` |
+| `Ridge` (without holidays) | `15.9096` | `16.0638` | `13.8790` | `0.3847` |
 
-*Interpretation*: Within each `(area_name, road_name)` series in `Banglore_traffic_Dataset.csv`, day-of-week (`79.5–81.7`) and holiday (`79.84` vs `80.88`) means differ only modestly relative to within-road daily dispersion (`std ≈ 15–24`). Therefore `RoadMeanBaseline` has the lowest overall validation MAE (`15.7562`), `ExtraTreesRegressor` is the best parametric ML regressor (`Val MAE = 15.8229`), and runtime holiday adjustment is explicitly supplemented via verified Karnataka DPAR holiday rules (`ml/inference.py` + `app/ai/rules.py`).
+*Interpretation*: Within each `(area_name, road_name)` series in `Banglore_traffic_Dataset.csv`, historical daily variance (`std ≈ 15–24`) exceeds calendar regime shifts, so `RoadMeanBaseline` achieves the lowest overall validation MAE (`15.7562`) while `HistGradientBoostingRegressor` is the best parametric ML regressor (`Val MAE = 15.8375`, `Holiday R² = 0.3919`). At runtime (`ml/inference.py`), daily area baselines are fused with per-area normalized BTP 168-hour junction curves (`Approach B`) plus verified Karnataka DPAR holiday / pre-festival / post-festival rules so hourly forecasts and calendar cells reflect real morning/evening/midnight diurnal shape.
 
 ### Classification Evaluation (`LOW < 50%`, `NEUTRAL 50%–79%`, `HIGH >= 80%`)
-| Classifier | Val Macro F1 | Test Macro F1 | Test HIGH Recall |
+| Classifier (`v1.2.0`) | Val Macro F1 | Test Macro F1 | Test HIGH Recall |
 |---|---:|---:|---:|
-| **`ExtraTreesClassifier` (Selected v1.1.0)** | **0.5186** | 0.4919 | 0.6840 |
-| `RandomForestClassifier` (Selected v1.0.0) | 0.5153 | **0.4978** | 0.6840 |
-| `HistGradientBoostingClassifier` | 0.4345 | 0.4402 | 0.9044 |
-| `GradientBoostingClassifier` | 0.4226 | 0.4321 | **0.9177** |
+| **`ExtraTreesClassifier` (Selected)** | **0.5129** | 0.4972 | 0.6840 |
+| `RandomForestClassifier` | 0.5057 | **0.5023** | 0.6840 |
+| `GradientBoostingClassifier` | 0.4374 | 0.4533 | **0.9225** |
+| `HistGradientBoostingClassifier` | 0.4290 | 0.4506 | 0.9116 |
 | `RegressionDerivedClassifier` | 0.4120 | 0.4161 | 0.7300 |
 
 ## 2. Bengaluru Hourly Junction Model (`bengaluru_hourly_junctions`, v1.1.0 Active)

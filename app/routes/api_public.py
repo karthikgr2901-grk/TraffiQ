@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from flask import Blueprint, Response, current_app, jsonify, request
 
 from app.config import ARTIFACTS_DIR, DATA_DIR
 from app.db import get_db
+from app.providers.geocoding import find_nearest_bengaluru_location
 from app.providers.holidays_provider import get_date_calendar_context, get_verified_holidays_for_year
 from app.providers.transit import build_bmrcl_graph, inspect_gtfs_availability, load_bmrcl_network
 from app.ai.search_algorithms import astar_search, bfs_search, dijkstra_search
@@ -111,16 +113,44 @@ def dataset_summary(city_id: str):
     return jsonify(get_analytics_summary(city_id))
 
 
-# ---------- MAP ----------
+# ---------- MAP & GEOLOCATION ----------
 @api_public.get("/map/config")
 def map_config():
+    ist_now = datetime.now(ZoneInfo("Asia/Kolkata"))
+    req_prov = str(current_app.config.get("MAP_PROVIDER", "leaflet_osm")).lower()
+    g_browser_key = str(current_app.config.get("GOOGLE_MAPS_BROWSER_KEY") or "").strip()
+    g_server_key = str(current_app.config.get("GOOGLE_MAPS_SERVER_KEY") or "").strip()
+    use_google = (req_prov == "google") and bool(g_browser_key)
     return jsonify({
+        "provider": "google" if use_google else "leaflet_osm",
+        "google_maps_configured": use_google,
+        "google_traffic_available": use_google,
+        "google_routes_configured": bool(g_server_key),
+        "google_maps_browser_key": g_browser_key if use_google else None,
+        "config_notice": (
+            None
+            if use_google
+            else "Google Maps API credentials are not configured in .env; rendering OpenStreetMap road map + FOSSGIS OSRM routing fallback."
+        ),
         "tile_url": current_app.config["MAP_TILE_URL"],
         "tile_attribution": current_app.config["MAP_TILE_ATTRIBUTION"],
-        "satellite_tile_url": current_app.config.get("SATELLITE_TILE_URL") or None,
-        "satellite_attribution": current_app.config.get("SATELLITE_TILE_ATTRIBUTION") or None,
-        "satellite_available": bool(current_app.config.get("SATELLITE_TILE_URL")),
+        "default_date": ist_now.date().isoformat(),
+        "default_hour": ist_now.hour,
+        "timezone": "Asia/Kolkata",
     })
+
+
+@api_public.get("/location/nearest")
+def nearest_supported_location():
+    try:
+        lat = float(request.args["lat"])
+        lon = float(request.args["lon"])
+    except (KeyError, TypeError, ValueError):
+        return jsonify({"error": "Valid numeric 'lat' and 'lon' query parameters are required."}), 400
+    if not (-90.0 <= lat <= 90.0) or not (-180.0 <= lon <= 180.0):
+        return jsonify({"error": "Latitude or longitude out of valid bounds."}), 400
+    do_rev = str(request.args.get("reverse") or "").lower() in {"1", "true", "yes"}
+    return jsonify(find_nearest_bengaluru_location(lat, lon, do_reverse=do_rev))
 
 
 @api_public.get("/map/locations")
@@ -145,7 +175,7 @@ def map_locations():
             pred = predict_for_city_location(
                 city_id=city_id,
                 area_name=loc["name"],
-                road_name=loc.get("road_name"),
+                road_name=None if city_id == "bengaluru" else loc.get("road_name"),
                 date_str=date_str,
                 hour=hour,
             )
@@ -222,12 +252,13 @@ def predict_single():
     if not area_name:
         return jsonify({"error": "area_name is required."}), 400
     try:
+        raw_hr = data.get("hour")
         res = predict_for_city_location(
             city_id=city_id,
             area_name=area_name,
             road_name=data.get("road_name"),
             date_str=data.get("date"),
-            hour=int(data.get("hour", 9)),
+            hour=int(raw_hr) if raw_hr is not None else None,
             weather=str(data.get("weather") or "Clear"),
             roadwork=str(data.get("roadwork") or "No"),
         )
@@ -275,7 +306,7 @@ def predict_hourly_or_best():
             road_name=data.get("road_name"),
             start_hour=int(raw_sh) if raw_sh is not None else None,
             end_hour=int(raw_eh) if raw_eh is not None else None,
-            period=str(data.get("period") or "all_day"),
+            period=str(data.get("period") or "daytime"),
         )
         return jsonify(res)
     except ValueError as exc:
@@ -287,15 +318,16 @@ def predict_hourly_or_best():
 def calendar_month():
     city_id = request.args.get("city_id", "bengaluru")
     area_name = request.args.get("area_name", "")
-    today = date.today()
-    year = int(request.args.get("year", today.year))
-    month = int(request.args.get("month", today.month))
+    ist_today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+    year = int(request.args.get("year", ist_today.year))
+    month = int(request.args.get("month", ist_today.month))
     hour = int(request.args.get("hour", 9))
+    mode = str(request.args.get("mode") or "hour").lower()
     if not area_name:
         locs = get_city_locations(city_id, limit=1)
         area_name = locs[0]["name"] if locs else ""
     try:
-        return jsonify(get_monthly_traffic_calendar(city_id, area_name, year, month, hour=hour))
+        return jsonify(get_monthly_traffic_calendar(city_id, area_name, year, month, hour=hour, mode=mode))
     except ValueError as exc:
         return jsonify({"error": str(exc)}), 400
 
