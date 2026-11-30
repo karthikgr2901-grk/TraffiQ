@@ -361,15 +361,14 @@ def compute_car_congestion_duration_range(
     src_pred: dict[str, Any],
     dst_pred: dict[str, Any],
 ) -> tuple[float, int, int, str]:
-    """Adjust OSRM free-flow duration using departure-time zone congestion & return realistic min-max range."""
+    """Adjust OSRM free-flow duration using empirically calibrated TTI(congestion) curve."""
+    from ml.tti_calibration import score_to_tti_range
+
     avg_score = (float(src_pred["predicted_score"]) + float(dst_pred["predicted_score"])) / 2.0
-    # Empirical speed ratio curve relative to quiet free-flow: LOW (<50%) -> 1.05..1.18x; NEUTRAL (50-80%) -> 1.18..1.40x; HIGH (>=80%) -> 1.40..1.65x
-    low_mult = 1.0 + 0.0038 * avg_score
-    mid_mult = 1.0 + 0.0056 * avg_score
-    high_mult = 1.0 + 0.0076 * avg_score
-    mid_min = round(free_flow_min * mid_mult, 1)
-    min_min = max(1, int(round(free_flow_min * low_mult)))
-    max_min = max(min_min + 2, int(round(free_flow_min * high_mult)))
+    tti = score_to_tti_range(avg_score)
+    mid_min = round(free_flow_min * tti["tti_mid"], 1)
+    min_min = max(1, int(round(free_flow_min * tti["tti_low"])))
+    max_min = max(min_min + 2, int(round(free_flow_min * tti["tti_high"])))
     return mid_min, min_min, max_min, f"{min_min}–{max_min} min"
 
 

@@ -7,8 +7,9 @@ from flask import Blueprint, Response, current_app, jsonify, request
 
 from app.config import ARTIFACTS_DIR, DATA_DIR
 from app.db import get_db
-from app.providers.geocoding import find_nearest_bengaluru_location
+from app.providers.geocoding import find_nearest_bengaluru_location, is_within_bengaluru_bbox
 from app.providers.holidays_provider import get_date_calendar_context, get_verified_holidays_for_year
+from app.utils.time_ist import default_ist_date_and_hour, format_hour_bucket_12h
 from app.providers.transit import build_bmrcl_graph, inspect_gtfs_availability, load_bmrcl_network
 from app.ai.search_algorithms import astar_search, bfs_search, dijkstra_search
 from app.services.advisor_service import answer_natural_query, generate_advisory
@@ -121,6 +122,7 @@ def dataset_summary(city_id: str):
 @api_public.get("/map/config")
 def map_config():
     ist_now = datetime.now(ZoneInfo("Asia/Kolkata"))
+    def_date, def_hr = default_ist_date_and_hour(ist_now)
     req_prov = str(current_app.config.get("MAP_PROVIDER", "leaflet_osm")).lower()
     g_browser_key = str(current_app.config.get("GOOGLE_MAPS_BROWSER_KEY") or "").strip()
     g_server_key = str(current_app.config.get("GOOGLE_MAPS_SERVER_KEY") or "").strip()
@@ -128,18 +130,18 @@ def map_config():
     return jsonify({
         "provider": "google" if use_google else "leaflet_osm",
         "google_maps_configured": use_google,
-        "google_traffic_available": use_google,
-        "google_routes_configured": bool(g_server_key),
+        "google_routes_configured": bool(g_server_key) and use_google,
         "google_maps_browser_key": g_browser_key if use_google else None,
         "config_notice": (
             None
             if use_google
-            else "Google Maps API credentials are not configured in .env; rendering OpenStreetMap road map + FOSSGIS OSRM routing fallback."
+            else "Rendering free OpenStreetMap road map + FOSSGIS OSRM routing (Google Maps Platform disabled when OSM map active)."
         ),
         "tile_url": current_app.config["MAP_TILE_URL"],
         "tile_attribution": current_app.config["MAP_TILE_ATTRIBUTION"],
-        "default_date": ist_now.date().isoformat(),
-        "default_hour": ist_now.hour,
+        "default_date": def_date.isoformat(),
+        "default_hour": def_hr,
+        "default_hour_label": format_hour_bucket_12h(def_hr),
         "timezone": "Asia/Kolkata",
     })
 
@@ -260,6 +262,57 @@ def map_transport():
             "note": f"No verified GTFS stops bundle configured for {city_id}; transport station markers are not fabricated.",
         })
     return jsonify({"city_id": city_id, "available": True, "stations": []})
+
+
+@api_public.get("/corridors")
+def list_corridors_meta():
+    from app.services.corridor_routing_service import load_bengaluru_corridors
+    return jsonify({"city_id": "bengaluru", "corridors": load_bengaluru_corridors()})
+
+
+@api_public.route("/routes/alternatives", methods=["GET", "POST"])
+def route_alternatives_endpoint():
+    """Return better alternative corridors, departure shifts, & Metro with calibrated TTI and savings gate."""
+    from app.services.corridor_routing_service import compute_better_route_options, get_corridor_Endpoints
+
+    payload = request.get_json(silent=True) or {} if request.method == "POST" else request.args
+    area = str(payload.get("area") or payload.get("area_name") or "").strip() or None
+    road = str(payload.get("road") or payload.get("road_name") or "").strip() or None
+    def_d, def_h = default_ist_date_and_hour()
+    date_str = str(payload.get("date") or def_d.isoformat())[:10]
+    try:
+        hour = int(payload["hour"]) if payload.get("hour") not in (None, "") else def_h
+        if not (0 <= hour <= 23):
+            raise ValueError("hour out of bounds")
+    except (TypeError, ValueError):
+        return jsonify({"error": "hour must be an integer 0..23"}), 400
+
+    src_lat = payload.get("src_lat")
+    src_lon = payload.get("src_lon")
+    dst_lat = payload.get("dst_lat")
+    dst_lon = payload.get("dst_lon")
+
+    if all(v not in (None, "") for v in (src_lat, src_lon, dst_lat, dst_lon)):
+        try:
+            slat, slon, dlat, dlon = float(src_lat), float(src_lon), float(dst_lat), float(dst_lon)
+        except ValueError:
+            return jsonify({"error": "Numeric coordinates required."}), 400
+    elif area:
+        c = get_corridor_Endpoints(area, road)
+        if not c:
+            return jsonify({"error": f"Unknown Bengaluru corridor '{area}'."}), 400
+        slat, slon = float(c["start"][0]), float(c["start"][1])
+        dlat, dlon = float(c["end"][0]), float(c["end"][1])
+    else:
+        return jsonify({"error": "Provide either src/dst coordinates or Bengaluru area corridor."}), 400
+
+    if not is_within_bengaluru_bbox(slat, slon) or not is_within_bengaluru_bbox(dlat, dlon):
+        return jsonify({"error": "Origin and destination must lie within Bengaluru bounds."}), 400
+
+    return jsonify(compute_better_route_options(
+        src_lat=slat, src_lon=slon, dst_lat=dlat, dst_lon=dlon,
+        date_str=date_str, hour=hour, corridor_area=area, corridor_road=road,
+    ))
 
 
 # ---------- PREDICTION (UNIFIED CONTRACT + LEGACY COMPAT) ----------

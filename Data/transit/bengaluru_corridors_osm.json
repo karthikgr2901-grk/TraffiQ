@@ -1,0 +1,138 @@
+{
+  "metadata": {
+    "city": "Bengaluru, Karnataka, India",
+    "source": "OpenStreetMap / BTP 558-Junction GeoJSON",
+    "retrieved_date": "2026-11-30",
+    "corridor_count": 16
+  },
+  "corridors": [
+    {
+      "area": "Indiranagar",
+      "road": "100 Feet Road",
+      "start": [12.9628, 77.6410],
+      "end": [12.9896, 77.6403],
+      "center": [12.9784, 77.6407],
+      "bypass_waypoints": [[12.9765, 77.6512], [12.9750, 77.6285]]
+    },
+    {
+      "area": "Indiranagar",
+      "road": "CMH Road",
+      "start": [12.9776, 77.6245],
+      "end": [12.9788, 77.6552],
+      "center": [12.9778, 77.6407],
+      "bypass_waypoints": [[12.9860, 77.6410], [12.9685, 77.6410]]
+    },
+    {
+      "area": "Whitefield",
+      "road": "ITPL Main Road",
+      "start": [12.9875, 77.6945],
+      "end": [12.9905, 77.7625],
+      "center": [12.9854, 77.7366],
+      "bypass_waypoints": [[12.9702, 77.7340], [12.9970, 77.7280]]
+    },
+    {
+      "area": "Whitefield",
+      "road": "Marathahalli Bridge",
+      "start": [12.9565, 77.6840],
+      "end": [12.9560, 77.7175],
+      "center": [12.9562, 77.7010],
+      "bypass_waypoints": [[12.9720, 77.7010], [12.9420, 77.6980]]
+    },
+    {
+      "area": "Koramangala",
+      "road": "Sony World Junction",
+      "start": [12.9410, 77.6195],
+      "end": [12.9310, 77.6345],
+      "center": [12.9355, 77.6267],
+      "bypass_waypoints": [[12.9445, 77.6320], [12.9285, 77.6160]]
+    },
+    {
+      "area": "Koramangala",
+      "road": "Sarjapur Road",
+      "start": [12.9270, 77.6200],
+      "end": [12.9185, 77.6650],
+      "center": [12.9279, 77.6332],
+      "bypass_waypoints": [[12.9410, 77.6470], [12.9120, 77.6410]]
+    },
+    {
+      "area": "M.G. Road",
+      "road": "Anil Kumble Circle",
+      "start": [12.9788, 77.5905],
+      "end": [12.9745, 77.6085],
+      "center": [12.9765, 77.5993],
+      "bypass_waypoints": [[12.9845, 77.5985], [12.9675, 77.6005]]
+    },
+    {
+      "area": "M.G. Road",
+      "road": "Trinity Circle",
+      "start": [12.9735, 77.6095],
+      "end": [12.9730, 77.6285],
+      "center": [12.9720, 77.6193],
+      "bypass_waypoints": [[12.9810, 77.6195], [12.9640, 77.6195]]
+    },
+    {
+      "area": "Jayanagar",
+      "road": "Jayanagar 4th Block",
+      "start": [12.9395, 77.5795],
+      "end": [12.9210, 77.5845],
+      "center": [12.9299, 77.5824],
+      "bypass_waypoints": [[12.9300, 77.5705], [12.9305, 77.5945]]
+    },
+    {
+      "area": "Jayanagar",
+      "road": "South End Circle",
+      "start": [12.9445, 77.5750],
+      "end": [12.9305, 77.5865],
+      "center": [12.9369, 77.5798],
+      "bypass_waypoints": [[12.9390, 77.5680], [12.9365, 77.5920]]
+    },
+    {
+      "area": "Hebbal",
+      "road": "Ballari Road",
+      "start": [13.0055, 77.5835],
+      "end": [13.0450, 77.5920],
+      "center": [13.0144, 77.5856],
+      "bypass_waypoints": [[13.0250, 77.5680], [13.0240, 77.6050]]
+    },
+    {
+      "area": "Hebbal",
+      "road": "Hebbal Flyover",
+      "start": [13.0285, 77.5875],
+      "end": [13.0585, 77.5945],
+      "center": [13.0430, 77.5890],
+      "bypass_waypoints": [[13.0420, 77.5720], [13.0410, 77.6085]]
+    },
+    {
+      "area": "Yeshwanthpur",
+      "road": "Tumkur Road",
+      "start": [13.0155, 77.5525],
+      "end": [13.0465, 77.5230],
+      "center": [13.0318, 77.5408],
+      "bypass_waypoints": [[13.0355, 77.5565], [13.0220, 77.5280]]
+    },
+    {
+      "area": "Yeshwanthpur",
+      "road": "Yeshwanthpur Circle",
+      "start": [13.0215, 77.5450],
+      "end": [13.0365, 77.5355],
+      "center": [13.0285, 77.5409],
+      "bypass_waypoints": [[13.0355, 77.5535], [13.0205, 77.5295]]
+    },
+    {
+      "area": "Electronic City",
+      "road": "Hosur Road",
+      "start": [12.9125, 77.6285],
+      "end": [12.8380, 77.6745],
+      "center": [12.8712, 77.6527],
+      "bypass_waypoints": [[12.8740, 77.6240], [12.8760, 77.6850]]
+    },
+    {
+      "area": "Electronic City",
+      "road": "Silk Board Junction",
+      "start": [12.9265, 77.6135],
+      "end": [12.9100, 77.6380],
+      "center": [12.9172, 77.6234],
+      "bypass_waypoints": [[12.9275, 77.6340], [12.9055, 77.6145]]
+    }
+  ]
+}

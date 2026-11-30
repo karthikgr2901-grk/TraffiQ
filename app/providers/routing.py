@@ -219,14 +219,19 @@ def fetch_road_routes(
             "error": f"Mode '{mode}' is not a road routing profile.",
         }
 
-    # Try Google Routes API first if server key is configured
+    # Google Maps Terms of Service lock: NEVER display Google Routes polylines over non-Google (OSM/Leaflet) maps
+    req_map_provider = str(current_app.config.get("MAP_PROVIDER", "leaflet_osm")).lower()
+    g_browser_key = (current_app.config.get("GOOGLE_MAPS_BROWSER_KEY") or "").strip()
     g_server_key = (current_app.config.get("GOOGLE_MAPS_SERVER_KEY") or "").strip()
+    allow_google = (req_map_provider == "google") and bool(g_browser_key) and bool(g_server_key)
     google_note = None
-    if g_server_key and mode in {"car", "walking", "cycling"}:
+    if allow_google and mode in {"car", "walking", "cycling"}:
         gres = _fetch_google_routes(src_lat, src_lon, dst_lat, dst_lon, mode, alternatives, departure_iso=departure_iso)
         if gres["status"] == "ok":
             return gres
         google_note = gres.get("error")
+    elif g_server_key and not allow_google:
+        google_note = "Google Routes API disabled because base map is OpenStreetMap/Leaflet (Google Maps Platform ToS lock)."
 
     if not base_url:
         return {
