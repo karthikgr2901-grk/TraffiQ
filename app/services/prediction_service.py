@@ -12,11 +12,27 @@ import pandas as pd
 from app.config import DATA_DIR
 from app.db import get_db
 from app.providers.holidays_provider import get_authoritative_holiday_map
+from app.utils.time_ist import (
+    IST_TZ,
+    default_ist_date_and_hour,
+    format_hour_12h,
+    format_hour_bucket_12h,
+    format_short_ist_day,
+    format_window_12h,
+    now_ist as resolve_now_ist,
+)
+from ml.config import (
+    ALLOWED_BENGALURU_AREA_ROADS,
+    BENGALURU_DATASET_COVERAGE,
+    ROADWORK_OPTIONS,
+    WEATHER_OPTIONS,
+    assess_data_confidence,
+    congestion_band_label,
+)
 from ml.inference import load_model_bundle, predict_bengaluru_area, predict_bengaluru_area_24h, predict_segment_city_area
 from ml.preprocessing import BENGALURU_AREA_COORDS, classify_congestion_from_score
 
 
-IST_TZ = ZoneInfo("Asia/Kolkata")
 _BEST_TIME_CACHE: dict[tuple[Any, ...], dict[str, Any]] = {}
 _PERIOD_BOUNDS: dict[str, tuple[int, int]] = {
     "daytime": (8, 21),
@@ -54,10 +70,373 @@ def _load_segments_df(city_id: str) -> pd.DataFrame:
     return pd.read_csv(p) if p.exists() else pd.DataFrame()
 
 
-def _parse_date(date_str: str | None) -> date:
+def _parse_date(date_str: str | None, override_now: datetime | None = None) -> date:
     if not date_str:
-        return datetime.now(IST_TZ).date()
-    return date.fromisoformat(str(date_str)[:10])
+        return resolve_now_ist(override_now).date()
+    return date.fromisoformat(str(date_str).strip()[:10])
+
+
+def validate_forecast_inputs(
+    city_id: str | None = "bengaluru",
+    area_name: str | None = None,
+    road_name: str | None = None,
+    date_str: str | None = None,
+    hour: Any = None,
+    weather: str | None = "Clear",
+    roadwork: str | None = "No",
+    now_ist: datetime | None = None,
+) -> dict[str, Any]:
+    """Strictly normalize and validate forecast inputs against Bengaluru dataset domain and IST bounds."""
+    ist_dt = resolve_now_ist(now_ist)
+    cid = str(city_id or "bengaluru").strip().lower()
+    if not cid:
+        raise ValueError("city_id is required.")
+
+    area = str(area_name or "").strip()
+    if not area:
+        raise ValueError("area is required.")
+    if cid == "bengaluru" and area not in ALLOWED_BENGALURU_AREA_ROADS:
+        raise ValueError(f"Unsupported Bengaluru area '{area}'.")
+
+    clean_road = str(road_name).strip() if road_name not in (None, "", "None") else None
+    if cid == "bengaluru" and clean_road is not None:
+        allowed_roads = ALLOWED_BENGALURU_AREA_ROADS[area]
+        if clean_road not in allowed_roads:
+            raise ValueError(f"Road '{clean_road}' does not belong to Bengaluru area '{area}'.")
+
+    def_date, def_hr = default_ist_date_and_hour(ist_dt)
+    if date_str in (None, ""):
+        target_date = def_date
+    else:
+        raw_d = str(date_str).strip()
+        if len(raw_d) != 10:
+            raise ValueError(f"Invalid date '{raw_d}'; expected YYYY-MM-DD.")
+        try:
+            target_date = date.fromisoformat(raw_d)
+        except ValueError as exc:
+            raise ValueError(f"Invalid date '{raw_d}'; expected YYYY-MM-DD.") from exc
+
+    if hour in (None, ""):
+        chosen_hour = def_hr if target_date == def_date else 9
+    else:
+        try:
+            chosen_hour = int(hour)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"Invalid hour '{hour}'; expected integer 0..23.") from exc
+        if not (0 <= chosen_hour <= 23):
+            raise ValueError(f"Invalid hour '{chosen_hour}'; expected integer 0..23.")
+
+    raw_w = str(weather or "Clear").strip()
+    w_mode = "auto" if raw_w.lower() == "auto" else "manual"
+    if w_mode == "auto":
+        resolved_w = "Clear"
+    else:
+        w_lookup = {w.lower(): w for w in WEATHER_OPTIONS}
+        if raw_w.lower() not in w_lookup:
+            raise ValueError(f"Unsupported weather '{raw_w}'. Allowed: Auto, {', '.join(WEATHER_OPTIONS)}.")
+        resolved_w = w_lookup[raw_w.lower()]
+
+    raw_rw = str(roadwork or "No").strip()
+    rw_mode = "auto" if raw_rw.lower() == "auto" else "manual"
+    if rw_mode == "auto":
+        resolved_rw = "No"
+    else:
+        rw_lookup = {r.lower(): r for r in ROADWORK_OPTIONS}
+        if raw_rw.lower() not in rw_lookup:
+            raise ValueError(f"Unsupported roadwork '{raw_rw}'. Allowed: Auto, {', '.join(ROADWORK_OPTIONS)}.")
+        resolved_rw = rw_lookup[raw_rw.lower()]
+
+    return {
+        "city_id": cid,
+        "area_name": area,
+        "road_name": clean_road,
+        "date": target_date,
+        "hour": chosen_hour,
+        "weather": resolved_w,
+        "weather_mode": w_mode,
+        "roadwork": resolved_rw,
+        "roadwork_mode": rw_mode,
+        "ist_now": ist_dt,
+    }
+
+
+def _collect_relevant_incidents(city_id: str, area_name: str, target_date: date) -> tuple[list[dict[str, Any]], int]:
+    db = get_db()
+    inc_rows = db.execute(
+        """
+        SELECT id, title, category, severity, affected_area, affected_road, status, start_datetime, end_datetime, diversion_details, source_name, source_url
+        FROM traffic_incidents
+        WHERE city_id = ? AND status IN ('active', 'scheduled')
+        ORDER BY CASE severity WHEN 'CRITICAL' THEN 0 WHEN 'HIGH' THEN 1 WHEN 'MEDIUM' THEN 2 ELSE 3 END
+        """,
+        (city_id,),
+    ).fetchall()
+    d_iso = target_date.isoformat()
+    relevant: list[dict[str, Any]] = []
+    for r in inc_rows:
+        rd = dict(r)
+        sd = str(rd.get("start_datetime") or "")[:10]
+        ed = str(rd.get("end_datetime") or "")[:10]
+        if (not sd or sd <= d_iso) and (not ed or ed >= d_iso):
+            aff = (rd.get("affected_area") or "").lower()
+            if (not area_name) or (area_name.lower() in aff) or (aff in area_name.lower()):
+                relevant.append(rd)
+    return relevant, len(inc_rows)
+
+
+def get_unified_forecast(
+    city_id: str = "bengaluru",
+    area_name: str | None = None,
+    road_name: str | None = None,
+    date_str: str | None = None,
+    hour: Any = None,
+    weather: str | None = "Clear",
+    roadwork: str | None = "No",
+    period: str | None = "daytime",
+    now_ist: datetime | None = None,
+) -> dict[str, Any]:
+    """Single canonical forecast builder consumed by /api/forecast, map, forecast cards, calendar, and routing."""
+    v = validate_forecast_inputs(
+        city_id=city_id,
+        area_name=area_name,
+        road_name=road_name,
+        date_str=date_str,
+        hour=hour,
+        weather=weather,
+        roadwork=roadwork,
+        now_ist=now_ist,
+    )
+    ist_dt = v["ist_now"]
+    target_date = v["date"]
+    chosen_hour = v["hour"]
+    d_iso = target_date.isoformat()
+
+    db = get_db()
+    city = db.execute("SELECT * FROM cities WHERE id = ?", (v["city_id"],)).fetchone()
+    if not city:
+        raise ValueError(f"Unknown city '{v['city_id']}'.")
+    if city["availability_status"] != "active":
+        raise ValueError(f"City '{city['name']}' is not currently prediction-enabled.")
+
+    coords_info = BENGALURU_AREA_COORDS.get(v["area_name"])
+    coords = (coords_info["lat"], coords_info["lon"]) if coords_info else None
+    jdf = _load_junctions_df()
+    hol_map = get_db_holiday_map("KA")
+
+    pred = predict_bengaluru_area(
+        area_name=v["area_name"],
+        road_name=v["road_name"],
+        target_date=target_date,
+        hour=chosen_hour,
+        weather=v["weather"],
+        roadwork=v["roadwork"],
+        junctions_df=jdf,
+        area_coords=coords,
+        custom_holidays=hol_map,
+    )
+
+    relevant_incidents, _ = _collect_relevant_incidents(v["city_id"], v["area_name"], target_date)
+
+    # Apply incident penalties uniformly across both selected hour AND full 24h series
+    hourly_items: list[dict[str, Any]] = []
+    for pt in pred["hourly_24"]:
+        hr = int(pt["hour"])
+        pen = _incident_hour_penalty(relevant_incidents, target_date, hr)
+        val = round(min(100.0, float(pt["expected_value"]) + pen), 1)
+        lo = round(min(100.0, float(pt["interval_low"]) + pen * 0.7), 1)
+        hi = round(min(100.0, float(pt["interval_high"]) + pen), 1)
+        band = classify_congestion_from_score(val)
+        hourly_items.append({
+            "hour": hr,
+            "label": format_hour_12h(hr),
+            "label_24h": f"{hr:02d}:00",
+            "bucket_label": format_hour_bucket_12h(hr),
+            "expected_value": val,
+            "interval_low": lo,
+            "interval_high": max(val, hi),
+            "band": band,
+            "band_label": congestion_band_label(band),
+            "hourly_jam_share_pct": pt.get("hourly_jam_share_pct"),
+            "incident_adjusted": pen > 0,
+            "profile_source": "profile-based estimate",
+        })
+
+    sel_pt = hourly_items[chosen_hour]
+    sel_pen = _incident_hour_penalty(relevant_incidents, target_date, chosen_hour)
+    typical_val = float(pred["typical_for_this_time"])
+    delta_typ = round(sel_pt["expected_value"] - typical_val, 1)
+
+    # Peak / Best / Avoid windows in strict IST 12h AM/PM notation
+    morning_pts = [p for p in hourly_items if 6 <= p["hour"] <= 11]
+    evening_pts = [p for p in hourly_items if 16 <= p["hour"] <= 21]
+    m_peak = max(morning_pts, key=lambda p: p["expected_value"])
+    e_peak = max(evening_pts, key=lambda p: p["expected_value"])
+
+    resolved_period, s_hr, e_hr, allowed_hours = _resolve_period(period, None, None)
+    pts_by_hr = {p["hour"]: p for p in hourly_items}
+    in_period = [pts_by_hr[h] for h in allowed_hours if h in pts_by_hr]
+    is_today = target_date == ist_dt.date()
+    min_future = (ist_dt.hour + 1) if is_today else 0
+    cand_pts = [p for p in in_period if p["hour"] >= min_future] if is_today else list(in_period)
+
+    best_window_obj: dict[str, Any]
+    if cand_pts and len(cand_pts) >= 2:
+        pairs = [
+            (cand_pts[i], cand_pts[i + 1], (cand_pts[i]["expected_value"] + cand_pts[i + 1]["expected_value"]) / 2.0)
+            for i in range(len(cand_pts) - 1)
+            if ((cand_pts[i + 1]["hour"] - cand_pts[i]["hour"]) % 24) == 1
+        ]
+        if pairs:
+            bp = min(pairs, key=lambda x: x[2])
+            end_ex = (bp[1]["hour"] + 1) % 24
+            best_window_obj = {
+                "start_hour": bp[0]["hour"],
+                "end_hour_exclusive": end_ex,
+                "label": format_window_12h(bp[0]["hour"], end_ex),
+                "mean_score": round(bp[2], 1),
+                "no_remaining_today": False,
+            }
+        else:
+            b0 = min(cand_pts, key=lambda x: x["expected_value"])
+            best_window_obj = {
+                "start_hour": b0["hour"],
+                "end_hour_exclusive": (b0["hour"] + 1) % 24,
+                "label": format_hour_bucket_12h(b0["hour"]),
+                "mean_score": b0["expected_value"],
+                "no_remaining_today": False,
+            }
+    elif cand_pts:
+        b0 = cand_pts[0]
+        best_window_obj = {
+            "start_hour": b0["hour"],
+            "end_hour_exclusive": (b0["hour"] + 1) % 24,
+            "label": format_hour_bucket_12h(b0["hour"]),
+            "mean_score": b0["expected_value"],
+            "no_remaining_today": False,
+        }
+    else:
+        b0 = min(in_period or hourly_items, key=lambda x: x["expected_value"])
+        best_window_obj = {
+            "start_hour": b0["hour"],
+            "end_hour_exclusive": (b0["hour"] + 1) % 24,
+            "label": f"Tomorrow {format_hour_bucket_12h(b0['hour'])}",
+            "mean_score": b0["expected_value"],
+            "no_remaining_today": True,
+        }
+
+    avoid_pool = in_period or hourly_items
+    avoid_pairs = [
+        (avoid_pool[i], avoid_pool[i + 1], (avoid_pool[i]["expected_value"] + avoid_pool[i + 1]["expected_value"]) / 2.0)
+        for i in range(len(avoid_pool) - 1)
+        if ((avoid_pool[i + 1]["hour"] - avoid_pool[i]["hour"]) % 24) == 1
+    ]
+    if avoid_pairs:
+        ap = max(avoid_pairs, key=lambda x: x[2])
+        a_end = (ap[1]["hour"] + 1) % 24
+        avoid_window_obj = {
+            "start_hour": ap[0]["hour"],
+            "end_hour_exclusive": a_end,
+            "label": format_window_12h(ap[0]["hour"], a_end),
+            "mean_score": round(ap[2], 1),
+        }
+    else:
+        a0 = max(avoid_pool, key=lambda x: x["expected_value"])
+        avoid_window_obj = {
+            "start_hour": a0["hour"],
+            "end_hour_exclusive": (a0["hour"] + 1) % 24,
+            "label": format_hour_bucket_12h(a0["hour"]),
+            "mean_score": a0["expected_value"],
+        }
+
+    # Structured placeholder reasons & active incident notes (enriched cleanly with exact model attribution in Phase 2)
+    cal = pred["calendar"]
+    reasons: list[dict[str, Any]] = []
+    if sel_pen > 0:
+        reasons.append({"factor": "Active reported incidents", "delta_pts": round(sel_pen, 1), "note": f"{len(relevant_incidents)} alert(s) affecting {v['area_name']}"})
+    if cal.get("is_holiday") and cal.get("holiday_name"):
+        reasons.append({"factor": f"Karnataka Holiday ({cal['holiday_name']})", "delta_pts": round(delta_typ, 1), "note": "Official state calendar holiday"})
+
+    events_out = [
+        {
+            "title": inc["title"],
+            "category": inc["category"],
+            "severity": inc["severity"],
+            "source_name": inc.get("source_name"),
+            "source_url": inc.get("source_url"),
+            "quantified_impact": True,
+            "label": f"Active alert ({inc['severity']})",
+        }
+        for inc in relevant_incidents
+    ]
+
+    return {
+        "inputs": {
+            "city_id": v["city_id"],
+            "area": v["area_name"],
+            "road": v["road_name"],
+            "date": d_iso,
+            "date_label": format_short_ist_day(target_date),
+            "hour": chosen_hour,
+            "hour_label": sel_pt["bucket_label"],
+            "weather": v["weather"],
+            "weather_mode": v["weather_mode"],
+            "roadwork": v["roadwork"],
+            "roadwork_mode": v["roadwork_mode"],
+            "timezone": "Asia/Kolkata",
+        },
+        "scope_label": pred["scope_label"],
+        "prediction": {
+            "expected_value": sel_pt["expected_value"],
+            "band": sel_pt["band"],
+            "band_label": sel_pt["band_label"],
+            "interval": {
+                "low": sel_pt["interval_low"],
+                "high": sel_pt["interval_high"],
+                "nominal_level": pred["nominal_interval_level"],
+            },
+            "probability_high": pred["probability_high"],
+        },
+        "typical_for_this_time": typical_val,
+        "delta_vs_typical": delta_typ,
+        "hourly": hourly_items,
+        "peak_windows": [
+            {
+                "period": "morning",
+                "hour": m_peak["hour"],
+                "label": m_peak["label"],
+                "bucket_label": m_peak["bucket_label"],
+                "expected_value": m_peak["expected_value"],
+                "band": m_peak["band"],
+            },
+            {
+                "period": "evening",
+                "hour": e_peak["hour"],
+                "label": e_peak["label"],
+                "bucket_label": e_peak["bucket_label"],
+                "expected_value": e_peak["expected_value"],
+                "band": e_peak["band"],
+            },
+        ],
+        "best_window": best_window_obj,
+        "avoid_window": avoid_window_obj,
+        "reasons": reasons,
+        "events": events_out,
+        "calendar": cal,
+        "data_confidence": pred["data_confidence"],
+        "model": {
+            "name": pred.get("model_name"),
+            "version": pred.get("model_version"),
+            "trained_through": BENGALURU_DATASET_COVERAGE["end_date"],
+            "hourly_model_name": pred.get("hourly_model_name"),
+            "hourly_model_version": pred.get("hourly_model_version"),
+            "hourly_granularity_note": "Profile-based estimate: daily Kaggle road prediction shaped by circular-smoothed BTP 168-hr junction curve.",
+        },
+        # Supporting fields preserved cleanly for legacy callers
+        "daily_baseline_congestion": pred["daily_baseline_congestion"],
+        "predicted_traffic_volume": pred["predicted_traffic_volume"],
+        "relevant_incidents": relevant_incidents,
+        "relevant_incidents_count": len(relevant_incidents),
+    }
 
 
 def predict_for_city_location(
@@ -70,10 +449,14 @@ def predict_for_city_location(
     roadwork: str = "No",
     now_ist: datetime | None = None,
 ) -> dict[str, Any]:
-    """Generate validated ML prediction, historical context, and active incidents for a city location."""
-    ist_now = now_ist or datetime.now(IST_TZ)
-    target_date = _parse_date(date_str)
-    chosen_hour = ist_now.hour if hour is None else max(0, min(23, int(hour)))
+    """Generate validated ML prediction, CQR interval, historical context, and incidents via shared service."""
+    ist_now = resolve_now_ist(now_ist)
+    target_date = _parse_date(date_str, ist_now)
+    if hour is None:
+        _, def_hr = default_ist_date_and_hour(ist_now)
+        chosen_hour = def_hr if target_date == ist_now.date() else 9
+    else:
+        chosen_hour = max(0, min(23, int(hour)))
     is_historical_analysis = (target_date < ist_now.date()) or (
         target_date == ist_now.date() and chosen_hour < ist_now.hour
     )
@@ -86,22 +469,51 @@ def predict_for_city_location(
         raise ValueError(f"City '{city['name']}' is not currently prediction-enabled.")
 
     if city_id == "bengaluru":
-        coords_info = BENGALURU_AREA_COORDS.get(area_name)
-        coords = (coords_info["lat"], coords_info["lon"]) if coords_info else None
-        jdf = _load_junctions_df()
-        hol_map = get_db_holiday_map("KA")
-        pred = predict_bengaluru_area(
+        fc = get_unified_forecast(
+            city_id=city_id,
             area_name=area_name,
             road_name=road_name,
-            target_date=target_date,
+            date_str=target_date.isoformat(),
             hour=chosen_hour,
             weather=weather,
             roadwork=roadwork,
-            junctions_df=jdf,
-            area_coords=coords,
-            custom_holidays=hol_map,
+            now_ist=ist_now,
         )
-        # Historical area baseline from cleaned CSV
+        p_obj = fc["prediction"]
+        pred = {
+            "city_id": "bengaluru",
+            "area_name": area_name,
+            "road_name": fc["inputs"]["road"] or ", ".join(ALLOWED_BENGALURU_AREA_ROADS.get(area_name, ())),
+            "scope_label": fc["scope_label"],
+            "date": fc["inputs"]["date"],
+            "hour": chosen_hour,
+            "hour_label": fc["inputs"]["hour_label"],
+            "predicted_congestion_level": p_obj["expected_value"],
+            "daily_baseline_congestion": fc["daily_baseline_congestion"],
+            "predicted_traffic_volume": fc["predicted_traffic_volume"],
+            "category": p_obj["band"],
+            "band_label": p_obj["band_label"],
+            "daily_category": classify_congestion_from_score(fc["daily_baseline_congestion"]),
+            "interval_low": p_obj["interval"]["low"],
+            "interval_high": p_obj["interval"]["high"],
+            "nominal_interval_level": p_obj["interval"]["nominal_level"],
+            "probability_high": p_obj["probability_high"],
+            "typical_for_this_time": fc["typical_for_this_time"],
+            "delta_vs_typical": fc["delta_vs_typical"],
+            "hourly_junction_jam_share_pct": fc["hourly"][chosen_hour].get("hourly_jam_share_pct"),
+            "hourly_category": p_obj["band"],
+            "uncertainty_p80": round((p_obj["interval"]["high"] - p_obj["interval"]["low"]) / 2.0, 2),
+            "calendar": fc["calendar"],
+            "data_confidence": fc["data_confidence"],
+            "model_name": fc["model"]["name"],
+            "model_version": fc["model"]["version"],
+            "hourly_model_name": fc["model"]["hourly_model_name"],
+            "hourly_model_version": fc["model"]["hourly_model_version"],
+            "granularity_label": fc["model"]["hourly_granularity_note"],
+            "incident_adjusted": fc["hourly"][chosen_hour]["incident_adjusted"],
+            "relevant_incidents": fc["relevant_incidents"],
+            "forecast": fc,
+        }
         b_csv = DATA_DIR / "processed" / "bengaluru" / "bengaluru_daily_clean.csv"
         if b_csv.exists():
             bdf = pd.read_csv(b_csv)
@@ -114,10 +526,13 @@ def predict_for_city_location(
                     "mean_congestion": round(float(sub["congestion_level"].mean()), 2),
                     "mean_volume": int(round(float(sub["traffic_volume"].mean()))),
                     "mean_speed_kmph": round(float(sub["avg_speed_kmph"].mean()), 2),
-                    "high_congestion_share_pct": round(float((sub["congestion_category"] == "HIGH").mean() * 100), 1),
+                    "high_congestion_share_pct": round(float((sub["congestion_level"] >= 85.0).mean() * 100), 1),
                 }
-        pred["data_status"] = "Historical-Profile Estimate (Daily Kaggle ML Baseline + BTP 168-hr Junction Profile)"
+        pred["data_status"] = "Profile-Based Estimate (Daily Kaggle Model + Smoothed BTP 168-hr Curve)"
         pred["is_historical_analysis"] = is_historical_analysis
+        _, total_inc = _collect_relevant_incidents(city_id, area_name, target_date)
+        pred["city_active_incidents_count"] = total_inc
+        return pred
     else:
         sdf = _load_segments_df(city_id)
         if sdf.empty:
@@ -290,16 +705,24 @@ def get_hourly_profile_and_best_time(
             hr = pt["hour"]
             cal_ctx = pt.get("calendar") or cal_ctx
             pen = _incident_hour_penalty(relevant_incidents, target_date, hr)
-            eff = min(100.0, float(pt["score"]) + pen)
+            eff = round(min(100.0, float(pt["score"]) + pen), 1)
+            lo_h = round(min(100.0, float(pt.get("interval_low", max(0.0, eff - 15.0))) + pen * 0.7), 1)
+            hi_h = round(min(100.0, float(pt.get("interval_high", min(100.0, eff + 15.0))) + pen), 1)
             cat = classify_congestion_from_score(eff)
             hourly_points.append({
                 "hour": hr,
                 "label": f"{hr:02d}:00",
-                "score": round(eff, 2),
+                "label_12h": format_hour_12h(hr),
+                "bucket_label": format_hour_bucket_12h(hr),
+                "score": eff,
+                "interval_low": lo_h,
+                "interval_high": max(eff, hi_h),
                 "category": cat,
+                "band_label": congestion_band_label(cat),
                 "hourly_jam_share_pct": pt.get("hourly_junction_jam_share_pct"),
                 "daily_congestion_level": pt.get("daily_baseline_congestion"),
                 "incident_adjusted": pen > 0,
+                "profile_source": "profile-based estimate",
             })
     else:
         metric_label = "Congestion Index (%)"

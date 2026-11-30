@@ -2,13 +2,14 @@
   "city_id": "bengaluru",
   "models": {
     "bengaluru_daily": {
-      "active_version": "v1.2.0",
+      "active_version": "v2.0.0",
       "versions": [
         "v1.0.0",
         "v1.1.0",
-        "v1.2.0"
+        "v1.2.0",
+        "v2.0.0"
       ],
-      "latest_metadata": "D:\\TraffiQ 1\\ml\\artifacts\\bengaluru\\v1.2.0\\bengaluru_daily_metadata.json"
+      "latest_metadata": "D:\\TraffiQ 1\\ml\\artifacts\\bengaluru\\v2.0.0\\bengaluru_daily_metadata.json"
     },
     "bengaluru_hourly_junctions": {
       "active_version": "v1.1.0",

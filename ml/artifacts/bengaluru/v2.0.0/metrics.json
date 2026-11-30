@@ -1,0 +1,574 @@
+{
+  "model_key": "bengaluru_daily",
+  "version": "v2.0.0",
+  "trained_at_utc": "2026-11-30T16:42:06.841012+00:00",
+  "random_seed": 42,
+  "dataset_coverage": {
+    "start_date": "2022-01-01",
+    "end_date": "2024-08-09",
+    "row_count": 8936,
+    "granularity": "daily_area_road",
+    "hourly_profile_source": "BTP 168-hour junction jam_share_pct (558 junctions)"
+  },
+  "holdout_period": {
+    "start": "2024-04-01",
+    "end": "2024-08-09",
+    "rows": 1225
+  },
+  "thresholds": {
+    "LOW_MAX": 60.0,
+    "NEUTRAL_MAX": 85.0,
+    "MIN_SCORE": 0.0,
+    "MAX_SCORE": 100.0
+  },
+  "walk_forward_cv": {
+    "GlobalMeanBaseline": {
+      "cv_mae_mean": 20.0238,
+      "cv_mae_std": 0.4442,
+      "cv_rmse_mean": 23.5812,
+      "cv_band_accuracy_mean": 0.2077,
+      "cv_band_macro_f1_mean": 0.1146,
+      "folds": [
+        {
+          "mae": 20.7188,
+          "rmse": 24.4338,
+          "band_accuracy": 0.1943,
+          "band_macro_f1": 0.1085,
+          "fold": "2023-01-01..2023-06-30"
+        },
+        {
+          "mae": 20.0971,
+          "rmse": 23.838,
+          "band_accuracy": 0.2179,
+          "band_macro_f1": 0.1193,
+          "fold": "2023-07-01..2023-09-30"
+        },
+        {
+          "mae": 19.5868,
+          "rmse": 22.9004,
+          "band_accuracy": 0.2137,
+          "band_macro_f1": 0.1174,
+          "fold": "2023-10-01..2023-12-31"
+        },
+        {
+          "mae": 19.6924,
+          "rmse": 23.1526,
+          "band_accuracy": 0.2048,
+          "band_macro_f1": 0.1133,
+          "fold": "2024-01-01..2024-03-31"
+        }
+      ]
+    },
+    "AreaRoadWeekdayBaseline": {
+      "cv_mae_mean": 16.1692,
+      "cv_mae_std": 0.3821,
+      "cv_rmse_mean": 20.6587,
+      "cv_band_accuracy_mean": 0.5439,
+      "cv_band_macro_f1_mean": 0.4543,
+      "folds": [
+        {
+          "mae": 16.7498,
+          "rmse": 21.5184,
+          "band_accuracy": 0.5492,
+          "band_macro_f1": 0.443,
+          "fold": "2023-01-01..2023-06-30"
+        },
+        {
+          "mae": 16.2592,
+          "rmse": 20.8998,
+          "band_accuracy": 0.5539,
+          "band_macro_f1": 0.4691,
+          "fold": "2023-07-01..2023-09-30"
+        },
+        {
+          "mae": 15.7502,
+          "rmse": 19.9494,
+          "band_accuracy": 0.528,
+          "band_macro_f1": 0.4428,
+          "fold": "2023-10-01..2023-12-31"
+        },
+        {
+          "mae": 15.9176,
+          "rmse": 20.2674,
+          "band_accuracy": 0.5446,
+          "band_macro_f1": 0.4623,
+          "fold": "2024-01-01..2024-03-31"
+        }
+      ]
+    },
+    "AreaRoadWeekdayMonthBaseline": {
+      "cv_mae_mean": 16.1497,
+      "cv_mae_std": 0.4287,
+      "cv_rmse_mean": 20.7385,
+      "cv_band_accuracy_mean": 0.5361,
+      "cv_band_macro_f1_mean": 0.4606,
+      "folds": [
+        {
+          "mae": 16.7625,
+          "rmse": 21.5804,
+          "band_accuracy": 0.5371,
+          "band_macro_f1": 0.4507,
+          "fold": "2023-01-01..2023-06-30"
+        },
+        {
+          "mae": 16.136,
+          "rmse": 20.8414,
+          "band_accuracy": 0.5369,
+          "band_macro_f1": 0.4592,
+          "fold": "2023-07-01..2023-09-30"
+        },
+        {
+          "mae": 15.5501,
+          "rmse": 19.971,
+          "band_accuracy": 0.5303,
+          "band_macro_f1": 0.4595,
+          "fold": "2023-10-01..2023-12-31"
+        },
+        {
+          "mae": 16.1503,
+          "rmse": 20.5611,
+          "band_accuracy": 0.54,
+          "band_macro_f1": 0.4731,
+          "fold": "2024-01-01..2024-03-31"
+        }
+      ]
+    },
+    "Ridge": {
+      "cv_mae_mean": 16.0816,
+      "cv_mae_std": 0.4851,
+      "cv_rmse_mean": 20.5332,
+      "cv_band_accuracy_mean": 0.5417,
+      "cv_band_macro_f1_mean": 0.4525,
+      "folds": [
+        {
+          "mae": 16.7325,
+          "rmse": 21.2737,
+          "band_accuracy": 0.5413,
+          "band_macro_f1": 0.4464,
+          "fold": "2023-01-01..2023-06-30"
+        },
+        {
+          "mae": 16.0043,
+          "rmse": 20.6738,
+          "band_accuracy": 0.5448,
+          "band_macro_f1": 0.4519,
+          "fold": "2023-07-01..2023-09-30"
+        },
+        {
+          "mae": 15.3783,
+          "rmse": 19.8413,
+          "band_accuracy": 0.5474,
+          "band_macro_f1": 0.4503,
+          "fold": "2023-10-01..2023-12-31"
+        },
+        {
+          "mae": 16.2113,
+          "rmse": 20.3441,
+          "band_accuracy": 0.5332,
+          "band_macro_f1": 0.4614,
+          "fold": "2024-01-01..2024-03-31"
+        }
+      ]
+    },
+    "HistGradientBoosting_Mean": {
+      "cv_mae_mean": 16.2127,
+      "cv_mae_std": 0.4664,
+      "cv_rmse_mean": 20.5724,
+      "cv_band_accuracy_mean": 0.5433,
+      "cv_band_macro_f1_mean": 0.4521,
+      "folds": [
+        {
+          "mae": 16.8709,
+          "rmse": 21.3212,
+          "band_accuracy": 0.5432,
+          "band_macro_f1": 0.4499,
+          "fold": "2023-01-01..2023-06-30"
+        },
+        {
+          "mae": 16.0177,
+          "rmse": 20.6494,
+          "band_accuracy": 0.5471,
+          "band_macro_f1": 0.4637,
+          "fold": "2023-07-01..2023-09-30"
+        },
+        {
+          "mae": 15.5993,
+          "rmse": 19.8784,
+          "band_accuracy": 0.5417,
+          "band_macro_f1": 0.4288,
+          "fold": "2023-10-01..2023-12-31"
+        },
+        {
+          "mae": 16.3628,
+          "rmse": 20.4407,
+          "band_accuracy": 0.5412,
+          "band_macro_f1": 0.4658,
+          "fold": "2024-01-01..2024-03-31"
+        }
+      ]
+    },
+    "HistGradientBoosting_Median": {
+      "cv_mae_mean": 14.4781,
+      "cv_mae_std": 0.4269,
+      "cv_rmse_mean": 21.906,
+      "cv_band_accuracy_mean": 0.5652,
+      "cv_band_macro_f1_mean": 0.4535,
+      "folds": [
+        {
+          "mae": 15.1657,
+          "rmse": 22.7538,
+          "band_accuracy": 0.5667,
+          "band_macro_f1": 0.4474,
+          "fold": "2023-01-01..2023-06-30"
+        },
+        {
+          "mae": 14.4828,
+          "rmse": 22.1001,
+          "band_accuracy": 0.5619,
+          "band_macro_f1": 0.4541,
+          "fold": "2023-07-01..2023-09-30"
+        },
+        {
+          "mae": 14.2228,
+          "rmse": 21.4061,
+          "band_accuracy": 0.5577,
+          "band_macro_f1": 0.4476,
+          "fold": "2023-10-01..2023-12-31"
+        },
+        {
+          "mae": 14.0411,
+          "rmse": 21.364,
+          "band_accuracy": 0.5744,
+          "band_macro_f1": 0.4648,
+          "fold": "2024-01-01..2024-03-31"
+        }
+      ]
+    },
+    "TwoPartCensored_HGB": {
+      "cv_mae_mean": 16.2754,
+      "cv_mae_std": 0.5784,
+      "cv_rmse_mean": 20.6134,
+      "cv_band_accuracy_mean": 0.5426,
+      "cv_band_macro_f1_mean": 0.4477,
+      "folds": [
+        {
+          "mae": 17.2086,
+          "rmse": 21.4444,
+          "band_accuracy": 0.5281,
+          "band_macro_f1": 0.4383,
+          "fold": "2023-01-01..2023-06-30"
+        },
+        {
+          "mae": 15.9503,
+          "rmse": 20.6447,
+          "band_accuracy": 0.5505,
+          "band_macro_f1": 0.459,
+          "fold": "2023-07-01..2023-09-30"
+        },
+        {
+          "mae": 15.6741,
+          "rmse": 19.9102,
+          "band_accuracy": 0.5394,
+          "band_macro_f1": 0.4161,
+          "fold": "2023-10-01..2023-12-31"
+        },
+        {
+          "mae": 16.2687,
+          "rmse": 20.4543,
+          "band_accuracy": 0.5526,
+          "band_macro_f1": 0.4775,
+          "fold": "2024-01-01..2024-03-31"
+        }
+      ]
+    }
+  },
+  "holdout_metrics": {
+    "GlobalMeanBaseline": {
+      "mae": 20.193,
+      "rmse": 23.8143,
+      "band_accuracy": 0.2008,
+      "band_macro_f1": 0.1115
+    },
+    "AreaRoadWeekdayBaseline": {
+      "mae": 16.0264,
+      "rmse": 20.6487,
+      "band_accuracy": 0.56,
+      "band_macro_f1": 0.4828
+    },
+    "AreaRoadWeekdayMonthBaseline": {
+      "mae": 15.95,
+      "rmse": 20.7112,
+      "band_accuracy": 0.56,
+      "band_macro_f1": 0.4769,
+      "pinball_q10": 4.7454,
+      "pinball_q50": 7.1478,
+      "pinball_q90": 1.9548
+    },
+    "Ridge": {
+      "mae": 16.1414,
+      "rmse": 20.5776,
+      "band_accuracy": 0.5657,
+      "band_macro_f1": 0.4823
+    },
+    "HistGradientBoosting_Mean": {
+      "mae": 16.2061,
+      "rmse": 20.6011,
+      "band_accuracy": 0.5527,
+      "band_macro_f1": 0.4654
+    },
+    "HistGradientBoosting_Median": {
+      "mae": 14.2782,
+      "rmse": 21.849,
+      "band_accuracy": 0.5918,
+      "band_macro_f1": 0.4805
+    },
+    "TwoPartCensored_HGB": {
+      "mae": 16.1762,
+      "rmse": 20.5871,
+      "band_accuracy": 0.56,
+      "band_macro_f1": 0.4809
+    }
+  },
+  "strongest_baseline": "AreaRoadWeekdayMonthBaseline",
+  "best_ml_candidate": "HistGradientBoosting_Median",
+  "paired_bootstrap_holdout": {
+    "n_bootstrap": 1000,
+    "n_unique_dates": 131,
+    "ml_mae": 14.2782,
+    "baseline_mae": 15.95,
+    "mae_diff_ml_minus_base": -1.6718,
+    "ci95_low": -2.1399,
+    "ci95_high": -1.2319,
+    "ml_rmse": 21.849,
+    "baseline_rmse": 20.7112,
+    "rmse_diff_ml_minus_base": 1.1378,
+    "rmse_ci95_low": 0.6944,
+    "rmse_ci95_high": 1.5825,
+    "significant_ml_improvement": false
+  },
+  "ship_decision": {
+    "shipped_model": "AreaRoadWeekdayMonthBaseline",
+    "ship_ml": false,
+    "reason": "Shipped strongest baseline 'AreaRoadWeekdayMonthBaseline' cleanly because 'HistGradientBoosting_Median' traded RMSE (21.849 vs 20.7112, +1.138) via ceiling-median pinning at 100.0 and expected-value ML models did not beat baseline significantly on holdout."
+  },
+  "quantile_conformal": {
+    "nominal_level": 0.8,
+    "conformal_pad": 0.0,
+    "holdout_empirical_coverage": 0.8465,
+    "holdout_mean_interval_width": 38.01,
+    "holdout_pinball_q10": 4.7454,
+    "holdout_pinball_q50": 7.1478,
+    "holdout_pinball_q90": 1.9548
+  },
+  "high_risk_classifier": {
+    "threshold": 85.0,
+    "calibration_method": "isotonic",
+    "holdout_brier_score": 0.1857,
+    "calibration_bins": [
+      {
+        "bin_low": 0.0,
+        "bin_high": 0.1,
+        "count": 63,
+        "mean_pred_prob": 0.0685,
+        "empirical_freq": 0.0952
+      },
+      {
+        "bin_low": 0.1,
+        "bin_high": 0.2,
+        "count": 80,
+        "mean_pred_prob": 0.1552,
+        "empirical_freq": 0.1625
+      },
+      {
+        "bin_low": 0.2,
+        "bin_high": 0.3,
+        "count": 119,
+        "mean_pred_prob": 0.2589,
+        "empirical_freq": 0.2689
+      },
+      {
+        "bin_low": 0.3,
+        "bin_high": 0.4,
+        "count": 64,
+        "mean_pred_prob": 0.3179,
+        "empirical_freq": 0.3125
+      },
+      {
+        "bin_low": 0.4,
+        "bin_high": 0.5,
+        "count": 162,
+        "mean_pred_prob": 0.4701,
+        "empirical_freq": 0.4938
+      },
+      {
+        "bin_low": 0.5,
+        "bin_high": 0.6,
+        "count": 148,
+        "mean_pred_prob": 0.5456,
+        "empirical_freq": 0.5541
+      },
+      {
+        "bin_low": 0.6,
+        "bin_high": 0.7,
+        "count": 178,
+        "mean_pred_prob": 0.6659,
+        "empirical_freq": 0.7303
+      },
+      {
+        "bin_low": 0.7,
+        "bin_high": 0.8,
+        "count": 179,
+        "mean_pred_prob": 0.765,
+        "empirical_freq": 0.743
+      },
+      {
+        "bin_low": 0.8,
+        "bin_high": 0.9,
+        "count": 196,
+        "mean_pred_prob": 0.8542,
+        "empirical_freq": 0.8571
+      },
+      {
+        "bin_low": 0.9,
+        "bin_high": 1.0,
+        "count": 36,
+        "mean_pred_prob": 0.9366,
+        "empirical_freq": 0.8889
+      }
+    ]
+  },
+  "subgroup_errors_holdout": {
+    "by_area": {
+      "Electronic City": {
+        "n": 87,
+        "mae": 18.477,
+        "rmse": 22.681
+      },
+      "Hebbal": {
+        "n": 125,
+        "mae": 20.516,
+        "rmse": 24.627
+      },
+      "Indiranagar": {
+        "n": 231,
+        "mae": 14.847,
+        "rmse": 19.4
+      },
+      "Jayanagar": {
+        "n": 154,
+        "mae": 20.179,
+        "rmse": 23.426
+      },
+      "Koramangala": {
+        "n": 183,
+        "mae": 9.082,
+        "rmse": 14.813
+      },
+      "M.G. Road": {
+        "n": 211,
+        "mae": 11.968,
+        "rmse": 16.952
+      },
+      "Whitefield": {
+        "n": 129,
+        "mae": 20.429,
+        "rmse": 24.422
+      },
+      "Yeshwanthpur": {
+        "n": 105,
+        "mae": 19.115,
+        "rmse": 23.037
+      }
+    },
+    "by_road": {
+      "Electronic City \u2014 Hosur Road": {
+        "n": 48,
+        "mae": 17.316
+      },
+      "Electronic City \u2014 Silk Board Junction": {
+        "n": 39,
+        "mae": 19.904
+      },
+      "Hebbal \u2014 Ballari Road": {
+        "n": 57,
+        "mae": 19.87
+      },
+      "Hebbal \u2014 Hebbal Flyover": {
+        "n": 68,
+        "mae": 21.057
+      },
+      "Indiranagar \u2014 100 Feet Road": {
+        "n": 114,
+        "mae": 15.023
+      },
+      "Indiranagar \u2014 CMH Road": {
+        "n": 117,
+        "mae": 14.675
+      },
+      "Jayanagar \u2014 Jayanagar 4th Block": {
+        "n": 75,
+        "mae": 20.387
+      },
+      "Jayanagar \u2014 South End Circle": {
+        "n": 79,
+        "mae": 19.98
+      },
+      "Koramangala \u2014 Sarjapur Road": {
+        "n": 94,
+        "mae": 9.368
+      },
+      "Koramangala \u2014 Sony World Junction": {
+        "n": 89,
+        "mae": 8.779
+      },
+      "M.G. Road \u2014 Anil Kumble Circle": {
+        "n": 109,
+        "mae": 11.544
+      },
+      "M.G. Road \u2014 Trinity Circle": {
+        "n": 102,
+        "mae": 12.42
+      },
+      "Whitefield \u2014 ITPL Main Road": {
+        "n": 61,
+        "mae": 20.802
+      },
+      "Whitefield \u2014 Marathahalli Bridge": {
+        "n": 68,
+        "mae": 20.095
+      },
+      "Yeshwanthpur \u2014 Tumkur Road": {
+        "n": 60,
+        "mae": 19.29
+      },
+      "Yeshwanthpur \u2014 Yeshwanthpur Circle": {
+        "n": 45,
+        "mae": 18.883
+      }
+    },
+    "by_day_type": {
+      "weekday": {
+        "n": 837,
+        "mae": 15.936
+      },
+      "weekend": {
+        "n": 312,
+        "mae": 16.646
+      },
+      "holiday": {
+        "n": 76,
+        "mae": 13.251
+      }
+    },
+    "by_regime": {
+      "saturated_gte_99_5": {
+        "n": 544,
+        "mae": 12.738
+      },
+      "unsaturated_lt_99_5": {
+        "n": 681,
+        "mae": 18.515
+      }
+    }
+  }
+}

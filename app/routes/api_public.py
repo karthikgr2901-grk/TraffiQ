@@ -26,7 +26,11 @@ from app.services.calendar_service import get_monthly_traffic_calendar
 from app.services.city_service import get_city, get_city_dataset_info, get_city_locations, list_cities
 from app.services.hotspot_service import get_hotspots_for_city
 from app.services.incident_service import list_incidents
-from app.services.prediction_service import get_hourly_profile_and_best_time, predict_for_city_location
+from app.services.prediction_service import (
+    get_hourly_profile_and_best_time,
+    get_unified_forecast,
+    predict_for_city_location,
+)
 from ml.inference import list_city_models
 
 
@@ -183,19 +187,34 @@ def map_locations():
             score = pred.get("predicted_congestion_level")
             hr_cat = pred.get("hourly_category")
             hr_score = pred.get("hourly_junction_jam_share_pct")
+            i_lo = pred.get("interval_low")
+            i_hi = pred.get("interval_high")
+            p_hi = pred.get("probability_high")
+            d_conf = pred.get("data_confidence")
+            s_lbl = pred.get("scope_label")
         except Exception:
             cat = "UNKNOWN"
             score = None
             hr_cat = None
             hr_score = None
+            i_lo = None
+            i_hi = None
+            p_hi = None
+            d_conf = None
+            s_lbl = None
         markers.append({
             "name": loc["name"],
             "road_name": loc.get("road_name"),
+            "scope_label": s_lbl,
             "lat": loc["latitude"],
             "lon": loc["longitude"],
             "location_type": loc["location_type"],
             "category": cat,
             "predicted_score": score,
+            "interval_low": i_lo,
+            "interval_high": i_hi,
+            "probability_high": p_hi,
+            "data_confidence": d_conf,
             "hourly_category": hr_cat,
             "hourly_jam_share_pct": hr_score,
         })
@@ -243,7 +262,35 @@ def map_transport():
     return jsonify({"city_id": city_id, "available": True, "stations": []})
 
 
-# ---------- PREDICTION ----------
+# ---------- PREDICTION (UNIFIED CONTRACT + LEGACY COMPAT) ----------
+@api_public.route("/forecast", methods=["GET", "POST"])
+def unified_forecast():
+    """Single source-of-truth congestion forecast endpoint returning canonical schema."""
+    payload = request.get_json(silent=True) or {} if request.method == "POST" else request.args
+    city_id = str(payload.get("city_id") or "bengaluru").strip()
+    area = str(payload.get("area") or payload.get("area_name") or "").strip()
+    road = payload.get("road") if "road" in payload else payload.get("road_name")
+    date_str = payload.get("date")
+    hour = payload.get("hour")
+    weather = payload.get("weather") or "Clear"
+    roadwork = payload.get("roadwork") or "No"
+    period = payload.get("period") or "daytime"
+    try:
+        res = get_unified_forecast(
+            city_id=city_id,
+            area_name=area,
+            road_name=road,
+            date_str=date_str,
+            hour=hour,
+            weather=weather,
+            roadwork=roadwork,
+            period=period,
+        )
+        return jsonify(res)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
 @api_public.post("/predict")
 def predict_single():
     data = request.get_json(silent=True) or {}

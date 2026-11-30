@@ -276,7 +276,7 @@ def predict_zone_congestion_for_journey(
     incidents_count: int = 0,
     preferred_zone: str | None = None,
 ) -> dict[str, Any]:
-    """Predict zone-level congestion for a specific coordinate, selected departure date, and time."""
+    """Predict zone congestion for Journey Planner via the single shared Bengaluru prediction model."""
     zinfo = map_coordinate_to_zone(lat, lon)
     zone = preferred_zone if preferred_zone in BENGALURU_AREA_COORDS else zinfo["zone_name"]
     within_cutoff = zinfo["within_cutoff"] or (preferred_zone in BENGALURU_AREA_COORDS)
@@ -290,36 +290,45 @@ def predict_zone_congestion_for_journey(
     except ValueError:
         hour = 9
 
-    cal = compute_calendar_flags(dep_date, subdiv="KA")
-    day_type = "holiday" if cal["is_holiday"] else ("weekend" if cal["is_weekend"] else "weekday")
-    tables = _load_journey_tables()
-
-    # Honest baseline score by Zone + DayType (since ML did not beat or matches baseline cleanly; see audit)
-    st_row = tables["zone_dt_stats"].get((zone, day_type)) or tables["zone_stats"].get(zone) or {"mean": 70.0, "std": 20.0}
-    base_mean = float(st_row["mean"])
-    base_std = float(st_row.get("std") or 18.0)
-
-    # Calibrated BTP diurnal factor (prevents >1.23x peak saturation overshoot that pinned Hebbal to 99.06%)
-    btp_dt = "weekend" if cal["is_weekend"] or cal["is_holiday"] else "weekday"
-    jam_val = float(tables["zhd_jam"].get((zone, hour, btp_dt), tables["zone_daytime_p65"].get(zone, 10.0)))
-    anchor = tables["zone_daytime_p65"].get(zone, 10.0)
-    rel = (jam_val + 1.5) / (anchor + 1.5)
-    # Dampened diurnal curve centered smoothly around historical mean (peak uplift <= +6%..+8% instead of +23.6%!)
-    raw_factor = 0.62 + 0.42 * min(1.15, rel ** 0.55)
-    # Compress upside above 78% so high-mean corridors preserve separation below 100% cap
-    score = base_mean * raw_factor
-    if score > 82.0:
-        score = 82.0 + 0.55 * (score - 82.0)
+    try:
+        from ml.inference import predict_bengaluru_area
+        jdf_path = DATA_DIR / "processed" / "bengaluru" / "bengaluru_junctions.csv"
+        jdf = pd.read_csv(jdf_path) if jdf_path.exists() else None
+        coords = BENGALURU_AREA_COORDS.get(zone)
+        pt = (coords["lat"], coords["lon"]) if coords else None
+        shared = predict_bengaluru_area(
+            area_name=zone,
+            road_name=None,
+            target_date=dep_date,
+            hour=hour,
+            junctions_df=jdf,
+            area_coords=pt,
+        )
+        score = float(shared["predicted_congestion_level"])
+        day_type = "holiday" if shared["calendar"]["is_holiday"] else ("weekend" if shared["calendar"]["is_weekend"] else "weekday")
+        low_est = float(shared["interval_low"])
+        high_est = float(shared["interval_high"])
+        model_ver = shared.get("model_version") or "v2.0.0"
+        data_source = f"TraffiQ Unified Prediction Service ({shared.get('model_name')} {model_ver})"
+    except Exception:
+        cal = compute_calendar_flags(dep_date, subdiv="KA")
+        day_type = "holiday" if cal["is_holiday"] else ("weekend" if cal["is_weekend"] else "weekday")
+        tables = _load_journey_tables()
+        st_row = tables["zone_dt_stats"].get((zone, day_type)) or tables["zone_stats"].get(zone) or {"mean": 70.0, "std": 18.0}
+        score = float(st_row["mean"])
+        base_std = float(st_row.get("std") or 18.0)
+        low_est = round(max(0.0, score - 0.65 * min(22.0, base_std)), 1)
+        high_est = round(min(100.0, score + 0.65 * min(22.0, base_std)), 1)
+        data_source = "Bengaluru Historical Zone+DayType Fallback Profile"
 
     if incidents_count > 0:
-        score += min(8.0, 4.0 * incidents_count)
+        inc_bump = min(8.0, 4.0 * incidents_count)
+        score += inc_bump
+        low_est = min(100.0, low_est + inc_bump * 0.6)
+        high_est = min(100.0, high_est + inc_bump)
 
     score = max(CONGESTION_THRESHOLDS["MIN_SCORE"], min(CONGESTION_THRESHOLDS["MAX_SCORE"], score))
     score_rounded = round(float(score), 1)
-
-    low_est = round(max(0.0, score_rounded - 0.65 * min(22.0, base_std)), 1)
-    high_est = round(min(100.0, score_rounded + 0.65 * min(22.0, base_std)), 1)
-
     confidence = "Low" if not within_cutoff else ("High" if zinfo["match_type"] == "polygon" and zinfo["distance_km"] <= 4.0 else "Moderate")
 
     return {
@@ -330,11 +339,13 @@ def predict_zone_congestion_for_journey(
         "confidence": confidence,
         "predicted_score": score_rounded,
         "score_range": f"{low_est:.1f}–{high_est:.1f}%",
+        "interval_low": round(low_est, 1),
+        "interval_high": round(high_est, 1),
         "category": classify_congestion_level(score_rounded),
         "day_type": day_type,
         "hour": hour,
         "date": dep_date.isoformat(),
-        "data_source": "Bengaluru Historical Zone+Hour+DayType Profile (2022–2024 + BTP Hotspots)",
+        "data_source": data_source,
     }
 
 

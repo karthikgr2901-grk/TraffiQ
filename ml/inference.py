@@ -12,6 +12,13 @@ import joblib
 import numpy as np
 import pandas as pd
 
+from ml.config import (
+    BENGALURU_DATASET_COVERAGE,
+    CONGESTION_THRESHOLDS,
+    assess_data_confidence,
+    classify_congestion_level,
+    congestion_band_label,
+)
 from ml.feature_engineering import compute_calendar_flags
 from ml.preprocessing import BENGALURU_AREA_COORDS, BENGALURU_ROAD_COORDS, classify_congestion_from_score, classify_congestion_ratio
 
@@ -108,6 +115,8 @@ def _build_daily_feature_dict(
 ) -> dict[str, Any]:
     dow = int(cal["day_of_week"])
     month = int(cal["month"])
+    target_d = date.fromisoformat(str(cal["date"])[:10])
+    doy = float(target_d.timetuple().tm_yday)
     return {
         "area_name": area_name,
         "road_name": chosen_road,
@@ -124,16 +133,19 @@ def _build_daily_feature_dict(
         "cos_dow": math.cos(2 * math.pi * dow / 7.0),
         "sin_month": math.sin(2 * math.pi * (month - 1) / 12.0),
         "cos_month": math.cos(2 * math.pi * (month - 1) / 12.0),
+        "sin_doy": math.sin(2 * math.pi * doy / 365.25),
+        "cos_doy": math.cos(2 * math.pi * doy / 365.25),
         "is_holiday": int(cal["is_holiday"]),
         "is_pre_holiday": int(cal["is_pre_holiday"]),
         "is_post_holiday": int(cal["is_post_holiday"]),
         "is_pre_festival_window": int(cal.get("is_pre_festival_window", cal["is_pre_holiday"])),
         "is_post_festival_window": int(cal.get("is_post_festival_window", cal["is_post_holiday"])),
         "days_until_next_holiday": int(cal.get("days_until_next_holiday", 60)),
-        "days_since_prev_holiday": int(cal.get("days_since_prev_holiday", 60)),
+        "days_since_prev_holiday": int(cal["days_since_prev_holiday"]) if "days_since_prev_holiday" in cal else 60,
         "is_long_weekend": int(cal["is_long_weekend"]),
         "consecutive_off_days": int(cal.get("consecutive_off_days", 0)),
         "is_first_working_day_after_holiday": int(cal.get("is_first_working_day_after_holiday", 0)),
+        "bridge_day": int(cal.get("is_possible_extended_weekend", 0)),
         "has_roadwork": 1 if str(roadwork).lower() == "yes" else 0,
     }
 
@@ -155,6 +167,73 @@ def _resolve_area_probe_points(
     return [(c["lat"], c["lon"])] if c else []
 
 
+def _sigmoid(x: float) -> float:
+    if x >= 0:
+        z = math.exp(-min(x, 30.0))
+        return 1.0 / (1.0 + z)
+    z = math.exp(max(x, -30.0))
+    return z / (1.0 + z)
+
+
+def _logit(p: float) -> float:
+    pc = max(0.025, min(0.975, float(p)))
+    return math.log(pc / (1.0 - pc))
+
+
+def _build_smoothed_logit_24h_curve(
+    daily_baseline: float,
+    jam_map: dict[int, float] | None,
+    cal: dict[str, Any],
+    beta: float = 0.42,
+) -> dict[int, float]:
+    """Build 24h congestion curve in logit space constrained so mean(0..23) matches daily_baseline."""
+    daily_clamped = float(np.clip(daily_baseline, 2.0, 99.0))
+    if not jam_map:
+        return {h: daily_clamped for h in range(24)}
+
+    # Circular gentle kernel smoothing preserves morning vs midday peaks while avoiding flat overnight plateaus
+    sm_jam = []
+    for h in range(24):
+        j_prev = float(jam_map.get((h - 1) % 24, 0.5))
+        j_curr = float(jam_map.get(h, 0.5))
+        j_next = float(jam_map.get((h + 1) % 24, 0.5))
+        smoothed = 0.08 * max(0.0, j_prev) + 0.84 * max(0.0, j_curr) + 0.08 * max(0.0, j_next)
+        # Mild smooth circadian modulation over overnight low-sensor hours (00:00..05:00) prevents zero-gradient plateau
+        circadian_floor = 0.06 * math.cos(2.0 * math.pi * (h - 16) / 24.0) if (h < 6 or h >= 22) else 0.0
+        raw_z = math.log((smoothed + 0.35) / 100.0) + circadian_floor
+        if cal.get("is_holiday") or cal.get("day_of_week") == 6:
+            if 6 <= h <= 11:
+                raw_z -= 0.24
+            elif 12 <= h <= 16:
+                raw_z -= 0.08
+        elif cal.get("day_of_week") == 5:
+            if 6 <= h <= 10:
+                raw_z -= 0.14
+            elif 17 <= h <= 21:
+                raw_z += 0.08
+        sm_jam.append(raw_z)
+
+    mean_z = sum(sm_jam) / 24.0
+    offsets = [beta * (rz - mean_z) for rz in sm_jam]
+
+    target_p = daily_clamped / 100.0
+    base_logit = _logit(target_p)
+    lo, hi = -4.0, 4.0
+    for _ in range(32):
+        mid = 0.5 * (lo + hi)
+        avg_p = sum(_sigmoid(base_logit + mid + off) for off in offsets) / 24.0
+        if avg_p < target_p:
+            lo = mid
+        else:
+            hi = mid
+    delta = 0.5 * (lo + hi)
+
+    return {
+        h: float(np.clip(_sigmoid(base_logit + delta + offsets[h]) * 100.0, 2.0, 99.6))
+        for h in range(24)
+    }
+
+
 def _compute_unified_hour_score(
     daily_baseline: float,
     hourly_jam_pct: float | None,
@@ -163,38 +242,17 @@ def _compute_unified_hour_score(
     weather: str = "Clear",
     roadwork: str = "No",
     area_daytime_anchor: float | None = None,
+    jam_map: dict[int, float] | None = None,
 ) -> float:
-    """Blend Kaggle road baseline with per-area normalized BTP 168-hr junction curve and verified calendar context."""
+    """Compatibility wrapper returning a single hour score from the mean-constrained logit 24h curve."""
+    if jam_map:
+        curve = _build_smoothed_logit_24h_curve(daily_baseline, jam_map, cal)
+        return float(curve.get(int(hour), daily_baseline))
     if hourly_jam_pct is None:
         return float(np.clip(daily_baseline, 0.0, 100.0))
-
-    # Normalize relative to THAT area's own daytime junction rush intensity (not a fixed citywide 20%!)
-    # This avoids permanently pinning outer-ring corridors (e.g. Electronic City / Whitefield) into LOW all day.
-    anchor = max(3.5, float(area_daytime_anchor if area_daytime_anchor is not None else 12.0))
-    rel_ratio = (max(float(hourly_jam_pct), 0.0) + 1.5) / (anchor + 1.5)
-    hour_factor = 0.56 + 0.52 * min(1.30, rel_ratio ** 0.58)
-    score = daily_baseline * hour_factor
-
-    # Verified calendar modifiers (Karnataka holidays & weekends adjust rush shape transparently)
-    if cal.get("is_holiday") or cal.get("day_of_week") == 6:
-        if 6 <= hour <= 11:
-            score *= 0.86
-        elif 12 <= hour <= 16:
-            score *= 0.94
-        elif 17 <= hour <= 21:
-            score *= 0.97
-    elif cal.get("day_of_week") == 5:  # Saturday: softer morning rush, busy afternoon/evening shopping corridor
-        if 6 <= hour <= 10:
-            score *= 0.91
-        elif 17 <= hour <= 21:
-            score *= 1.03
-
-    if str(weather).lower() in {"rain", "fog"}:
-        score *= 1.05
-    if str(roadwork).lower() == "yes":
-        score += 5.0
-
-    return float(np.clip(score, 6.0, 100.0))
+    synth_map = {h: (hourly_jam_pct if h == int(hour) else (area_daytime_anchor or 10.0)) for h in range(24)}
+    curve = _build_smoothed_logit_24h_curve(daily_baseline, synth_map, cal)
+    return float(curve.get(int(hour), daily_baseline))
 
 
 def _evaluate_hourly_idw(
@@ -279,6 +337,82 @@ def _daytime_anchor_from_curve(jam_map: dict[int, float]) -> float:
     return max(3.5, float(np.percentile(daytime_vals, 65)))
 
 
+def _daily_point_interval_and_prob(
+    bundle: dict[str, Any],
+    df_in: pd.DataFrame,
+    is_area_avg: bool,
+) -> tuple[float, float, float, float, float]:
+    """Return (daily_point, daily_vol, q_low, q_high, prob_high) supporting v2 CQR & legacy v1 fallback."""
+    fcols = bundle["feature_cols"]
+    pts = np.clip(bundle["congestion_model"].predict(df_in[fcols]), 0.0, 100.0)
+    vols = np.clip(bundle["volume_model"].predict(df_in[fcols]), 0.0, 150000.0)
+    daily_point = float(pts.mean() if is_area_avg else pts[0])
+    daily_vol = float(vols.mean() if is_area_avg else vols[0])
+
+    pad = float(bundle.get("conformal_pad", 0.0) or 0.0)
+    if "q10_model" in bundle and "q90_model" in bundle:
+        p10 = np.clip(bundle["q10_model"].predict(df_in[fcols]), 0.0, 100.0)
+        p90 = np.clip(bundle["q90_model"].predict(df_in[fcols]), 0.0, 100.0)
+        raw_lo = float(p10.mean() if is_area_avg else p10[0])
+        raw_hi = float(p90.mean() if is_area_avg else p90[0])
+        lo = max(0.0, min(daily_point, min(raw_lo, raw_hi) - pad))
+        hi = min(100.0, max(daily_point, max(raw_lo, raw_hi) + pad))
+    else:
+        r80 = float(bundle.get("residual_p80") or 18.0)
+        lo = max(0.0, daily_point - r80)
+        hi = min(100.0, daily_point + r80)
+
+    if "high_prob_model" in bundle:
+        probs = np.clip(bundle["high_prob_model"].predict_proba(df_in[fcols])[:, 1], 0.0, 1.0)
+        prob_high = float(probs.mean() if is_area_avg else probs[0])
+    else:
+        prob_high = float(np.clip(1.0 / (1.0 + math.exp(-(daily_point - CONGESTION_THRESHOLDS["NEUTRAL_MAX"]) / 8.0)), 0.02, 0.98))
+
+    return daily_point, daily_vol, lo, hi, prob_high
+
+
+def _lookup_typical_daily_and_n(
+    bundle: dict[str, Any],
+    area_name: str,
+    road_name: str | None,
+    roads_for_area: list[str],
+    dow: int,
+    fallback: float,
+) -> tuple[float, int]:
+    emp = bundle.get("empirical_tables") or {}
+    ar_dow = emp.get("area_road_dow") or {}
+    if road_name:
+        rec = ar_dow.get(f"{area_name}|{road_name}|{dow}")
+        if rec:
+            return float(rec["mean"]), int(rec["n"])
+        rec_ar = (emp.get("area_road") or {}).get(f"{area_name}|{road_name}")
+        if rec_ar:
+            return float(rec_ar["mean"]), int(rec_ar["n"])
+    else:
+        vals = [ar_dow[f"{area_name}|{rd}|{dow}"] for rd in roads_for_area if f"{area_name}|{rd}|{dow}" in ar_dow]
+        if vals:
+            return float(np.mean([v["mean"] for v in vals])), int(sum(v["n"] for v in vals))
+        rec_ad = (emp.get("area_dow") or {}).get(f"{area_name}|{dow}")
+        if rec_ad:
+            return float(rec_ad["mean"]), int(rec_ad["n"])
+    return float(fallback), 0
+
+
+def _hourly_interval_bounds(
+    hour_val: float,
+    daily_point: float,
+    daily_lo: float,
+    daily_hi: float,
+) -> tuple[float, float]:
+    """Propagate CQR daily lower/upper spread smoothly to each hour on probability scale."""
+    down_spread = max(3.5, daily_point - daily_lo)
+    up_spread = max(3.5, daily_hi - daily_point)
+    # Near boundaries, quantile bands compress naturally due to [0, 100] censoring
+    lo_h = max(0.0, round(hour_val - down_spread * min(1.0, max(0.35, hour_val / max(daily_point, 1.0))), 1))
+    hi_h = min(100.0, round(hour_val + up_spread * min(1.0, max(0.35, (100.0 - hour_val) / max(100.0 - daily_point, 1.0))), 1))
+    return lo_h, max(lo_h, hi_h)
+
+
 def predict_bengaluru_area(
     area_name: str,
     road_name: str | None,
@@ -290,7 +424,7 @@ def predict_bengaluru_area(
     area_coords: tuple[float, float] | None = None,
     custom_holidays: dict[date, str] | None = None,
 ) -> dict[str, Any]:
-    """Generate both daily area/road ML prediction and hourly BTP junction profile prediction for Bengaluru."""
+    """Generate unified daily ML + conformal interval + calibrated 24h logit curve for Bengaluru."""
     bundle, meta = load_model_bundle("bengaluru", "bengaluru_daily")
     supported_areas = bundle["supported_areas"]
     if area_name not in supported_areas:
@@ -300,23 +434,21 @@ def predict_bengaluru_area(
     chosen_road = road_name if road_name in roads_for_area else (roads_for_area[0] if roads_for_area else "")
 
     cal = compute_calendar_flags(target_date, subdiv="KA", override_holidays=custom_holidays)
-    dow = cal["day_of_week"]
+    dow = int(cal["day_of_week"])
 
-    # When area-level (road_name is None), average across the area's verified roads for daily baseline stability
-    if road_name is None and len(roads_for_area) > 1:
+    is_area_avg = road_name is None and len(roads_for_area) > 1
+    if is_area_avg:
         rows_area = [_build_daily_feature_dict(area_name, rd, cal, weather, roadwork) for rd in roads_for_area]
-        df_area = pd.DataFrame(rows_area)
-        pred_cong = float(np.clip(bundle["congestion_model"].predict(df_area[bundle["feature_cols"]]).mean(), 0.0, 100.0))
-        pred_vol = float(np.clip(bundle["volume_model"].predict(df_area[bundle["feature_cols"]]).mean(), 0.0, 150000.0))
+        df_in = pd.DataFrame(rows_area)
     else:
-        row = pd.DataFrame([_build_daily_feature_dict(area_name, chosen_road, cal, weather, roadwork)])
-        pred_cong = float(np.clip(bundle["congestion_model"].predict(row[bundle["feature_cols"]])[0], 0.0, 100.0))
-        pred_vol = float(np.clip(bundle["volume_model"].predict(row[bundle["feature_cols"]])[0], 0.0, 150000.0))
+        df_in = pd.DataFrame([_build_daily_feature_dict(area_name, chosen_road, cal, weather, roadwork)])
+
+    pred_cong, pred_vol, daily_lo, daily_hi, daily_prob_high = _daily_point_interval_and_prob(
+        bundle, df_in, is_area_avg=is_area_avg
+    )
     daily_cat = classify_congestion_from_score(pred_cong)
 
-    # Evaluate hourly junction model across all 24h so the area's own daytime anchor normalizes cleanly
-    hourly_jam_pct = None
-    area_anchor = None
+    jam_map: dict[int, float] = {}
     hourly_model_meta = None
     probe_pts = _resolve_area_probe_points(area_name, road_name, area_coords)
     if probe_pts:
@@ -330,37 +462,77 @@ def predict_bengaluru_area(
                 hours=list(range(24)),
                 is_weekend=bool(cal["is_weekend"]),
             )
-            hourly_jam_pct = jam_map.get(int(hour))
-            area_anchor = _daytime_anchor_from_curve(jam_map)
             hourly_model_meta = h_meta
         except FileNotFoundError:
             pass
 
-    unified_score = _compute_unified_hour_score(
-        pred_cong, hourly_jam_pct, int(hour), cal, weather, roadwork, area_daytime_anchor=area_anchor
-    )
+    curve_24 = _build_smoothed_logit_24h_curve(pred_cong, jam_map, cal)
+    hr_i = max(0, min(23, int(hour)))
+    unified_score = round(curve_24[hr_i], 1)
     unified_cat = classify_congestion_from_score(unified_score)
+    h_lo, h_hi = _hourly_interval_bounds(unified_score, pred_cong, daily_lo, daily_hi)
+
+    # Adjust calibrated P(HIGH) cleanly for time-of-day shift relative to daily baseline
+    logit_p = _logit(daily_prob_high) + (_logit(unified_score / 100.0) - _logit(pred_cong / 100.0)) * 0.85
+    hour_prob_high = round(_sigmoid(logit_p), 3)
+
+    typical_daily, typ_n = _lookup_typical_daily_and_n(
+        bundle, area_name, road_name if road_name in roads_for_area else None, roads_for_area, dow, pred_cong
+    )
+    typical_curve = _build_smoothed_logit_24h_curve(typical_daily, jam_map, {**cal, "is_holiday": False})
+    typical_hr = round(typical_curve[hr_i], 1)
+    delta_typ = round(unified_score - typical_hr, 1)
+
+    hourly_jam_pct = jam_map.get(hr_i)
+    scope_label = (
+        f"{area_name} — {chosen_road}"
+        if (road_name and road_name in roads_for_area)
+        else f"{area_name} (Area avg — all corridors)"
+    )
+    data_conf = assess_data_confidence(target_date, BENGALURU_DATASET_COVERAGE["end_date"])
 
     return {
         "city_id": "bengaluru",
         "area_name": area_name,
         "road_name": chosen_road if road_name is not None else ", ".join(roads_for_area),
+        "selected_road": chosen_road if (road_name and road_name in roads_for_area) else None,
+        "scope_label": scope_label,
         "date": target_date.isoformat(),
-        "hour": int(hour),
-        "predicted_congestion_level": round(unified_score, 2),
-        "daily_baseline_congestion": round(pred_cong, 2),
+        "hour": hr_i,
+        "predicted_congestion_level": unified_score,
+        "daily_baseline_congestion": round(pred_cong, 1),
         "predicted_traffic_volume": int(round(pred_vol)),
         "category": unified_cat,
+        "band_label": congestion_band_label(unified_cat),
         "daily_category": daily_cat,
+        "interval_low": h_lo,
+        "interval_high": h_hi,
+        "nominal_interval_level": float(bundle.get("nominal_interval_level", 0.80)),
+        "probability_high": hour_prob_high,
+        "typical_for_this_time": typical_hr,
+        "typical_sample_n": typ_n,
+        "delta_vs_typical": delta_typ,
         "hourly_junction_jam_share_pct": round(hourly_jam_pct, 2) if hourly_jam_pct is not None else None,
         "hourly_category": unified_cat,
-        "uncertainty_p80": bundle.get("residual_p80"),
+        "uncertainty_p80": round((h_hi - h_lo) / 2.0, 2),
+        "hourly_24": [
+            {
+                "hour": h,
+                "expected_value": round(curve_24[h], 1),
+                "interval_low": _hourly_interval_bounds(round(curve_24[h], 1), pred_cong, daily_lo, daily_hi)[0],
+                "interval_high": _hourly_interval_bounds(round(curve_24[h], 1), pred_cong, daily_lo, daily_hi)[1],
+                "band": classify_congestion_from_score(curve_24[h]),
+                "hourly_jam_share_pct": round(jam_map[h], 2) if h in jam_map else None,
+            }
+            for h in range(24)
+        ],
         "calendar": cal,
+        "data_confidence": data_conf,
         "model_name": meta.get("model_name"),
         "model_version": meta.get("version"),
         "hourly_model_name": hourly_model_meta.get("model_name") if hourly_model_meta else None,
         "hourly_model_version": hourly_model_meta.get("version") if hourly_model_meta else None,
-        "granularity_label": "Daily Kaggle ML Baseline + BTP 168-hr Junction Profile Estimate",
+        "granularity_label": "Profile-based estimate (Daily Kaggle baseline + smoothed BTP 168-hr curve)",
         "limitations": meta.get("known_limitations", []),
     }
 
@@ -375,56 +547,32 @@ def predict_bengaluru_area_24h(
     area_coords: tuple[float, float] | None = None,
     custom_holidays: dict[date, str] | None = None,
 ) -> list[dict[str, Any]]:
-    """Fast vectorized 24-hour unified prediction profile for a Bengaluru area and date."""
-    bundle, meta = load_model_bundle("bengaluru", "bengaluru_daily")
-    if area_name not in bundle["supported_areas"]:
-        raise ValueError(f"Unsupported Bengaluru area '{area_name}'.")
-    roads_for_area = bundle["supported_roads"].get(area_name, [])
-    chosen_road = road_name if road_name in roads_for_area else (roads_for_area[0] if roads_for_area else "")
-    cal = compute_calendar_flags(target_date, subdiv="KA", override_holidays=custom_holidays)
-
-    if road_name is None and len(roads_for_area) > 1:
-        df_in = pd.DataFrame([_build_daily_feature_dict(area_name, rd, cal, weather, roadwork) for rd in roads_for_area])
-        daily_base = float(np.clip(bundle["congestion_model"].predict(df_in[bundle["feature_cols"]]).mean(), 0.0, 100.0))
-    else:
-        df_in = pd.DataFrame([_build_daily_feature_dict(area_name, chosen_road, cal, weather, roadwork)])
-        daily_base = float(np.clip(bundle["congestion_model"].predict(df_in[bundle["feature_cols"]])[0], 0.0, 100.0))
-    daily_cat = classify_congestion_from_score(daily_base)
-
-    jam_map: dict[int, float] = {}
-    h_meta: dict[str, Any] = {}
-    area_anchor = None
-    probe_pts = _resolve_area_probe_points(area_name, road_name, area_coords)
-    if probe_pts:
-        try:
-            h_bundle, h_meta = load_model_bundle("bengaluru", "bengaluru_hourly_junctions")
-            jam_map = _evaluate_hourly_idw(
-                h_bundle=h_bundle,
-                junctions_df=junctions_df,
-                probe_points=probe_pts,
-                dow=cal["day_of_week"],
-                hours=list(range(24)),
-                is_weekend=bool(cal["is_weekend"]),
-            )
-            area_anchor = _daytime_anchor_from_curve(jam_map)
-        except FileNotFoundError:
-            pass
-
+    """Fast unified 24-hour prediction profile matching predict_bengaluru_area identically."""
+    base = predict_bengaluru_area(
+        area_name=area_name,
+        road_name=road_name,
+        target_date=target_date,
+        hour=0,
+        weather=weather,
+        roadwork=roadwork,
+        junctions_df=junctions_df,
+        area_coords=area_coords,
+        custom_holidays=custom_holidays,
+    )
     results = []
-    for hr in range(24):
-        jam = jam_map.get(hr)
-        u_score = _compute_unified_hour_score(daily_base, jam, hr, cal, weather, roadwork, area_daytime_anchor=area_anchor)
-        u_cat = classify_congestion_from_score(u_score)
+    for pt in base["hourly_24"]:
         results.append({
-            "hour": hr,
-            "score": round(u_score, 2),
-            "daily_baseline_congestion": round(daily_base, 2),
-            "hourly_junction_jam_share_pct": round(jam, 2) if jam is not None else None,
-            "category": u_cat,
-            "daily_category": daily_cat,
-            "model_version": meta.get("version"),
-            "hourly_model_version": h_meta.get("version"),
-            "calendar": cal,
+            "hour": pt["hour"],
+            "score": pt["expected_value"],
+            "interval_low": pt["interval_low"],
+            "interval_high": pt["interval_high"],
+            "daily_baseline_congestion": base["daily_baseline_congestion"],
+            "hourly_junction_jam_share_pct": pt["hourly_jam_share_pct"],
+            "category": pt["band"],
+            "daily_category": base["daily_category"],
+            "model_version": base.get("model_version"),
+            "hourly_model_version": base.get("hourly_model_version"),
+            "calendar": base["calendar"],
         })
     return results
 
@@ -437,7 +585,7 @@ def predict_bengaluru_calendar_month_batch(
     junctions_df: pd.DataFrame | None = None,
     custom_holidays: dict[date, str] | None = None,
 ) -> list[dict[str, Any]]:
-    """Batch-predict every date in a calendar month in two vectorized ML calls (no per-day loop)."""
+    """Batch-predict every date in a calendar month consistently with the unified logit 24h model."""
     bundle, meta = load_model_bundle("bengaluru", "bengaluru_daily")
     if area_name not in bundle["supported_areas"]:
         raise ValueError(f"Unsupported Bengaluru area '{area_name}'.")
@@ -453,15 +601,14 @@ def predict_bengaluru_calendar_month_batch(
     k_roads = len(roads_for_area)
     daily_scores = [float(np.mean(raw_daily_preds[i * k_roads : (i + 1) * k_roads])) for i in range(len(dates))]
 
-    # Evaluate hourly curves once per unique day-of-week (0..6) when mode == 'hour'
-    dow_jam_curves: dict[int, tuple[dict[int, float], float]] = {}
+    dow_jam_curves: dict[int, dict[int, float]] = {}
     if mode != "daily":
         probe_pts = _resolve_area_probe_points(area_name, None, None)
         if probe_pts:
             try:
                 h_bundle, _ = load_model_bundle("bengaluru", "bengaluru_hourly_junctions")
                 for dow in sorted({c["day_of_week"] for c in cals}):
-                    jm = _evaluate_hourly_idw(
+                    dow_jam_curves[dow] = _evaluate_hourly_idw(
                         h_bundle=h_bundle,
                         junctions_df=junctions_df,
                         probe_points=probe_pts,
@@ -469,25 +616,27 @@ def predict_bengaluru_calendar_month_batch(
                         hours=list(range(24)),
                         is_weekend=(dow >= 5),
                     )
-                    dow_jam_curves[dow] = (jm, _daytime_anchor_from_curve(jm))
             except FileNotFoundError:
                 pass
 
+    hr_i = max(0, min(23, int(hour)))
     out = []
     for cal, d_score in zip(cals, daily_scores):
         if mode == "daily":
             score = d_score
         else:
-            jm, anchor = dow_jam_curves.get(cal["day_of_week"], ({}, None))
-            jam_val = jm.get(int(hour))
-            score = _compute_unified_hour_score(d_score, jam_val, int(hour), cal, area_daytime_anchor=anchor)
+            jm = dow_jam_curves.get(cal["day_of_week"], {})
+            curve = _build_smoothed_logit_24h_curve(d_score, jm, cal)
+            score = curve.get(hr_i, d_score)
+        score_r = round(float(score), 1)
+        d_r = round(float(d_score), 1)
         out.append({
             "date": cal["date"],
             "calendar": cal,
-            "daily_score": round(d_score, 2),
-            "predicted_score": round(score, 2),
-            "category": classify_congestion_from_score(score),
-            "daily_category": classify_congestion_from_score(d_score),
+            "daily_score": d_r,
+            "predicted_score": score_r,
+            "category": classify_congestion_from_score(score_r),
+            "daily_category": classify_congestion_from_score(d_r),
             "model_version": meta.get("version"),
         })
     return out

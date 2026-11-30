@@ -1,0 +1,77 @@
+{
+  "city_id": "bengaluru",
+  "model_key": "bengaluru_daily",
+  "version": "v2.0.0",
+  "model_name": "AreaRoadWeekdayMonthBaseline",
+  "dataset": "Data/processed/bengaluru/bengaluru_daily_clean.csv",
+  "training_coverage": {
+    "start_date": "2022-01-01",
+    "end_date": "2024-08-09",
+    "row_count": 8936,
+    "granularity": "daily_area_road",
+    "hourly_profile_source": "BTP 168-hour junction jam_share_pct (558 junctions)"
+  },
+  "feature_schema": [
+    "area_name",
+    "road_name",
+    "weather",
+    "season",
+    "festival_category",
+    "day_of_week",
+    "day_of_month",
+    "month",
+    "week_of_year",
+    "is_weekend",
+    "is_working_day",
+    "sin_dow",
+    "cos_dow",
+    "sin_month",
+    "cos_month",
+    "sin_doy",
+    "cos_doy",
+    "is_holiday",
+    "is_pre_holiday",
+    "is_post_holiday",
+    "is_pre_festival_window",
+    "is_post_festival_window",
+    "days_until_next_holiday",
+    "days_since_prev_holiday",
+    "is_long_weekend",
+    "consecutive_off_days",
+    "is_first_working_day_after_holiday",
+    "bridge_day",
+    "has_roadwork"
+  ],
+  "metrics_summary": {
+    "walk_forward_cv_mae": 16.1497,
+    "holdout_mae": 15.95,
+    "holdout_rmse": 20.7112,
+    "holdout_interval_coverage_80": 0.8465,
+    "holdout_brier_high": 0.1857,
+    "paired_bootstrap": {
+      "n_bootstrap": 1000,
+      "n_unique_dates": 131,
+      "ml_mae": 14.2782,
+      "baseline_mae": 15.95,
+      "mae_diff_ml_minus_base": -1.6718,
+      "ci95_low": -2.1399,
+      "ci95_high": -1.2319,
+      "ml_rmse": 21.849,
+      "baseline_rmse": 20.7112,
+      "rmse_diff_ml_minus_base": 1.1378,
+      "rmse_ci95_low": 0.6944,
+      "rmse_ci95_high": 1.5825,
+      "significant_ml_improvement": false
+    },
+    "ship_decision": {
+      "shipped_model": "AreaRoadWeekdayMonthBaseline",
+      "ship_ml": false,
+      "reason": "Shipped strongest baseline 'AreaRoadWeekdayMonthBaseline' cleanly because 'HistGradientBoosting_Median' traded RMSE (21.849 vs 20.7112, +1.138) via ceiling-median pinning at 100.0 and expected-value ML models did not beat baseline significantly on holdout."
+    }
+  },
+  "known_limitations": [
+    "Training dataset ends 2024-08-09; forecasts further ahead carry Low data confidence beyond 6 months.",
+    "Kaggle target exhibits 43.48% right-censoring at 100.0; intervals reflect heteroscedastic CQR quantiles clipped at [0, 100].",
+    "Hourly 00:00\u201323:00 breakdown uses normalized BTP 168-hour junction jam-share curves constrained to match the daily forecast."
+  ]
+}
