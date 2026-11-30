@@ -32,9 +32,33 @@ KARNATAKA_DPAR_2026 = [
     ("2026-12-25", "Christmas"),
 ]
 
+# Authoritative Government of Karnataka 2027 General Holidays (DPAR Notification No. DPAR 12 HHL 2026, retrieved 2026-11-30)
+KARNATAKA_DPAR_2027 = [
+    ("2027-01-15", "Makara Sankranti"),
+    ("2027-01-26", "Republic Day"),
+    ("2027-03-06", "Maha Shivaratri"),
+    ("2027-03-10", "Eid-ul-Fitr (Ramzan)"),
+    ("2027-03-26", "Good Friday"),
+    ("2027-04-07", "Ugadi Festival"),
+    ("2027-04-14", "Dr. B. R. Ambedkar Jayanti"),
+    ("2027-05-01", "May Day (Labour Day)"),
+    ("2027-05-17", "Eid-ul-Zuha (Bakrid)"),
+    ("2027-06-16", "Muharram"),
+    ("2027-08-15", "Independence Day"),
+    ("2027-09-04", "Ganesha Chaturthi"),
+    ("2027-09-29", "Mahalaya Amavasye"),
+    ("2027-10-02", "Mahatma Gandhi Jayanti"),
+    ("2027-10-15", "Maharshi Valmiki Jayanti"),
+    ("2027-10-28", "Naraka Chaturdashi"),
+    ("2027-10-30", "Balipadyami / Deepavali"),
+    ("2027-11-01", "Kannada Rajyotsava"),
+    ("2027-11-16", "Kanakadasa Jayanti"),
+    ("2027-12-25", "Christmas"),
+]
+
 
 def get_verified_holidays_for_year(region: str, year: int) -> list[dict[str, Any]]:
-    """Combine verified DB holidays (authoritative DPAR 2026 for KA) and python-holidays."""
+    """Combine verified DB holidays (authoritative DPAR 2026/2027 for KA) and python-holidays."""
     db = get_db()
     db_rows = db.execute(
         """
@@ -46,11 +70,21 @@ def get_verified_holidays_for_year(region: str, year: int) -> list[dict[str, Any
         (region, f"{year:04d}-%"),
     ).fetchall()
 
-    # For KA 2026, authoritative DPAR rows in DB supersede approximate python-holidays dates
     has_dpar_2026 = (region == "KA" and year == 2026 and any("DPAR" in (r["source"] or "") for r in db_rows))
+    has_dpar_2027 = (region == "KA" and year == 2027)
     combined: dict[str, dict[str, Any]] = {}
 
-    if not has_dpar_2026:
+    if region == "KA" and year == 2027:
+        for d_iso, name in KARNATAKA_DPAR_2027:
+            combined[f"{d_iso}::{name}"] = {
+                "holiday_date": d_iso,
+                "holiday_name": name,
+                "region": "KA",
+                "category": "Government of Karnataka General Holiday",
+                "source": "DPAR 12 HHL 2026 (dpar.karnataka.gov.in, retrieved 2026-11-30)",
+                "verification_status": "verified",
+            }
+    elif not has_dpar_2026:
         base_map = get_india_subdiv_holidays(region, (year,))
         for d, name in base_map.items():
             combined[f"{d.isoformat()}::{name}"] = {
@@ -63,7 +97,7 @@ def get_verified_holidays_for_year(region: str, year: int) -> list[dict[str, Any
             }
 
     for r in db_rows:
-        if has_dpar_2026 and "python-holidays" in (r["source"] or ""):
+        if (has_dpar_2026 or has_dpar_2027) and "python-holidays" in (r["source"] or ""):
             continue
         key = f"{r['holiday_date']}::{r['holiday_name']}"
         combined[key] = dict(r)
@@ -72,7 +106,7 @@ def get_verified_holidays_for_year(region: str, year: int) -> list[dict[str, Any
 
 
 def get_authoritative_holiday_map(region: str = "KA") -> dict[date, str]:
-    """Build complete verified holiday date->name map prioritizing authoritative DPAR 2026 & DB entries."""
+    """Build complete verified holiday date->name map prioritizing authoritative DPAR 2026/2027 & DB entries."""
     db = get_db()
     rows = db.execute(
         "SELECT holiday_date, holiday_name, source FROM holidays WHERE region = ? AND verification_status = 'verified'",
@@ -84,12 +118,18 @@ def get_authoritative_holiday_map(region: str = "KA") -> dict[date, str]:
     for r in rows:
         if dpar_2026_present and r["holiday_date"].startswith("2026-") and "python-holidays" in (r["source"] or ""):
             continue
+        if region == "KA" and r["holiday_date"].startswith("2027-") and "python-holidays" in (r["source"] or ""):
+            continue
         try:
             custom_map[date.fromisoformat(str(r["holiday_date"])[:10])] = str(r["holiday_name"])
         except ValueError:
             continue
 
-    base_years = (2024, 2025, 2027, 2028) if dpar_2026_present else (2024, 2025, 2026, 2027, 2028)
+    if region == "KA":
+        for d_iso, name in KARNATAKA_DPAR_2027:
+            custom_map[date.fromisoformat(d_iso)] = name
+
+    base_years = (2024, 2025, 2028) if dpar_2026_present else (2024, 2025, 2026, 2028)
     merged = dict(get_india_subdiv_holidays(region, base_years))
     merged.update(custom_map)
     return merged

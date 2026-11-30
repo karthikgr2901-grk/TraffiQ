@@ -6,6 +6,7 @@ from datetime import date
 from typing import Any
 
 from app.db import get_db
+from app.providers.events_provider import find_matching_events
 from app.providers.holidays_provider import get_date_calendar_context, get_verified_holidays_for_year
 from app.services.prediction_service import (
     _INCIDENT_PENALTY,
@@ -13,6 +14,8 @@ from app.services.prediction_service import (
     get_db_holiday_map,
     predict_for_city_location,
 )
+from app.utils.time_ist import format_hour_bucket_12h
+from ml.config import assess_data_confidence
 from ml.inference import predict_bengaluru_calendar_month_batch
 from ml.preprocessing import classify_congestion_from_score
 
@@ -104,7 +107,12 @@ def get_monthly_traffic_calendar(
                 category = "UNAVAILABLE"
                 score = None
 
+        curated_evs = find_matching_events(area_name, d, hour=None) if city_id == "bengaluru" else []
         day_events = [ev for ev in events if ev["start_datetime"][:10] <= d_iso <= ev["end_datetime"][:10]]
+        seen_ev_titles = {str(e.get("title") or "") for e in day_events}
+        for ce in curated_evs:
+            if ce["title"] not in seen_ev_titles:
+                day_events.append(ce)
         qual_note = None
         if cal_ctx.get("is_pre_festival_window") and cal_ctx.get("next_holiday_name"):
             qual_note = (
@@ -135,9 +143,12 @@ def get_monthly_traffic_calendar(
             "predicted_score": round(float(score), 1) if score is not None else None,
             "incidents_count": len(day_incidents),
             "events_count": len(day_events),
+            "events": day_events[:4],
             "qualitative_festival_advisory": qual_note,
         })
 
+    hr_bucket = format_hour_bucket_12h(hour)
+    data_conf = assess_data_confidence(date(year, month, 1)) if city_id == "bengaluru" else None
     return {
         "city_id": city_id,
         "city_name": city["name"],
@@ -146,13 +157,15 @@ def get_monthly_traffic_calendar(
         "month": month,
         "month_name": calendar.month_name[month],
         "selected_hour": hour,
+        "selected_hour_label": hr_bucket,
         "mode": cal_mode,
+        "data_confidence": data_conf,
         "cell_definition": (
-            "Daily Kaggle ML baseline congestion prediction per calendar date (2022-2024 historical pattern + Karnataka holidays)"
+            "Daily Bengaluru congestion baseline per calendar date (2022–2024 historical pattern + Karnataka DPAR 2026/2027 holidays)"
             if cal_mode == "daily" and city_id == "bengaluru"
-            else f"Historical-profile estimate at {hour:02d}:00 combining Kaggle road baseline with BTP junction hourly curve"
+            else f"Profile-based estimate for {hr_bucket} IST combining daily baseline with smoothed BTP junction hourly curve"
             if city_id == "bengaluru"
-            else f"Corridor ML predicted congestion category for typical {hour:02d}:00 speed"
+            else f"Corridor predicted congestion category for {hr_bucket} IST"
         ),
         "first_weekday": calendar.monthrange(year, month)[0],  # 0=Mon..6=Sun
         "days": days_list,

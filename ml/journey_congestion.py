@@ -291,16 +291,23 @@ def predict_zone_congestion_for_journey(
         hour = 9
 
     try:
+        from app.providers.events_provider import find_matching_events
+        from app.providers.weather_provider import resolve_weather
         from ml.inference import predict_bengaluru_area
         jdf_path = DATA_DIR / "processed" / "bengaluru" / "bengaluru_junctions.csv"
         jdf = pd.read_csv(jdf_path) if jdf_path.exists() else None
         coords = BENGALURU_AREA_COORDS.get(zone)
         pt = (coords["lat"], coords["lon"]) if coords else None
+        w_info = resolve_weather(dep_date, hour, "Auto")
+        ev_list = find_matching_events(zone, dep_date, hour=hour, road_name=None)
+        rw_auto = "Yes" if any(ev.get("is_roadwork") for ev in ev_list) else "No"
         shared = predict_bengaluru_area(
             area_name=zone,
             road_name=None,
             target_date=dep_date,
             hour=hour,
+            weather=w_info["weather"],
+            roadwork=rw_auto,
             junctions_df=jdf,
             area_coords=pt,
         )

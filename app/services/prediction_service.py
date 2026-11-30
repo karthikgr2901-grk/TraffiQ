@@ -11,7 +11,9 @@ import pandas as pd
 
 from app.config import DATA_DIR
 from app.db import get_db
+from app.providers.events_provider import find_matching_events
 from app.providers.holidays_provider import get_authoritative_holiday_map
+from app.providers.weather_provider import resolve_weather
 from app.utils.time_ist import (
     IST_TZ,
     default_ist_date_and_hour,
@@ -126,25 +128,31 @@ def validate_forecast_inputs(
         if not (0 <= chosen_hour <= 23):
             raise ValueError(f"Invalid hour '{chosen_hour}'; expected integer 0..23.")
 
-    raw_w = str(weather or "Clear").strip()
-    w_mode = "auto" if raw_w.lower() == "auto" else "manual"
-    if w_mode == "auto":
-        resolved_w = "Clear"
+    raw_w = str(weather or "Auto").strip()
+    if raw_w.lower() == "auto":
+        w_info = resolve_weather(target_date, chosen_hour, "Auto")
+        resolved_w = w_info["weather"]
+        w_mode = w_info["mode"]
     else:
         w_lookup = {w.lower(): w for w in WEATHER_OPTIONS}
         if raw_w.lower() not in w_lookup:
             raise ValueError(f"Unsupported weather '{raw_w}'. Allowed: Auto, {', '.join(WEATHER_OPTIONS)}.")
         resolved_w = w_lookup[raw_w.lower()]
+        w_info = resolve_weather(target_date, chosen_hour, resolved_w)
+        w_mode = "manual"
 
-    raw_rw = str(roadwork or "No").strip()
-    rw_mode = "auto" if raw_rw.lower() == "auto" else "manual"
-    if rw_mode == "auto":
-        resolved_rw = "No"
+    matched_events = find_matching_events(area, target_date, hour=chosen_hour, road_name=clean_road) if cid == "bengaluru" else []
+    raw_rw = str(roadwork or "Auto").strip()
+    if raw_rw.lower() == "auto":
+        has_auto_rw = any(ev.get("is_roadwork") for ev in matched_events)
+        resolved_rw = "Yes" if has_auto_rw else "No"
+        rw_mode = "auto_curated_events" if has_auto_rw else "auto_none_detected"
     else:
         rw_lookup = {r.lower(): r for r in ROADWORK_OPTIONS}
         if raw_rw.lower() not in rw_lookup:
             raise ValueError(f"Unsupported roadwork '{raw_rw}'. Allowed: Auto, {', '.join(ROADWORK_OPTIONS)}.")
         resolved_rw = rw_lookup[raw_rw.lower()]
+        rw_mode = "manual"
 
     return {
         "city_id": cid,
@@ -154,8 +162,10 @@ def validate_forecast_inputs(
         "hour": chosen_hour,
         "weather": resolved_w,
         "weather_mode": w_mode,
+        "weather_info": w_info,
         "roadwork": resolved_rw,
         "roadwork_mode": rw_mode,
+        "matched_events": matched_events,
         "ist_now": ist_dt,
     }
 
@@ -190,8 +200,8 @@ def get_unified_forecast(
     road_name: str | None = None,
     date_str: str | None = None,
     hour: Any = None,
-    weather: str | None = "Clear",
-    roadwork: str | None = "No",
+    weather: str | None = "Auto",
+    roadwork: str | None = "Auto",
     period: str | None = "daytime",
     now_ist: datetime | None = None,
 ) -> dict[str, Any]:
@@ -348,26 +358,130 @@ def get_unified_forecast(
             "mean_score": a0["expected_value"],
         }
 
-    # Structured placeholder reasons & active incident notes (enriched cleanly with exact model attribution in Phase 2)
+    # Numeric additive model decomposition (<= 4 plain-language reasons reconciling to expected_value)
     cal = pred["calendar"]
-    reasons: list[dict[str, Any]] = []
-    if sel_pen > 0:
-        reasons.append({"factor": "Active reported incidents", "delta_pts": round(sel_pen, 1), "note": f"{len(relevant_incidents)} alert(s) affecting {v['area_name']}"})
-    if cal.get("is_holiday") and cal.get("holiday_name"):
-        reasons.append({"factor": f"Karnataka Holiday ({cal['holiday_name']})", "delta_pts": round(delta_typ, 1), "note": "Official state calendar holiday"})
+    corr_base = float(pred["corridor_baseline"])
+    corr_n = int(pred["corridor_sample_n"])
+    daily_raw = float(pred["daily_raw_baseline"])
+    raw_hr = float(pred["hourly_24"][chosen_hour]["raw_expected_value"])
+    final_expected = float(sel_pt["expected_value"])
 
-    events_out = [
-        {
+    short_scope = v["road_name"] if v["road_name"] else f"{v['area_name']} area"
+    day_short = cal.get("day_name", "")[:3]
+    month_short = target_date.strftime("%b")
+
+    r_base = round(corr_base, 1)
+    d_day = round(daily_raw - r_base, 1)
+    has_ctx = abs(final_expected - raw_hr) >= 0.05
+
+    reasons: list[dict[str, Any]] = []
+    if corr_n >= 20:
+        reasons.append({
+            "factor": f"Corridor baseline ({short_scope})",
+            "delta_pts": r_base,
+            "is_baseline": True,
+            "sample_n": corr_n,
+            "low_sample_warning": False,
+            "note": f"Observed 2022–2024 mean across {corr_n} days",
+        })
+    elif corr_n > 0:
+        reasons.append({
+            "factor": f"Corridor baseline ({short_scope})",
+            "delta_pts": r_base,
+            "is_baseline": True,
+            "sample_n": corr_n,
+            "low_sample_warning": True,
+            "note": f"Limited historical sample (n={corr_n} days)",
+        })
+
+    base_running = reasons[0]["delta_pts"] if reasons else 0.0
+    if not has_ctx:
+        d_hour = round(final_expected - (base_running + d_day), 1)
+        if abs(d_day) >= 0.05 or cal.get("is_holiday"):
+            reasons.append({
+                "factor": f"Karnataka holiday ({cal['holiday_name']})" if cal.get("is_holiday") and cal.get("holiday_name") else f"Day & month pattern ({day_short}, {month_short})",
+                "delta_pts": d_day,
+                "is_baseline": False,
+                "note": "Verified state calendar effect" if cal.get("is_holiday") else "Weekday/month historical shift",
+            })
+        else:
+            d_hour = round(final_expected - base_running, 1)
+        reasons.append({
+            "factor": f"Time of day ({sel_pt['bucket_label']})",
+            "delta_pts": d_hour,
+            "is_baseline": False,
+            "note": "Smoothed BTP 168-hour junction curve",
+        })
+    else:
+        d_hour = round(raw_hr - daily_raw, 1)
+        if abs(d_day) >= 0.05 or cal.get("is_holiday"):
+            reasons.append({
+                "factor": f"Karnataka holiday ({cal['holiday_name']})" if cal.get("is_holiday") and cal.get("holiday_name") else f"Day & month pattern ({day_short}, {month_short})",
+                "delta_pts": d_day,
+                "is_baseline": False,
+                "note": "Verified state calendar effect" if cal.get("is_holiday") else "Weekday/month historical shift",
+            })
+            reasons.append({
+                "factor": f"Time of day ({sel_pt['bucket_label']})",
+                "delta_pts": d_hour,
+                "is_baseline": False,
+                "note": "Smoothed BTP 168-hour junction curve",
+            })
+            used = base_running + d_day + d_hour
+        else:
+            d_hour = round(raw_hr - base_running, 1)
+            reasons.append({
+                "factor": f"Time of day ({sel_pt['bucket_label']})",
+                "delta_pts": d_hour,
+                "is_baseline": False,
+                "note": "Smoothed BTP 168-hour junction curve",
+            })
+            used = base_running + d_hour
+        d_ctx = round(final_expected - used, 1)
+        ctx_parts = []
+        if float(pred["weather_adj"]) > 0:
+            ctx_parts.append(f"Weather: {v['weather']}")
+        if float(pred["roadwork_adj"]) > 0:
+            ctx_parts.append("Verified roadwork")
+        if sel_pen > 0:
+            ctx_parts.append(f"{len(relevant_incidents)} active incident(s)")
+        reasons.append({
+            "factor": " & ".join(ctx_parts) if ctx_parts else "Active operational context",
+            "delta_pts": d_ctx,
+            "is_baseline": False,
+            "note": v["weather_info"]["summary"] if float(pred["weather_adj"]) > 0 else "Operational traffic adjustment",
+        })
+    reasons = reasons[:4]
+
+    events_out: list[dict[str, Any]] = []
+    for inc in relevant_incidents:
+        events_out.append({
             "title": inc["title"],
             "category": inc["category"],
             "severity": inc["severity"],
             "source_name": inc.get("source_name"),
             "source_url": inc.get("source_url"),
             "quantified_impact": True,
+            "badge": f"Active alert ({inc['severity']})",
             "label": f"Active alert ({inc['severity']})",
-        }
-        for inc in relevant_incidents
-    ]
+        })
+    for ev in v["matched_events"]:
+        events_out.append({
+            "title": ev["title"],
+            "category": ev["category"],
+            "venue": ev.get("venue"),
+            "distance_km": ev.get("distance_km"),
+            "confidence": ev.get("confidence"),
+            "source_name": ev.get("source_name"),
+            "source_url": ev.get("source_url"),
+            "retrieved_date": ev.get("retrieved_date"),
+            "quantified_impact": ev["quantified_impact"],
+            "badge": ev["badge"],
+            "label": ev["badge"],
+        })
+
+    if best_window_obj.get("no_remaining_today"):
+        best_window_obj["edge_hint"] = "No future slots left in this period today — try Full Day or tomorrow."
 
     return {
         "inputs": {
@@ -380,6 +494,8 @@ def get_unified_forecast(
             "hour_label": sel_pt["bucket_label"],
             "weather": v["weather"],
             "weather_mode": v["weather_mode"],
+            "weather_summary": v["weather_info"]["summary"],
+            "weather_attribution": v["weather_info"]["attribution"],
             "roadwork": v["roadwork"],
             "roadwork_mode": v["roadwork_mode"],
             "timezone": "Asia/Kolkata",
@@ -445,8 +561,8 @@ def predict_for_city_location(
     road_name: str | None = None,
     date_str: str | None = None,
     hour: int | None = None,
-    weather: str = "Clear",
-    roadwork: str = "No",
+    weather: str | None = "Auto",
+    roadwork: str | None = "Auto",
     now_ist: datetime | None = None,
 ) -> dict[str, Any]:
     """Generate validated ML prediction, CQR interval, historical context, and incidents via shared service."""
@@ -689,13 +805,25 @@ def get_hourly_profile_and_best_time(
     cal_ctx: dict[str, Any] = {}
     hol_map = get_db_holiday_map("KA") if city_id == "bengaluru" else {}
     if city_id == "bengaluru":
+        v_auto = validate_forecast_inputs(
+            city_id=city_id,
+            area_name=area_name,
+            road_name=road_name,
+            date_str=d_iso,
+            hour=12,
+            weather="Auto",
+            roadwork="Auto",
+            now_ist=ist_now,
+        )
         coords_info = BENGALURU_AREA_COORDS.get(area_name)
         coords = (coords_info["lat"], coords_info["lon"]) if coords_info else None
         jdf = _load_junctions_df()
         raw_24 = predict_bengaluru_area_24h(
             area_name=area_name,
-            road_name=road_name,
+            road_name=v_auto["road_name"],
             target_date=target_date,
+            weather=v_auto["weather"],
+            roadwork=v_auto["roadwork"],
             junctions_df=jdf,
             area_coords=coords,
             custom_holidays=hol_map,
@@ -754,7 +882,10 @@ def get_hourly_profile_and_best_time(
 
     no_remaining_today = False
     alternative_window = None
+    best_window_12h = ""
+    alternative_window_12h = None
     best_pair_score = None
+    edge_hint = None
 
     if not candidates:
         no_remaining_today = True
@@ -770,11 +901,16 @@ def get_hourly_profile_and_best_time(
             now_ist=ist_now,
         )
         best_window = f"Tomorrow {tmrw['recommended_departure_window']}"
-        # Ensure backup stays inside requested period (tomorrow's alternative inside same period)
+        best_window_12h = f"Tomorrow {tmrw['recommended_departure_window_12h']}"
         alternative_window = f"Tomorrow {tmrw['alternative_departure_window']}" if tmrw.get("alternative_departure_window") else None
+        alternative_window_12h = (
+            f"Tomorrow {tmrw['alternative_departure_window_12h']}" if tmrw.get("alternative_departure_window_12h") else None
+        )
+        edge_hint = "No future slots left in this period today — try Full Day or tomorrow."
         reason = (
-            f"All departure slots in the selected {resolved_period.replace('_', ' ')} window ({s_hr:02d}:00-{e_hr:02d}:00) "
-            f"for today have elapsed in IST. For tomorrow, {tmrw['recommended_departure_window']} offers the lowest expected congestion."
+            f"All departure slots in the selected {resolved_period.replace('_', ' ')} window "
+            f"for today have elapsed in IST. Tomorrow {tmrw['recommended_departure_window_12h']} offers the lowest expected congestion. "
+            "Tip: try Full Day for remaining late-evening slots today."
         )
     else:
         lowest_slot = min(candidates, key=lambda p: (p["score"], p.get("hourly_jam_share_pct") or 0.0, p["hour"]))
@@ -792,19 +928,22 @@ def get_hourly_profile_and_best_time(
             if not pairs:
                 best_pair = (lowest_slot, lowest_slot, lowest_slot["score"], lowest_slot.get("hourly_jam_share_pct") or 0.0)
                 best_window = f"{lowest_slot['label']} - {(lowest_slot['hour'] + 1) % 24:02d}:00"
+                best_window_12h = format_hour_bucket_12h(lowest_slot["hour"])
             else:
                 best_pair = min(pairs, key=lambda x: (x[2], x[3], allowed_hours.index(x[0]["hour"]) if x[0]["hour"] in allowed_hours else x[0]["hour"]))
                 end_disp = (best_pair[1]["hour"] + 1) % 24
                 best_window = f"{best_pair[0]['label']} - {'24:00' if best_pair[1]['hour'] == 23 and resolved_period == 'full_day' else f'{end_disp:02d}:00'}"
-                # Backup MUST remain inside `pairs` (which is strictly inside selected travel period)
+                best_window_12h = format_window_12h(best_pair[0]["hour"], end_disp)
                 alt_pairs = [p for p in pairs if abs(p[0]["hour"] - best_pair[0]["hour"]) >= 3]
                 if alt_pairs:
                     alt = min(alt_pairs, key=lambda x: (x[2], x[3], x[0]["hour"]))
                     alt_end = (alt[1]["hour"] + 1) % 24
                     alternative_window = f"{alt[0]['label']} - {'24:00' if alt[1]['hour'] == 23 and resolved_period == 'full_day' else f'{alt_end:02d}:00'}"
+                    alternative_window_12h = format_window_12h(alt[0]["hour"], alt_end)
             best_pair_score = round(best_pair[2], 1)
         else:
             best_window = f"{lowest_slot['label']} - {(lowest_slot['hour'] + 1) % 24:02d}:00"
+            best_window_12h = format_hour_bucket_12h(lowest_slot["hour"])
             best_pair_score = round(lowest_slot["score"], 1)
 
         day_desc = (
@@ -817,29 +956,48 @@ def get_hourly_profile_and_best_time(
             if relevant_incidents
             else ""
         )
-        alt_note = f" Backup option inside period: {alternative_window}." if alternative_window else ""
+        alt_note = f" Backup option inside period: {alternative_window_12h}." if alternative_window_12h else ""
         hist_note = " (Historical date analysis.)" if is_past_date else ""
+        m_lbl_12 = morning_peak.get("label_12h") or format_hour_12h(morning_peak["hour"])
+        e_lbl_12 = evening_peak.get("label_12h") or format_hour_12h(evening_peak["hour"])
         reason = (
             f"For {area_name} on a {day_desc} ({resolved_period.replace('_', ' ')} period), "
-            f"{best_window} has the lowest estimated congestion (~{best_pair_score}%), clearer than "
-            f"morning peak ({morning_peak['label']}, {morning_peak['score']}%) and evening peak ({evening_peak['label']}, {evening_peak['score']}%)."
+            f"{best_window_12h} has the lowest estimated congestion (~{best_pair_score}%), clearer than "
+            f"morning peak ({m_lbl_12}, {morning_peak['score']}%) and evening peak ({e_lbl_12}, {evening_peak['score']}%)."
             f"{alt_note}{inc_note}{hist_note}"
         )
+
+    # Avoid window strictly bounded inside selected travel period
+    avoid_pool = in_period or hourly_points
+    avoid_pairs = [
+        (avoid_pool[i], avoid_pool[i + 1], (avoid_pool[i]["score"] + avoid_pool[i + 1]["score"]) / 2.0)
+        for i in range(len(avoid_pool) - 1)
+        if ((avoid_pool[i + 1]["hour"] - avoid_pool[i]["hour"]) % 24) == 1
+    ]
+    if avoid_pairs:
+        ap = max(avoid_pairs, key=lambda x: x[2])
+        a_end = (ap[1]["hour"] + 1) % 24
+        avoid_window_obj = {"label": format_window_12h(ap[0]["hour"], a_end), "mean_score": round(ap[2], 1)}
+    else:
+        a0 = max(avoid_pool, key=lambda x: x["score"])
+        avoid_window_obj = {"label": format_hour_bucket_12h(a0["hour"]), "mean_score": round(a0["score"], 1)}
 
     result = {
         "city_id": city_id,
         "area_name": area_name,
         "road_name": road_name,
         "date": d_iso,
+        "date_label": format_short_ist_day(target_date),
         "period": resolved_period,
         "is_historical_analysis": is_past_date,
         "window_bounds": {"start_hour": s_hr, "end_hour": e_hr},
         "no_remaining_today": no_remaining_today,
+        "edge_hint": edge_hint,
         "metric_label": metric_label,
         "granularity_note": (
-            "Historical-profile estimate combining Daily Kaggle ML road baseline with area-normalized BTP 168-hr junction curve and verified calendar/incident context."
+            "Profile-based estimate combining Daily Kaggle baseline with smoothed BTP 168-hr curve and verified calendar/event context."
             if city_id == "bengaluru"
-            else "Hourly pattern uses the city's corridor segment speed ML model across hours 00:00-23:00."
+            else "Hourly pattern uses the city's corridor segment speed model across 12:00 AM–11:00 PM."
         ),
         "methodology": {
             "window_length_hours": 2,
@@ -852,7 +1010,10 @@ def get_hourly_profile_and_best_time(
         "highest_period": highest_slot,
         "lowest_period": lowest_slot,
         "recommended_departure_window": best_window,
+        "recommended_departure_window_12h": best_window_12h,
         "alternative_departure_window": alternative_window,
+        "alternative_departure_window_12h": alternative_window_12h,
+        "avoid_window": avoid_window_obj,
         "recommendation_reason": reason,
         "relevant_incidents_count": len(relevant_incidents),
     }

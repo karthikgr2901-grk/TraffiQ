@@ -272,8 +272,8 @@ def unified_forecast():
     road = payload.get("road") if "road" in payload else payload.get("road_name")
     date_str = payload.get("date")
     hour = payload.get("hour")
-    weather = payload.get("weather") or "Clear"
-    roadwork = payload.get("roadwork") or "No"
+    weather = payload.get("weather") or "Auto"
+    roadwork = payload.get("roadwork") or "Auto"
     period = payload.get("period") or "daytime"
     try:
         res = get_unified_forecast(
@@ -306,8 +306,8 @@ def predict_single():
             road_name=data.get("road_name"),
             date_str=data.get("date"),
             hour=int(raw_hr) if raw_hr is not None else None,
-            weather=str(data.get("weather") or "Clear"),
-            roadwork=str(data.get("roadwork") or "No"),
+            weather=str(data.get("weather") or "Auto"),
+            roadwork=str(data.get("roadwork") or "Auto"),
         )
         return jsonify(res)
     except ValueError as exc:

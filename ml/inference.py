@@ -184,7 +184,7 @@ def _build_smoothed_logit_24h_curve(
     daily_baseline: float,
     jam_map: dict[int, float] | None,
     cal: dict[str, Any],
-    beta: float = 0.42,
+    beta: float = 0.36,
 ) -> dict[int, float]:
     """Build 24h congestion curve in logit space constrained so mean(0..23) matches daily_baseline."""
     daily_clamped = float(np.clip(daily_baseline, 2.0, 99.0))
@@ -413,6 +413,33 @@ def _hourly_interval_bounds(
     return lo_h, max(lo_h, hi_h)
 
 
+def _lookup_corridor_baseline_and_n(
+    bundle: dict[str, Any],
+    area_name: str,
+    road_name: str | None,
+    roads_for_area: list[str],
+    fallback: float,
+) -> tuple[float, int]:
+    emp = bundle.get("empirical_tables") or {}
+    ar_map = emp.get("area_road") or {}
+    if road_name:
+        rec = ar_map.get(f"{area_name}|{road_name}")
+        if rec:
+            return float(rec["mean"]), int(rec["n"])
+    vals = [ar_map[f"{area_name}|{rd}"] for rd in roads_for_area if f"{area_name}|{rd}" in ar_map]
+    if vals:
+        return float(np.mean([v["mean"] for v in vals])), int(sum(v["n"] for v in vals))
+    return float(fallback), 0
+
+
+def _operational_context_deltas(weather: str, roadwork: str) -> tuple[float, float]:
+    w = str(weather or "Clear").strip().lower()
+    rw = str(roadwork or "No").strip().lower()
+    w_adj = 3.0 if w == "rain" else (2.0 if w == "fog" else 0.0)
+    rw_adj = 3.5 if rw == "yes" else 0.0
+    return w_adj, rw_adj
+
+
 def predict_bengaluru_area(
     area_name: str,
     road_name: str | None,
@@ -424,7 +451,7 @@ def predict_bengaluru_area(
     area_coords: tuple[float, float] | None = None,
     custom_holidays: dict[date, str] | None = None,
 ) -> dict[str, Any]:
-    """Generate unified daily ML + conformal interval + calibrated 24h logit curve for Bengaluru."""
+    """Generate unified daily prediction, CQR interval, additive attribution components, and 24h logit curve."""
     bundle, meta = load_model_bundle("bengaluru", "bengaluru_daily")
     supported_areas = bundle["supported_areas"]
     if area_name not in supported_areas:
@@ -443,9 +470,14 @@ def predict_bengaluru_area(
     else:
         df_in = pd.DataFrame([_build_daily_feature_dict(area_name, chosen_road, cal, weather, roadwork)])
 
-    pred_cong, pred_vol, daily_lo, daily_hi, daily_prob_high = _daily_point_interval_and_prob(
+    pred_cong_raw, pred_vol, daily_lo_raw, daily_hi_raw, daily_prob_high = _daily_point_interval_and_prob(
         bundle, df_in, is_area_avg=is_area_avg
     )
+    w_adj, rw_adj = _operational_context_deltas(weather, roadwork)
+    ctx_adj = w_adj + rw_adj
+    pred_cong = float(np.clip(pred_cong_raw + ctx_adj, 0.0, 100.0))
+    daily_lo = float(np.clip(daily_lo_raw + ctx_adj * 0.7, 0.0, 100.0))
+    daily_hi = float(np.clip(daily_hi_raw + ctx_adj, 0.0, 100.0))
     daily_cat = classify_congestion_from_score(pred_cong)
 
     jam_map: dict[int, float] = {}
@@ -466,18 +498,21 @@ def predict_bengaluru_area(
         except FileNotFoundError:
             pass
 
-    curve_24 = _build_smoothed_logit_24h_curve(pred_cong, jam_map, cal)
+    raw_curve_24 = _build_smoothed_logit_24h_curve(pred_cong_raw, jam_map, cal)
+    curve_24 = {h: float(np.clip(raw_curve_24[h] + ctx_adj, 0.0, 100.0)) for h in range(24)}
     hr_i = max(0, min(23, int(hour)))
     unified_score = round(curve_24[hr_i], 1)
     unified_cat = classify_congestion_from_score(unified_score)
     h_lo, h_hi = _hourly_interval_bounds(unified_score, pred_cong, daily_lo, daily_hi)
 
-    # Adjust calibrated P(HIGH) cleanly for time-of-day shift relative to daily baseline
-    logit_p = _logit(daily_prob_high) + (_logit(unified_score / 100.0) - _logit(pred_cong / 100.0)) * 0.85
+    logit_p = _logit(daily_prob_high) + (_logit(unified_score / 100.0) - _logit(max(1.0, pred_cong_raw) / 100.0)) * 0.85
     hour_prob_high = round(_sigmoid(logit_p), 3)
 
+    corridor_base, corridor_n = _lookup_corridor_baseline_and_n(
+        bundle, area_name, road_name if road_name in roads_for_area else None, roads_for_area, pred_cong_raw
+    )
     typical_daily, typ_n = _lookup_typical_daily_and_n(
-        bundle, area_name, road_name if road_name in roads_for_area else None, roads_for_area, dow, pred_cong
+        bundle, area_name, road_name if road_name in roads_for_area else None, roads_for_area, dow, pred_cong_raw
     )
     typical_curve = _build_smoothed_logit_24h_curve(typical_daily, jam_map, {**cal, "is_holiday": False})
     typical_hr = round(typical_curve[hr_i], 1)
@@ -501,6 +536,11 @@ def predict_bengaluru_area(
         "hour": hr_i,
         "predicted_congestion_level": unified_score,
         "daily_baseline_congestion": round(pred_cong, 1),
+        "daily_raw_baseline": round(pred_cong_raw, 1),
+        "corridor_baseline": round(corridor_base, 1),
+        "corridor_sample_n": corridor_n,
+        "weather_adj": round(w_adj, 1),
+        "roadwork_adj": round(rw_adj, 1),
         "predicted_traffic_volume": int(round(pred_vol)),
         "category": unified_cat,
         "band_label": congestion_band_label(unified_cat),
@@ -519,6 +559,7 @@ def predict_bengaluru_area(
             {
                 "hour": h,
                 "expected_value": round(curve_24[h], 1),
+                "raw_expected_value": round(raw_curve_24[h], 1),
                 "interval_low": _hourly_interval_bounds(round(curve_24[h], 1), pred_cong, daily_lo, daily_hi)[0],
                 "interval_high": _hourly_interval_bounds(round(curve_24[h], 1), pred_cong, daily_lo, daily_hi)[1],
                 "band": classify_congestion_from_score(curve_24[h]),
