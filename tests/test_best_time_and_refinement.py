@@ -189,7 +189,8 @@ class TestBestTimeAndRefinement(unittest.TestCase):
 
         home_html = self.client.get("/").get_data(as_text=True)
         self.assertNotIn("ovToggleSatellite", home_html)
-        self.assertIn("ovToggleTraffic", home_html)
+        self.assertNotIn("ovToggleTraffic", home_html)
+        self.assertNotIn("Current Traffic", home_html)
         self.assertIn("logo-full.svg", home_html)
 
         news_html = self.client.get("/news").get_data(as_text=True)

@@ -1,25 +1,25 @@
 /* TraffiQ Design System — Refined Liquid Glass Bengaluru Mobility Platform */
 :root {
-  --glass-surface: rgba(239, 248, 252, 0.52);
-  --glass-surface-strong: rgba(244, 249, 252, 0.78);
-  --glass-dark: rgba(20, 43, 56, 0.78);
-  --glass-border: rgba(255, 255, 255, 0.58);
-  --glass-highlight: rgba(255, 255, 255, 0.74);
-  --glass-blur: 20px;
+  --glass-surface: rgba(242, 249, 252, 0.72);
+  --glass-surface-strong: rgba(248, 252, 254, 0.88);
+  --glass-dark: rgba(16, 35, 46, 0.84);
+  --glass-border: rgba(255, 255, 255, 0.68);
+  --glass-highlight: rgba(255, 255, 255, 0.80);
+  --glass-blur: 18px;
   --glass-radius: 16px;
 
   --tq-nav: var(--glass-dark);
-  --tq-nav-solid: #142B38;
+  --tq-nav-solid: #10232E;
   --tq-glass: var(--glass-surface);
   --tq-glass-strong: var(--glass-surface-strong);
-  --tq-glass-subtle: rgba(240, 247, 250, 0.42);
+  --tq-glass-subtle: rgba(249, 252, 254, 0.78);
   --tq-glass-border: var(--glass-border);
-  --tq-border: rgba(220, 233, 238, 0.85);
-  --tq-text: #142A35;
-  --tq-text-muted: #526875;
-  --tq-primary: #247A97;
-  --tq-primary-hover: #1B6078;
-  --tq-accent: #536D7A;
+  --tq-border: rgba(203, 221, 230, 0.88);
+  --tq-text: #10232E;
+  --tq-text-muted: #415966;
+  --tq-primary: #1B6078;
+  --tq-primary-hover: #144B5E;
+  --tq-accent: #445C69;
 
   --tq-low: #29956A;
   --tq-low-bg: rgba(212, 243, 229, 0.86);
@@ -297,6 +297,11 @@ a:hover { text-decoration: underline; }
   background: #DCE6EA;
   z-index: 1;
 }
+.tq-map-stage .leaflet-tile-pane,
+#overviewMap .leaflet-tile-pane,
+#fullMapContainer .leaflet-tile-pane {
+  filter: saturate(0.45) brightness(1.06) contrast(0.95);
+}
 .tq-map-canvas {
   width: 100%;
   height: 100%;
@@ -307,17 +312,18 @@ a:hover { text-decoration: underline; }
   top: 12px;
   bottom: 12px;
   z-index: 600;
-  background: var(--tq-glass);
+  background: var(--tq-glass-strong);
   backdrop-filter: var(--tq-blur);
   -webkit-backdrop-filter: var(--tq-blur);
   border: 1px solid var(--tq-glass-border);
   border-radius: var(--tq-radius);
   box-shadow: var(--tq-shadow);
   overflow-y: auto;
-  padding: 12px;
+  overflow-x: hidden;
+  padding: 13px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 11px;
   transition: transform 0.22s ease, opacity 0.22s ease;
 }
 .tq-panel-left {
@@ -326,7 +332,7 @@ a:hover { text-decoration: underline; }
 }
 .tq-panel-right {
   right: 12px;
-  width: 336px;
+  width: 368px;
 }
 .tq-panel-left.collapsed {
   transform: translateX(-320px);
@@ -505,12 +511,10 @@ a:hover { text-decoration: underline; }
   gap: 12px;
 }
 .tq-kpi {
-  background: var(--tq-glass);
-  backdrop-filter: var(--tq-blur);
-  -webkit-backdrop-filter: var(--tq-blur);
-  border: 1px solid var(--tq-glass-border);
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid var(--tq-border);
   border-radius: var(--tq-radius-sm);
-  box-shadow: var(--tq-shadow);
+  box-shadow: 0 4px 12px rgba(16, 35, 46, 0.06);
   padding: 11px 13px;
 }
 .tq-kpi-label {
@@ -531,17 +535,20 @@ a:hover { text-decoration: underline; }
   margin-top: 2px;
 }
 
-/* ---------- Traffic Status Badges ---------- */
+/* ---------- Traffic Status Badges (Icon + Label + Anti-Squish) ---------- */
 .tq-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   padding: 3px 9px;
   border-radius: 999px;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.02em;
   border: 1px solid transparent;
+  flex-shrink: 0;
+  white-space: nowrap;
+  line-height: 1.25;
 }
 .tq-badge-LOW {
   background: var(--tq-low-bg);
@@ -805,6 +812,113 @@ a:hover { text-decoration: underline; }
     border-radius: var(--tq-radius);
     justify-content: center;
   }
+}
+
+@media (max-width: 480px) {
+  .tq-page { padding: 12px 10px 28px; }
+  .tq-topbar { padding: 0 10px; gap: 8px; }
+  .tq-city-pill { display: none; }
+  .tq-page-header { padding: 12px; }
+}
+
+/* ---------- Phase 4 Liquid Glass Components: Verdict, Alerts, Reasons, Routes, Fallbacks ---------- */
+.tq-verdict-hero {
+  background: rgba(255, 255, 255, 0.80);
+  border: 1px solid var(--tq-border);
+  border-radius: var(--tq-radius-sm);
+  padding: 13px 14px;
+}
+.tq-verdict-score {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--tq-text);
+  font-variant-numeric: tabular-nums;
+}
+.tq-alert-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--tq-border);
+  min-width: 0;
+}
+.tq-alert-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  word-break: break-word;
+  font-size: 12px;
+  color: var(--tq-text);
+}
+.tq-reason-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgba(203, 221, 230, 0.55);
+  font-size: 12.5px;
+}
+.tq-reason-row:last-child { border-bottom: none; }
+.tq-route-opt-card {
+  background: rgba(255, 255, 255, 0.76);
+  border: 1px solid var(--tq-border);
+  border-radius: 10px;
+  padding: 9px 11px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.tq-route-opt-card:hover, .tq-route-opt-card.active {
+  border-color: var(--tq-primary);
+  background: rgba(255, 255, 255, 0.96);
+}
+.tq-conf-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(27, 96, 120, 0.10);
+  color: var(--tq-primary);
+  border: 1px solid rgba(27, 96, 120, 0.25);
+}
+.tq-conf-pill.stale {
+  background: rgba(214, 155, 50, 0.14);
+  color: #794E0C;
+  border-color: rgba(192, 130, 30, 0.30);
+}
+.tq-table-fallback summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--tq-primary);
+  padding: 4px 0;
+}
+
+/* Fallback for browsers without backdrop-filter OR users preferring reduced transparency */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tq-topbar, .tq-subnav, .tq-seg-tabs, .tq-panel-left, .tq-panel-right,
+  .tq-section, .tq-page-header, .tq-map-legend, .tq-footer {
+    background: #F4F9FB !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .tq-topbar { background: #10232E !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .tq-topbar, .tq-subnav, .tq-seg-tabs, .tq-panel-left, .tq-panel-right,
+  .tq-section, .tq-page-header, .tq-map-legend, .tq-footer,
+  .tq-kpi, .tq-verdict-hero, .tq-alert-item, .tq-route-opt-card {
+    background: #F7FAFC !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .tq-topbar { background: #10232E !important; }
 }
 
 /* ---------- Traffic News Full Aspect Image & Lightbox Viewer ---------- */

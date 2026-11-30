@@ -1,467 +1,502 @@
 {% extends "base.html" %}
-{% block footer %}{% endblock %}
+
 {% block content %}
-<div class="tq-workspace" id="overviewWorkspace">
-  <!-- LEFT CONTROL PANEL -->
-  <aside class="tq-panel-left" aria-label="Traffic Control Panel">
+<div class="tq-workspace">
+  <!-- Full-Bleed Desaturated OSM Map Stage -->
+  <div class="tq-map-stage">
+    <div id="overviewMap" class="tq-map-canvas" role="region" aria-label="Bengaluru Interactive Congestion Control Map"></div>
+
+    <!-- Top Floating Map Layer & Control Pills -->
+    <div class="tq-map-toolbar" role="toolbar" aria-label="Map Layers and Controls">
+      <button type="button" class="tq-map-btn" id="ovToggleLeftBtn" aria-expanded="true" aria-controls="ovLeftPanel">☰ Filters</button>
+      <button type="button" class="tq-map-btn active" id="ovToggleZones">Zones</button>
+      <button type="button" class="tq-map-btn" id="ovToggleHotspots">Hotspots (558)</button>
+      <button type="button" class="tq-map-btn active" id="ovToggleIncidents">Incidents</button>
+      <button type="button" class="tq-map-btn" id="ovLocateBtn" title="Center on GPS location">◎ My Location</button>
+      <button type="button" class="tq-map-btn" id="ovToggleRightBtn" aria-expanded="true" aria-controls="ovRightPanel">Forecast ▾</button>
+    </div>
+
+    <!-- Floating Liquid Glass Legend -->
+    <div class="tq-map-legend" aria-label="Congestion Category Legend">
+      <span class="tq-legend-item"><span class="tq-dot" style="background:var(--tq-low);"></span> ● Low (&lt;60%)</span>
+      <span class="tq-legend-item"><span class="tq-dot" style="background:var(--tq-neutral);"></span> ▲ Moderate (60–84.9%)</span>
+      <span class="tq-legend-item"><span class="tq-dot" style="background:var(--tq-high);"></span> ◆ High (&ge;85%)</span>
+      <span class="tq-legend-item"><span class="tq-dot" style="background:#1B6078;"></span> Verified Alert</span>
+    </div>
+  </div>
+
+  <!-- Left Floating Controls Drawer -->
+  <aside id="ovLeftPanel" class="tq-panel-left" aria-label="Control Map Corridor Filters">
+    <div class="tq-section-flat" style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-size:13px;color:var(--tq-text);">Corridor &amp; Time Controls</strong>
+      <span class="tq-conf-pill stale" title="Historical Bengaluru dataset coverage">Data thru Aug 2024</span>
+    </div>
+
     <div class="tq-section-flat">
-      <div class="tq-section-title">
-        <span>Forecast Context</span>
-        <span id="ovCityBadge" class="tq-badge tq-badge-UNKNOWN">City</span>
-      </div>
-
       <div class="tq-form-group">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-          <label class="tq-label" for="ovAreaSelect" style="margin:0;">Area / Corridor</label>
-          <button id="ovUseLocInlineBtn" type="button" class="tq-btn tq-btn-secondary tq-btn-sm" style="padding:3px 9px;font-size:11px;">Use My Location</button>
-        </div>
+        <label class="tq-label" for="ovAreaSelect">Bengaluru Zone</label>
         <select id="ovAreaSelect" class="tq-select"></select>
-        <div id="ovGeoNotice" style="font-size:11px;color:#526875;margin-top:4px;line-height:1.35;">Uses browser location (with permission) to center on your nearest Bengaluru area.</div>
       </div>
-
-      <div style="display:grid;grid-template-columns:1fr 90px;gap:8px;">
-        <div class="tq-form-group" style="margin-bottom:0;">
-          <label class="tq-label" for="ovDateInput">Date</label>
-          <input id="ovDateInput" type="date" class="tq-input">
-        </div>
-        <div class="tq-form-group" style="margin-bottom:0;">
-          <label class="tq-label" for="ovHourSelect">Hour</label>
-          <select id="ovHourSelect" class="tq-select">
-            {% for h in range(24) %}
-              <option value="{{ h }}">{{ "%02d:00"|format(h) }}</option>
-            {% endfor %}
-          </select>
-        </div>
-      </div>
-
-      <div class="tq-form-group" style="margin-top:8px;margin-bottom:0;">
-        <label class="tq-label" for="ovPeriodSelect">Preferred Travel Period (Best Time)</label>
-        <select id="ovPeriodSelect" class="tq-select">
-          <option value="daytime" selected>Daytime (08:00 - 21:00)</option>
-          <option value="full_day">Full Day (00:00 - 24:00)</option>
-          <option value="morning">Morning (06:00 - 11:00)</option>
-          <option value="afternoon">Afternoon (12:00 - 16:00)</option>
-          <option value="evening">Evening (17:00 - 22:00)</option>
-          <option value="night">Night (22:00 - 05:00)</option>
+      <div class="tq-form-group">
+        <label class="tq-label" for="ovRoadSelect">Corridor / Junction Scope</label>
+        <select id="ovRoadSelect" class="tq-select">
+          <option value="">All corridors (Area average)</option>
         </select>
       </div>
-
-      <div style="margin-top:10px;display:flex;gap:6px;">
-        <button id="ovRunForecastBtn" type="button" class="tq-btn tq-btn-primary" style="flex:1;">Run Prediction</button>
-        <a id="ovBestTimeLink" href="{{ url_for('pages.peak_hours') }}" class="tq-btn tq-btn-secondary">Best Time</a>
+      <div class="tq-form-grid-2">
+        <div class="tq-form-group" style="margin-bottom:0;">
+          <label class="tq-label" for="ovDateInput">Date (IST)</label>
+          <input type="date" id="ovDateInput" class="tq-input">
+        </div>
+        <div class="tq-form-group" style="margin-bottom:0;">
+          <label class="tq-label" for="ovHourSelect">Hour Window (IST)</label>
+          <select id="ovHourSelect" class="tq-select"></select>
+        </div>
+      </div>
+      <div id="ovLocationNote" style="font-size:11.5px;color:var(--tq-text-muted);margin-top:8px;">
+        Click a zone marker or ◎ My Location to set origin and check faster routes.
       </div>
     </div>
 
-    <div class="tq-section-flat">
-      <div class="tq-section-title">
+    <div class="tq-section-flat" id="ovSnapshotStats">
+      <div class="tq-section-title" style="margin-bottom:6px;">
         <span>Bengaluru Snapshot</span>
-        <a href="{{ url_for('pages.prediction') }}" style="font-size:11px;text-transform:none;">Detailed Forecast</a>
+        <span style="font-size:10px;">IST Zone</span>
       </div>
-      <div id="ovCitySnapshot">
-        <div class="tq-skeleton"></div><div class="tq-skeleton" style="width:70%"></div>
-      </div>
+      <div id="ovStatsContent" style="font-size:12px;color:var(--tq-text-muted);">Loading statistics…</div>
     </div>
 
-    <div class="tq-section-flat">
-      <div class="tq-section-title">
-        <span>Verified Active Alerts</span>
-        <a href="{{ url_for('pages.traffic_news') }}" style="font-size:11px;text-transform:none;">View All</a>
-      </div>
-      <div id="ovActiveAlerts">
-        <div class="tq-skeleton"></div>
-      </div>
-    </div>
-
-    <div class="tq-section-flat">
-      <div class="tq-section-title"><span>Quick Journey Shortcut</span></div>
-      <p style="margin:0 0 8px;font-size:12px;color:#52636D;">Compare road routes, incident warnings, and supported transport options.</p>
-      <a href="{{ url_for('pages.journey') }}" class="tq-btn tq-btn-secondary" style="width:100%;">Open Journey Planner</a>
+    <div class="tq-section-flat" style="display:flex;flex-direction:column;gap:6px;">
+      <a href="{{ url_for('pages.prediction') }}" class="tq-btn tq-btn-primary" style="text-align:center;">Full Forecast &amp; What-If</a>
+      <a href="{{ url_for('pages.journey') }}" class="tq-btn tq-btn-secondary" style="text-align:center;">Smart Journey Planner</a>
     </div>
   </aside>
 
-  <!-- CENTRAL INTERACTIVE MAP -->
-  <section class="tq-map-stage" aria-label="Interactive Traffic Map">
-    <div class="tq-map-toolbar" role="toolbar" aria-label="Map Layers">
-      <button type="button" class="tq-map-btn" id="ovTogglePanels" aria-pressed="true" title="Show or hide floating glass panels">Panels</button>
-      <button type="button" class="tq-map-btn active" id="ovToggleLocations" aria-pressed="true">Predictions</button>
-      <button type="button" class="tq-map-btn" id="ovToggleHotspots" aria-pressed="false">Hotspots</button>
-      <button type="button" class="tq-map-btn active" id="ovToggleIncidents" aria-pressed="true">Incidents</button>
-      <button type="button" class="tq-map-btn" id="ovToggleTraffic" aria-pressed="false">Current Traffic</button>
-      <button type="button" class="tq-map-btn" id="ovLocateBtn">GPS</button>
-      <button type="button" class="tq-map-btn" id="ovFullscreenBtn">Expand</button>
-      <a href="{{ url_for('pages.traffic_map') }}" class="tq-map-btn" style="text-decoration:none;">Full Map</a>
+  <!-- Right Floating Decision-First Drawer (Single Scroll Container — No Nested Scrolls) -->
+  <aside id="ovRightPanel" class="tq-panel-right" aria-label="Decision-First Congestion Forecast & Alternatives">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+      <div style="min-width:0;">
+        <div id="ovSelectedAreaName" style="font-size:16px;font-weight:700;color:var(--tq-text);">Koramangala</div>
+        <div id="ovScopeSub" style="font-size:11.5px;color:var(--tq-text-muted);">Area avg — all corridors</div>
+      </div>
+      <span id="ovSelectedTimeTag" class="tq-conf-pill" style="white-space:nowrap;">IST</span>
     </div>
 
-    <div id="overviewMap" class="tq-map-canvas" tabindex="0" aria-label="Interactive city traffic map"></div>
+    <!-- 1. Hero Decision Verdict -->
+    <div id="ovPredictionSummary" class="tq-verdict-hero" aria-live="polite"></div>
 
-    <div class="tq-map-legend" aria-label="Traffic condition legend">
-      <span class="tq-legend-item"><span class="tq-dot" style="background:#29956A"></span>LOW (&lt;50%)</span>
-      <span class="tq-legend-item"><span class="tq-dot" style="background:#D69B32"></span>NEUTRAL (50-79%)</span>
-      <span class="tq-legend-item"><span class="tq-dot" style="background:#C94C4C"></span>HIGH (&ge;80%)</span>
-      <span class="tq-legend-item"><span class="tq-dot" style="background:#8B9BA5"></span>UNKNOWN</span>
-      <span id="ovMapDataStatus" style="color:#526875;font-size:11px;border-left:1px solid #DCE9EE;padding-left:8px;">Bengaluru Forecast + Verified Alerts</span>
-    </div>
-  </section>
-
-  <!-- RIGHT INTELLIGENCE PANEL -->
-  <aside class="tq-panel-right" aria-label="Location Intelligence Panel">
-    <div class="tq-section-flat">
-      <div class="tq-section-title">
-        <span>Predicted Condition</span>
-        <span id="ovPredCategoryWrap"></span>
+    <!-- 2. Leave-at & Better Route Options -->
+    <div id="ovRoutesSection" class="tq-section-flat">
+      <div class="tq-section-title" style="margin-bottom:6px;">
+        <span>Travel Timing &amp; Faster Routes</span>
+        <span id="ovRouteCountTag" style="font-size:10.5px;font-weight:500;">OSRM + TTI</span>
       </div>
-      <div id="ovPredictionDetails">
-        <div class="tq-skeleton"></div><div class="tq-skeleton"></div><div class="tq-skeleton" style="width:65%"></div>
-      </div>
+      <div id="ovWindowsBar" style="font-size:12px;margin-bottom:8px;"></div>
+      <div id="ovBetterRoutesBody" style="font-size:12px;color:var(--tq-text-muted);">Checking parallel corridors &amp; Metro…</div>
     </div>
 
-    <div class="tq-section-flat">
-      <div class="tq-section-title">
-        <span>Hourly Pattern (00:00-23:00)</span>
-        <span id="ovBestWindowChip" style="font-size:11px;color:#287B96;font-weight:600;text-transform:none;"></span>
+    <!-- 3. Why This Forecast (Reconciled Numeric Decomposition <= 4) & Events -->
+    <div id="ovReasonsSection" class="tq-section-flat">
+      <div class="tq-section-title" style="margin-bottom:6px;">
+        <span>Why This Forecast</span>
+        <span style="font-size:10px;font-weight:500;">Additive pts</span>
       </div>
-      <div id="ovHourlyChart" style="height:155px;"></div>
+      <div id="ovReasonsBody"></div>
+      <div id="ovEventsBody" style="margin-top:8px;"></div>
     </div>
 
-    <div class="tq-section-flat">
-      <div class="tq-section-title"><span>Travel Guidance</span></div>
-      <div id="ovAdvisoryBox">
-        <div class="tq-skeleton"></div><div class="tq-skeleton" style="width:75%"></div>
+    <!-- 4. Dynamic 24h Curve + Accessible Table -->
+    <div id="ovHourlyCard" class="tq-section-flat">
+      <div class="tq-section-title" style="margin-bottom:4px;">
+        <span id="ovHourlyTitle">24-Hour Trajectory</span>
+        <span class="tq-conf-pill" style="font-size:10px;padding:1px 7px;">Profile-based estimate</span>
       </div>
+      <div style="height:155px;width:100%;" id="ovHourlyChart"></div>
+      <div id="ovHourlyTable" style="margin-top:4px;"></div>
+    </div>
+
+    <!-- 5. Clean Active Alerts (Anti-Squish Flex) -->
+    <div id="ovAlertsCard" class="tq-section-flat">
+      <div class="tq-section-title" style="margin-bottom:6px;">
+        <span>Active Bengaluru Alerts</span>
+        <a href="{{ url_for('pages.traffic_news') }}" style="font-size:11px;text-transform:none;">All Alerts →</a>
+      </div>
+      <div id="ovIncidentList" style="display:flex;flex-direction:column;gap:6px;"></div>
     </div>
   </aside>
 </div>
 {% endblock %}
 
+{% block footer %}{% endblock %}
+
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/traffiq-map.js') }}"></script>
+<script src="{{ url_for('static', filename='js/traffiq-charts.js') }}"></script>
 <script>
 (function () {
+  const IST_DEF = TraffiQ.nextFullIstDateAndHour();
   let mapCtrl = null;
-  let cityMeta = null;
-  let currentLocations = [];
-  let forecastSeq = 0;
-  let citySeq = 0;
+  let allLocations = [];
+  let corridorsMeta = [];
+  let currentUserGps = null;
+  let selectedArea = 'Koramangala';
+  let selectedRoad = '';
 
-  const areaSel = document.getElementById('ovAreaSelect');
-  const dateInp = document.getElementById('ovDateInput');
-  const hourSel = document.getElementById('ovHourSelect');
-  const periodSel = document.getElementById('ovPeriodSelect');
-  const geoNoticeEl = document.getElementById('ovGeoNotice');
-  let mapCfg = {};
-  dateInp.value = TraffiQ.todayIso();
-  hourSel.value = String(TraffiQ.currentIstHour());
+  const layers = { zones: true, hotspots: false, incidents: true };
+
+  function syncRoadOptions(area) {
+    const rdSel = document.getElementById('ovRoadSelect');
+    if (!rdSel) return;
+    const prev = rdSel.value;
+    const matching = corridorsMeta.filter((c) => c.area === area).map((c) => c.road);
+    let html = '<option value="">All corridors (Area average)</option>';
+    matching.forEach((r) => { html += `<option value="${TraffiQ.escapeHtml(r)}">${TraffiQ.escapeHtml(r)}</option>`; });
+    rdSel.innerHTML = html;
+    if (matching.includes(prev)) {
+      rdSel.value = prev;
+      selectedRoad = prev;
+    } else {
+      rdSel.value = '';
+      selectedRoad = '';
+    }
+  }
+
+  function updateHourlyHeader(dateIso) {
+    const tEl = document.getElementById('ovHourlyTitle');
+    if (tEl) {
+      tEl.textContent = `24-Hour Trajectory — ${TraffiQ.formatShortIstDay(dateIso)}`;
+    }
+    const tagEl = document.getElementById('ovSelectedTimeTag');
+    const hr = document.getElementById('ovHourSelect').value;
+    if (tagEl) {
+      tagEl.textContent = `${TraffiQ.formatShortIstDay(dateIso)} · ${TraffiQ.formatHour12h(hr)}`;
+    }
+  }
 
   async function initMap() {
-    mapCfg = await TraffiQ.apiFetch('/api/map/config');
-    if (mapCfg.default_date) dateInp.value = mapCfg.default_date;
-    if (mapCfg.default_hour !== undefined) hourSel.value = String(mapCfg.default_hour);
+    let mapCfg = { provider: 'leaflet_osm', google_maps_browser_key: null };
+    try { mapCfg = await TraffiQ.apiFetch('/api/map/config'); } catch (_e) {}
+
     mapCtrl = await TraffiQMap.createMapAsync('overviewMap', {
+      lat: 12.9716, lon: 77.5946, zoom: 12,
       provider: mapCfg.provider,
       googleMapsBrowserKey: mapCfg.google_maps_browser_key,
-      tileUrl: mapCfg.tile_url,
-      tileAttribution: mapCfg.tile_attribution,
+      tileUrl: mapCfg.tile_url, tileAttribution: mapCfg.tile_attribution,
+      onMapClick: (lat, lon) => onGpsOrPinMatch(lat, lon, 'Clicked map location'),
     });
-    const statusEl = document.getElementById('ovMapDataStatus');
-    if (statusEl && mapCfg.config_notice) {
-      statusEl.textContent = 'OSM Road Map + ML Forecast';
-      statusEl.title = mapCfg.config_notice;
-    } else if (statusEl && mapCtrl && mapCtrl.provider === 'google') {
-      statusEl.textContent = 'Google Road Map + ML Forecast';
-    }
-
-    const trBtn = document.getElementById('ovToggleTraffic');
-    if (trBtn) {
-      if (!mapCtrl || !mapCtrl.googleTrafficSupported) {
-        trBtn.title = 'Current Traffic layer requires GOOGLE_MAPS_BROWSER_KEY in .env (fallback OSM active)';
-        trBtn.style.opacity = '0.68';
-      }
-      trBtn.addEventListener('click', () => {
-        if (!mapCtrl || !mapCtrl.googleTrafficSupported) {
-          alert(mapCfg.config_notice || 'Google Maps Traffic Layer requires GOOGLE_MAPS_BROWSER_KEY in .env.');
-          return;
-        }
-        const isFuture = dateInp.value > TraffiQ.todayIso();
-        const next = !trBtn.classList.contains('active');
-        trBtn.classList.toggle('active', next);
-        mapCtrl.setTrafficLayer(next);
-        if (next && isFuture && statusEl) {
-          statusEl.textContent = 'Live Google Traffic reflects NOW (not future date ML forecast)';
-        }
-      });
+    if (mapCtrl && mapCtrl.invalidateSize) {
+      mapCtrl.invalidateSize();
+      window.addEventListener('resize', () => mapCtrl.invalidateSize());
     }
   }
 
-  async function loadCity(cityId) {
-    const myCitySeq = ++citySeq;
-    document.getElementById('ovCitySnapshot').innerHTML = TraffiQ.skeletonHtml(3);
-    document.getElementById('ovActiveAlerts').innerHTML = TraffiQ.skeletonHtml(2);
-    document.getElementById('ovPredCategoryWrap').innerHTML = '';
-    document.getElementById('ovPredictionDetails').innerHTML = TraffiQ.skeletonHtml(4);
-    document.getElementById('ovAdvisoryBox').innerHTML = TraffiQ.skeletonHtml(3);
-
+  async function loadSnapshotAndAlerts() {
+    const statsEl = document.getElementById('ovStatsContent');
+    const incList = document.getElementById('ovIncidentList');
     try {
-      const [city, locsData, summary, incidentsData, mapLocs] = await Promise.all([
-        TraffiQ.apiFetch(`/api/cities/${cityId}`, {}, 'ov-city'),
-        TraffiQ.apiFetch(`/api/cities/${cityId}/locations?limit=150`, {}, 'ov-locs'),
-        TraffiQ.apiFetch(`/api/analytics/summary?city_id=${cityId}`, {}, 'ov-sum'),
-        TraffiQ.apiFetch(`/api/map/incidents?city_id=${cityId}`, {}, 'ov-inc'),
-        TraffiQ.apiFetch(`/api/map/locations?city_id=${cityId}&date=${dateInp.value}&hour=${hourSel.value}`, {}, 'ov-map'),
+      const [sum, incs] = await Promise.all([
+        TraffiQ.apiFetch('/api/analytics/summary?city_id=bengaluru'),
+        TraffiQ.apiFetch('/api/map/incidents?city_id=bengaluru'),
       ]);
-      if (myCitySeq !== citySeq) return;
-
-    cityMeta = city;
-    document.getElementById('ovCityBadge').textContent = city.name;
-    if (mapCtrl) {
-      mapCtrl.setView(city.center_lat, city.center_lon, city.default_zoom || 12);
-      mapCtrl.setLocationMarkers(mapLocs.markers || [], (m) => {
-        areaSel.value = m.name;
-        runForecast();
-      });
-      mapCtrl.setIncidentMarkers(incidentsData.incidents || []);
-    }
-
-    // Deduplicate area names for selector
-    const uniqueNames = [];
-    const seen = new Set();
-    (locsData.locations || []).forEach((l) => {
-      if (!seen.has(l.name)) {
-        seen.add(l.name);
-        uniqueNames.push(l);
-      }
-    });
-    currentLocations = uniqueNames;
-    areaSel.innerHTML = uniqueNames.map(l => `<option value="${TraffiQ.escapeHtml(l.name)}">${TraffiQ.escapeHtml(l.name)}</option>`).join('');
-
-    // City Snapshot
-    const stats = summary.statistics || {};
-    const congStats = stats.congestion_level || stats.congestion_pct || {};
-    const spdStats = stats.avg_speed_kmph || stats.speed_kmph || {};
-    document.getElementById('ovCitySnapshot').innerHTML = `
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <div><div class="tq-kpi-label">Records</div><div class="tabular" style="font-weight:600;">${(summary.record_count || 0).toLocaleString()}</div></div>
-        <div><div class="tq-kpi-label">Mean Congestion</div><div class="tabular" style="font-weight:600;">${congStats.mean ?? 'N/A'}%</div></div>
-        <div><div class="tq-kpi-label">Mean Speed</div><div class="tabular" style="font-weight:600;">${spdStats.mean ?? 'N/A'} km/h</div></div>
-        <div><div class="tq-kpi-label">Granularity</div><div style="font-size:11px;font-weight:500;">${cityId === 'bengaluru' ? 'Daily + BTP 168h' : 'Hourly Corridor'}</div></div>
-      </div>
-      <div style="margin-top:6px;font-size:11px;color:#52636D;">${TraffiQ.escapeHtml(summary.date_range || '')}</div>
-    `;
-
-    // Active alerts
-    const incs = incidentsData.incidents || [];
-    if (!incs.length) {
-      document.getElementById('ovActiveAlerts').innerHTML = `<div class="tq-notice">No active verified incidents recorded for ${TraffiQ.escapeHtml(city.name)}.</div>`;
-    } else {
-      document.getElementById('ovActiveAlerts').innerHTML = incs.slice(0, 3).map(i => `
-        <div style="padding:6px 0;border-bottom:1px solid #E9EEF0;font-size:12px;">
-          <div style="display:flex;justify-content:space-between;gap:6px;">
-            <strong>${TraffiQ.escapeHtml(i.title)}</strong>
-            ${TraffiQ.badgeHtml(i.severity)}
-          </div>
-          <div style="color:#52636D;font-size:11px;">${TraffiQ.escapeHtml(i.category)} | ${TraffiQ.escapeHtml(i.affected_area)}</div>
-        </div>
-      `).join('');
-    }
-
-    if (uniqueNames.length) {
-      await runForecast();
-    } else {
-      document.getElementById('ovPredCategoryWrap').innerHTML = TraffiQ.badgeHtml('UNAVAILABLE');
-      document.getElementById('ovPredictionDetails').innerHTML = '<div class="tq-notice">No supported forecast locations for this city.</div>';
-      document.getElementById('ovAdvisoryBox').innerHTML = '<div class="tq-notice">Advisory unavailable without a supported location.</div>';
-    }
-    } catch (err) {
-      if (err && (err.isAborted || err.name === 'AbortError')) return;
-      if (myCitySeq !== citySeq) return;
-      document.getElementById('ovCitySnapshot').innerHTML = `<div class="tq-notice tq-notice-error">${TraffiQ.escapeHtml(err.message)}</div>`;
-      document.getElementById('ovActiveAlerts').innerHTML = '<div class="tq-notice">Unable to load alerts.</div>';
-      document.getElementById('ovPredCategoryWrap').innerHTML = TraffiQ.badgeHtml('UNAVAILABLE');
-      document.getElementById('ovPredictionDetails').innerHTML = `<div class="tq-notice tq-notice-error">${TraffiQ.escapeHtml(err.message)}</div>`;
-      document.getElementById('ovAdvisoryBox').innerHTML = '<div class="tq-notice">Advisory unavailable.</div>';
-    }
-  }
-
-  async function runForecast() {
-    const cityId = TraffiQ.getSelectedCity();
-    const areaName = areaSel.value;
-    if (!areaName) return;
-    const dStr = dateInp.value || TraffiQ.todayIso();
-    const hr = parseInt(hourSel.value || String(TraffiQ.currentIstHour()), 10);
-    const period = periodSel ? periodSel.value : 'daytime';
-    // Prevent live traffic layer confusion on future forecast dates
-    const trBtn = document.getElementById('ovToggleTraffic');
-    if (dStr > TraffiQ.todayIso() && trBtn && trBtn.classList.contains('active') && mapCtrl && mapCtrl.googleTrafficSupported) {
-      trBtn.classList.remove('active');
-      mapCtrl.setTrafficLayer(false);
-    }
-    const mySeq = ++forecastSeq;
-
-    document.getElementById('ovPredCategoryWrap').innerHTML = '';
-    document.getElementById('ovPredictionDetails').innerHTML = TraffiQ.skeletonHtml(4);
-    document.getElementById('ovHourlyChart').innerHTML = TraffiQ.skeletonHtml(3);
-    document.getElementById('ovAdvisoryBox').innerHTML = TraffiQ.skeletonHtml(3);
-
-    try {
-      const [pred, hourly, adv] = await Promise.all([
-        TraffiQ.apiFetch('/api/predict', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ city_id: cityId, area_name: areaName, date: dStr, hour: hr }),
-        }, 'ov-pred'),
-        TraffiQ.apiFetch('/api/predict/hourly', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ city_id: cityId, area_name: areaName, date: dStr, period }),
-        }, 'ov-hourly'),
-        TraffiQ.apiFetch('/api/advisor', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ city_id: cityId, area_name: areaName, date: dStr, hour: hr, period }),
-        }, 'ov-adv'),
-      ]);
-      if (mySeq !== forecastSeq) return;
-
-      document.getElementById('ovPredCategoryWrap').innerHTML = TraffiQ.badgeHtml(pred.category);
-      const hist = pred.historical_summary || {};
-      const cal = pred.calendar || {};
-      document.getElementById('ovPredictionDetails').innerHTML = `
-        <div style="font-size:15px;font-weight:600;margin-bottom:4px;">${TraffiQ.escapeHtml(pred.area_name)}</div>
-        ${pred.road_name ? `<div style="font-size:12px;color:#526875;margin-bottom:8px;">Corridors: ${TraffiQ.escapeHtml(pred.road_name)}</div>` : ''}
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-          <div class="tq-kpi"><div class="tq-kpi-label">Expected Congestion</div><div class="tq-kpi-value" style="font-size:17px;">${pred.predicted_congestion_level ?? 'N/A'}%</div></div>
-          <div class="tq-kpi"><div class="tq-kpi-label">Junction Jam Share</div>
-            <div class="tq-kpi-value" style="font-size:17px;">${pred.hourly_junction_jam_share_pct !== null && pred.hourly_junction_jam_share_pct !== undefined ? pred.hourly_junction_jam_share_pct + '%' : 'N/A'}</div>
-          </div>
-        </div>
-        <div style="font-size:12px;color:#526875;">
-          <div>Selected Slot: <strong class="tabular">${TraffiQ.escapeHtml(pred.date)} ${String(pred.hour).padStart(2, '0')}:00 IST</strong>${pred.is_historical_analysis ? ' (Historical)' : ''}</div>
-          <div>Corridor Historical Mean: <strong class="tabular">${hist.mean_congestion ?? hist.typical_congestion_pct ?? 'N/A'}%</strong></div>
-          <div>Peaks Today: <strong>Morning ${hourly.morning_peak?.label || 'N/A'} (${hourly.morning_peak?.score ?? '-'}%) · Evening ${hourly.evening_peak?.label || 'N/A'} (${hourly.evening_peak?.score ?? '-'}%)</strong></div>
-          <div>Calendar: <strong>${TraffiQ.escapeHtml(cal.day_name || '')}${cal.is_holiday ? ' — ' + TraffiQ.escapeHtml(cal.holiday_name) : ''}${cal.is_long_weekend ? ' (Long Weekend)' : ''}${cal.is_pre_festival_window ? ' (Pre-Festival)' : ''}${cal.is_post_festival_window ? ' (Post-Festival)' : ''}</strong></div>
-          <div style="font-size:11px;margin-top:3px;opacity:0.9;">Daily Kaggle Baseline + BTP 168-hr Junction Profile</div>
-        </div>
-      `;
-
-      // Chart
-      document.getElementById('ovBestWindowChip').textContent = `Best: ${hourly.recommended_departure_window}`;
-      const hrs = hourly.hourly || [];
-      TraffiQCharts.renderBarOrLine(
-        'ovHourlyChart',
-        hrs.map(h => h.label),
-        hrs.map(h => h.score),
-        {
-          type: 'bar',
-          label: hourly.metric_label,
-          colors: hrs.map(h => TraffiQ.categoryColor(h.category)),
-        }
-      );
-
-      // Travel Guidance (clean commuter language)
-      document.getElementById('ovAdvisoryBox').innerHTML = `
-        <div style="font-weight:600;margin-bottom:5px;">${TraffiQ.escapeHtml(adv.title)}</div>
-        <div style="font-size:12px;color:#29956A;font-weight:600;margin-bottom:4px;">Best Window: ${TraffiQ.escapeHtml(hourly.recommended_departure_window)}${hourly.alternative_departure_window ? ' · Backup: ' + TraffiQ.escapeHtml(hourly.alternative_departure_window) : ''}</div>
-        <p style="margin:0 0 8px;font-size:12.5px;color:#152A35;">${TraffiQ.escapeHtml(hourly.recommendation_reason || adv.explanation)}</p>
-        ${(adv.recommended_actions || []).length ? `<ul style="margin:0;padding-left:16px;font-size:12px;color:#526875;">${adv.recommended_actions.map(a => `<li>${TraffiQ.escapeHtml(a)}</li>`).join('')}</ul>` : ''}
-      `;
-    } catch (err) {
-      if (err && (err.isAborted || err.name === 'AbortError')) return;
-      if (mySeq !== forecastSeq) return;
-      document.getElementById('ovPredCategoryWrap').innerHTML = TraffiQ.badgeHtml('UNAVAILABLE');
-      document.getElementById('ovPredictionDetails').innerHTML = `
-        <div class="tq-notice tq-notice-error">
-          Prediction unavailable: ${TraffiQ.escapeHtml(err.message)}
-          <div style="margin-top:8px;"><button type="button" id="ovRetryBtn" class="tq-btn tq-btn-secondary tq-btn-sm">Retry Prediction</button></div>
+      const o = sum.overall || {};
+      statsEl.innerHTML = `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div><div style="color:var(--tq-text-muted);font-size:11px;">Dataset Mean</div><strong class="tabular">${o.mean_congestion}%</strong></div>
+          <div><div style="color:var(--tq-text-muted);font-size:11px;">Avg Speed</div><strong class="tabular">${o.mean_speed_kmph} km/h</strong></div>
+          <div><div style="color:var(--tq-text-muted);font-size:11px;">Training End</div><strong>Aug 2024</strong></div>
+          <div><div style="color:var(--tq-text-muted);font-size:11px;">High Regime</div><strong class="tabular">&ge;85%</strong></div>
         </div>`;
-      document.getElementById('ovHourlyChart').innerHTML = '<div class="tq-notice">Hourly pattern unavailable.</div>';
-      document.getElementById('ovAdvisoryBox').innerHTML = '<div class="tq-notice">AI recommendation unavailable until prediction completes.</div>';
-      const retry = document.getElementById('ovRetryBtn');
-      if (retry) retry.addEventListener('click', runForecast);
+      const items = incs.incidents || [];
+      if (mapCtrl) mapCtrl.setIncidentMarkers(items);
+      if (!items.length) {
+        incList.innerHTML = '<div style="font-size:12px;color:var(--tq-text-muted);">No active Bengaluru alerts reported.</div>';
+      } else {
+        incList.innerHTML = items.slice(0, 4).map((i) => `
+          <div class="tq-alert-item">
+            <div class="tq-alert-body">
+              <strong style="display:block;">${TraffiQ.escapeHtml(i.title)}</strong>
+              <span style="font-size:11px;color:var(--tq-text-muted);">${TraffiQ.escapeHtml(i.affected_area)}${i.affected_road ? ' — ' + TraffiQ.escapeHtml(i.affected_road) : ''}</span>
+            </div>
+            ${TraffiQ.badgeHtml(i.severity)}
+          </div>`).join('');
+      }
+    } catch (_e) {
+      statsEl.textContent = 'Dataset snapshot unavailable.';
     }
   }
 
-  document.addEventListener('DOMContentLoaded', async () => {
-    await initMap();
-    await loadCity(TraffiQ.getSelectedCity());
-
-    document.getElementById('ovRunForecastBtn').addEventListener('click', runForecast);
-    if (periodSel) periodSel.addEventListener('change', runForecast);
-    dateInp.addEventListener('change', runForecast);
-    hourSel.addEventListener('change', runForecast);
-    areaSel.addEventListener('change', () => {
-      const match = currentLocations.find(l => l.name === areaSel.value);
-      if (match && mapCtrl && match.latitude && match.longitude) {
-        mapCtrl.setView(match.latitude, match.longitude, 13);
+  async function refreshMapMarkers() {
+    const dt = document.getElementById('ovDateInput').value;
+    const hr = document.getElementById('ovHourSelect').value;
+    try {
+      const res = await TraffiQ.apiFetch(`/api/map/locations?city_id=bengaluru&date=${encodeURIComponent(dt)}&hour=${encodeURIComponent(hr)}`, {}, 'ov-markers');
+      allLocations = res.markers || [];
+      if (mapCtrl) {
+        mapCtrl.setLocationMarkers(allLocations, (m) => {
+          selectedArea = m.name;
+          document.getElementById('ovAreaSelect').value = m.name;
+          syncRoadOptions(m.name);
+          loadUnifiedForecast();
+        });
       }
-      runForecast();
-    });
-
-    const togglePanelsBtn = document.getElementById('ovTogglePanels');
-    if (togglePanelsBtn) {
-      togglePanelsBtn.classList.add('active');
-      togglePanelsBtn.addEventListener('click', () => {
-        const left = document.querySelector('.tq-panel-left');
-        const right = document.querySelector('.tq-panel-right');
-        const hidden = left.classList.toggle('collapsed');
-        right.classList.toggle('collapsed', hidden);
-        togglePanelsBtn.classList.toggle('active', !hidden);
-        togglePanelsBtn.setAttribute('aria-pressed', String(!hidden));
-      });
+      const areaSel = document.getElementById('ovAreaSelect');
+      if (!areaSel.options.length && allLocations.length) {
+        areaSel.innerHTML = allLocations.map((m) => `<option value="${TraffiQ.escapeHtml(m.name)}">${TraffiQ.escapeHtml(m.name)}</option>`).join('');
+        if (!allLocations.some((m) => m.name === selectedArea)) selectedArea = allLocations[0].name;
+        areaSel.value = selectedArea;
+        syncRoadOptions(selectedArea);
+      }
+    } catch (err) {
+      if (err.isAborted) return;
     }
+  }
 
-    document.getElementById('ovToggleLocations').addEventListener('click', (e) => {
-      const on = !e.currentTarget.classList.contains('active');
-      e.currentTarget.classList.toggle('active', on);
-      if (mapCtrl) mapCtrl.toggleLayer('locationsGroup', on);
+  function renderVerdictAndBreakdown(fc) {
+    const p = fc.prediction;
+    const inp = fc.inputs;
+    const dc = fc.data_confidence || {};
+    const deltaSign = fc.delta_vs_typical > 0 ? `+${fc.delta_vs_typical}` : `${fc.delta_vs_typical}`;
+    const pHighPct = Math.round((p.probability_high || 0) * 100);
+
+    document.getElementById('ovSelectedAreaName').textContent = inp.area;
+    document.getElementById('ovScopeSub').textContent = fc.scope_label;
+    updateHourlyHeader(inp.date);
+
+    document.getElementById('ovPredictionSummary').innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div>
+          <div style="font-size:11px;color:var(--tq-text-muted);">${TraffiQ.escapeHtml(inp.hour_label)}</div>
+          <div class="tq-verdict-score">${p.expected_value}%</div>
+        </div>
+        <div style="text-align:right;">
+          ${TraffiQ.badgeHtml(p.band)}
+          <div style="font-size:11px;color:var(--tq-text-muted);margin-top:4px;">80% range: <strong class="tabular">${p.interval.low}–${p.interval.high}%</strong></div>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;font-size:11.5px;">
+        <span class="tq-conf-pill" title="Calibrated chance congestion reaches HIGH (>=85%)">High Risk: <strong class="tabular">${pHighPct}%</strong></span>
+        <span class="tq-conf-pill" title="Versus typical ${fc.typical_for_this_time}% at this weekday &amp; hour">Vs typical: <strong class="tabular">${deltaSign} pts</strong></span>
+        <span class="tq-conf-pill ${dc.stale_warning ? 'stale' : ''}" title="${TraffiQ.escapeHtml(dc.message || '')}">Confidence: ${TraffiQ.escapeHtml(dc.level || 'Low')} · Thru Aug 2024</span>
+      </div>`;
+
+    document.getElementById('ovWindowsBar').innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <div><strong style="color:#185134;">Best Leave Window:</strong> <span class="tabular">${TraffiQ.escapeHtml(fc.best_window.label)}</span> (${fc.best_window.mean_score}%)</div>
+        <div><strong style="color:#842121;">Peak Avoid Window:</strong> <span class="tabular">${TraffiQ.escapeHtml(fc.avoid_window.label)}</span> (${fc.avoid_window.mean_score}%)</div>
+        ${fc.best_window.edge_hint ? `<div style="font-size:11px;color:#794E0C;">${TraffiQ.escapeHtml(fc.best_window.edge_hint)}</div>` : ''}
+      </div>`;
+
+    const reasonsHtml = (fc.reasons || []).map((r) => {
+      const sign = r.is_baseline ? '' : (r.delta_pts > 0 ? '+' : '');
+      const color = r.is_baseline ? 'var(--tq-text)' : (r.delta_pts > 0 ? '#842121' : '#185134');
+      return `
+        <div class="tq-reason-row">
+          <div>
+            <strong>${TraffiQ.escapeHtml(r.factor)}</strong>
+            <div style="font-size:11px;color:var(--tq-text-muted);">${TraffiQ.escapeHtml(r.note || '')}</div>
+          </div>
+          <strong class="tabular" style="color:${color};white-space:nowrap;">${sign}${r.delta_pts} pts</strong>
+        </div>`;
+    }).join('');
+    document.getElementById('ovReasonsBody').innerHTML = reasonsHtml || '<div style="font-size:12px;color:var(--tq-text-muted);">Baseline conditions apply.</div>';
+
+    const evs = fc.events || [];
+    document.getElementById('ovEventsBody').innerHTML = evs.length ? evs.slice(0, 3).map((ev) => `
+      <div style="font-size:11.5px;padding:5px 8px;border-radius:8px;background:rgba(27,96,120,0.08);margin-top:4px;">
+        <strong>${TraffiQ.escapeHtml(ev.title)}</strong>
+        <span class="tq-badge tq-badge-UNKNOWN" style="font-size:10px;padding:1px 6px;margin-left:4px;">${TraffiQ.escapeHtml(ev.badge || ev.label)}</span>
+      </div>`).join('') : '';
+
+    TraffiQCharts.renderHourlyForecast('ovHourlyChart', fc.hourly, {
+      selectedHour: inp.hour,
+      tableContainerId: 'ovHourlyTable',
     });
-    document.getElementById('ovToggleIncidents').addEventListener('click', (e) => {
-      const on = !e.currentTarget.classList.contains('active');
-      e.currentTarget.classList.toggle('active', on);
-      if (mapCtrl) mapCtrl.toggleLayer('incidentsGroup', on);
+  }
+
+  async function refreshBetterRoutes(dateIso, hr) {
+    const el = document.getElementById('ovBetterRoutesBody');
+    if (mapCtrl) mapCtrl.clearRoutes();
+    const qs = new URLSearchParams({ area: selectedArea, date: dateIso, hour: String(hr) });
+    if (selectedRoad) qs.set('road', selectedRoad);
+    if (currentUserGps) {
+      const targetLoc = allLocations.find((m) => m.name === selectedArea);
+      if (targetLoc) {
+        qs.set('src_lat', String(currentUserGps.lat));
+        qs.set('src_lon', String(currentUserGps.lon));
+        qs.set('dst_lat', String(targetLoc.lat));
+        qs.set('dst_lon', String(targetLoc.lon));
+      }
+    }
+    try {
+      const rt = await TraffiQ.apiFetch(`/api/routes/alternatives?${qs.toString()}`, {}, 'ov-routes');
+      if (rt.status !== 'ok' || !rt.main_route) {
+        el.textContent = rt.best_option_message || 'Road routing unavailable.';
+        return;
+      }
+      if (mapCtrl && rt.main_route.geometry) {
+        mapCtrl.drawRoute(rt.main_route.geometry, '#1B6078', false, false);
+      }
+      const opts = rt.options || [];
+      if (!opts.length) {
+        el.innerHTML = `<div style="color:#185134;font-weight:500;">${TraffiQ.escapeHtml(rt.best_option_message)} <span class="tabular">(${rt.main_route.duration_range_min[0]}–${rt.main_route.duration_range_min[1]} min main)</span></div>`;
+        return;
+      }
+      el.innerHTML = opts.map((o, idx) => `
+        <button type="button" class="tq-route-opt-card" data-opt-idx="${idx}" style="width:100%;text-align:left;margin-top:5px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <strong style="font-size:12px;">${TraffiQ.escapeHtml(o.label)}</strong>
+            <span class="tq-badge ${o.saving_confidence === 'likely' ? 'tq-badge-LOW' : 'tq-badge-NEUTRAL'}" style="font-size:10px;padding:1px 7px;">-${Math.round(o.savings_min)} min · ${TraffiQ.escapeHtml(o.saving_confidence)}</span>
+          </div>
+          <div style="font-size:11px;color:var(--tq-text-muted);margin-top:2px;">${TraffiQ.escapeHtml(o.note || '')}</div>
+        </button>`).join('');
+
+      el.querySelectorAll('.tq-route-opt-card').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          el.querySelectorAll('.tq-route-opt-card').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const opt = opts[parseInt(btn.dataset.optIdx, 10)];
+          if (mapCtrl) {
+            mapCtrl.clearRoutes();
+            if (rt.main_route.geometry) mapCtrl.drawRoute(rt.main_route.geometry, '#758A96', true, false);
+            if (opt && opt.geometry) mapCtrl.drawRoute(opt.geometry, '#29956A', false, true);
+          }
+        });
+      });
+    } catch (err) {
+      if (!err.isAborted) el.textContent = 'Alternative routes unavailable offline.';
+    }
+  }
+
+  async function loadUnifiedForecast() {
+    const dt = document.getElementById('ovDateInput').value;
+    const hr = document.getElementById('ovHourSelect').value;
+    const qs = new URLSearchParams({
+      area: selectedArea,
+      date: dt,
+      hour: String(hr),
+      weather: 'Auto',
+      roadwork: 'Auto',
+    });
+    if (selectedRoad) qs.set('road', selectedRoad);
+    try {
+      const fc = await TraffiQ.apiFetch(`/api/forecast?${qs.toString()}`, {}, 'ov-forecast');
+      renderVerdictAndBreakdown(fc);
+      refreshBetterRoutes(dt, hr);
+    } catch (err) {
+      if (err.isAborted) return;
+      document.getElementById('ovPredictionSummary').innerHTML = `<div class="tq-notice tq-notice-warn">${TraffiQ.escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  async function onGpsOrPinMatch(lat, lon, sourceLabel) {
+    const note = document.getElementById('ovLocationNote');
+    try {
+      const res = await TraffiQ.apiFetch(`/api/location/nearest?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&reverse=1`);
+      if (!res.within_bengaluru) {
+        note.textContent = `${sourceLabel} (${lat.toFixed(4)}, ${lon.toFixed(4)}) is outside Bengaluru.`;
+        return;
+      }
+      currentUserGps = { lat, lon };
+      if (mapCtrl) {
+        mapCtrl.setCurrentLocationMarker(lat, lon, res.reverse_address || sourceLabel);
+        mapCtrl.setView(lat, lon, 13);
+      }
+      selectedArea = res.nearest_area;
+      document.getElementById('ovAreaSelect').value = selectedArea;
+      syncRoadOptions(selectedArea);
+      note.textContent = `Origin set (${res.distance_km} km from ${selectedArea} center).`;
+      await loadUnifiedForecast();
+    } catch (_e) {}
+  }
+
+  async function bootOverview() {
+    document.getElementById('ovDateInput').value = IST_DEF.date;
+    TraffiQ.populateHourSelect12h(document.getElementById('ovHourSelect'), IST_DEF.hour, true);
+
+    try {
+      const cres = await TraffiQ.apiFetch('/api/corridors');
+      corridorsMeta = cres.corridors || [];
+    } catch (_e) {}
+
+    await initMap();
+    await Promise.all([loadSnapshotAndAlerts(), refreshMapMarkers()]);
+    await loadUnifiedForecast();
+
+    document.getElementById('ovAreaSelect').addEventListener('change', (e) => {
+      selectedArea = e.target.value;
+      syncRoadOptions(selectedArea);
+      loadUnifiedForecast();
+      const mk = allLocations.find((x) => x.name === selectedArea);
+      if (mk && mapCtrl) mapCtrl.setView(mk.lat, mk.lon, 13);
+    });
+    document.getElementById('ovRoadSelect').addEventListener('change', (e) => {
+      selectedRoad = e.target.value;
+      loadUnifiedForecast();
+    });
+    document.getElementById('ovDateInput').addEventListener('change', async () => {
+      await refreshMapMarkers();
+      await loadUnifiedForecast();
+    });
+    document.getElementById('ovHourSelect').addEventListener('change', async () => {
+      await refreshMapMarkers();
+      await loadUnifiedForecast();
+    });
+
+    document.getElementById('ovLocateBtn').addEventListener('click', async () => {
+      document.getElementById('ovLocationNote').textContent = 'Requesting browser GPS…';
+      const geo = await TraffiQ.requestCurrentLocation({ interactive: true, highAccuracy: true });
+      if (geo.status === 'ok') {
+        await onGpsOrPinMatch(geo.lat, geo.lon, geo.reverse_address || 'GPS location');
+      } else {
+        document.getElementById('ovLocationNote').textContent = geo.notice || 'GPS unavailable.';
+      }
+    });
+
+    document.getElementById('ovToggleLeftBtn').addEventListener('click', () => {
+      const p = document.getElementById('ovLeftPanel');
+      p.classList.toggle('collapsed');
+      document.getElementById('ovToggleLeftBtn').setAttribute('aria-expanded', !p.classList.contains('collapsed'));
+      if (mapCtrl && mapCtrl.invalidateSize) mapCtrl.invalidateSize();
+    });
+    document.getElementById('ovToggleRightBtn').addEventListener('click', () => {
+      const p = document.getElementById('ovRightPanel');
+      p.classList.toggle('collapsed');
+      document.getElementById('ovToggleRightBtn').setAttribute('aria-expanded', !p.classList.contains('collapsed'));
+      if (mapCtrl && mapCtrl.invalidateSize) mapCtrl.invalidateSize();
+    });
+
+    document.getElementById('ovToggleZones').addEventListener('click', (e) => {
+      layers.zones = !layers.zones;
+      e.target.classList.toggle('active', layers.zones);
+      if (mapCtrl) mapCtrl.toggleLayer('locationsGroup', layers.zones);
     });
     document.getElementById('ovToggleHotspots').addEventListener('click', async (e) => {
-      const on = !e.currentTarget.classList.contains('active');
-      e.currentTarget.classList.toggle('active', on);
-      if (on && mapCtrl) {
-        const res = await TraffiQ.apiFetch(`/api/map/hotspots?city_id=${TraffiQ.getSelectedCity()}&limit=150`);
-        mapCtrl.setHotspotMarkers(res.hotspots || []);
+      layers.hotspots = !layers.hotspots;
+      e.target.classList.toggle('active', layers.hotspots);
+      if (layers.hotspots && mapCtrl) {
+        const hs = await TraffiQ.apiFetch('/api/map/hotspots?city_id=bengaluru&limit=200');
+        mapCtrl.setHotspotMarkers(hs.hotspots || []);
       }
-      if (mapCtrl) mapCtrl.toggleLayer('hotspotsGroup', on);
+      if (mapCtrl) mapCtrl.toggleLayer('hotspotsGroup', layers.hotspots);
     });
-    async function handleLocate(interactive) {
-      if (geoNoticeEl && interactive) geoNoticeEl.textContent = 'Requesting current browser location...';
-      const geo = await TraffiQ.requestCurrentLocation({ interactive });
-      if (geoNoticeEl && geo.notice) geoNoticeEl.textContent = geo.notice;
-      if (geo.status === 'ok' && mapCtrl) {
-        mapCtrl.setCurrentLocationMarker(geo.lat, geo.lon, (geo.reverse_geocode && geo.reverse_geocode.formatted_address) || 'Your Current Location');
-        mapCtrl.setView(geo.lat, geo.lon, 13);
-        if (geo.within_bengaluru && geo.nearest_area && Array.from(areaSel.options).some(o => o.value === geo.nearest_area)) {
-          areaSel.value = geo.nearest_area;
-          await runForecast();
-        }
-      }
-    }
-
-    document.getElementById('ovLocateBtn').addEventListener('click', () => handleLocate(true));
-    document.getElementById('ovUseLocInlineBtn').addEventListener('click', () => handleLocate(true));
-    handleLocate(false);
-
-    document.getElementById('ovFullscreenBtn').addEventListener('click', () => {
-      const stage = document.querySelector('.tq-map-stage');
-      if (!document.fullscreenElement) stage.requestFullscreen?.();
-      else document.exitFullscreen?.();
-      setTimeout(() => mapCtrl?.invalidateSize(), 250);
+    document.getElementById('ovToggleIncidents').addEventListener('click', (e) => {
+      layers.incidents = !layers.incidents;
+      e.target.classList.toggle('active', layers.incidents);
+      if (mapCtrl) mapCtrl.toggleLayer('incidentsGroup', layers.incidents);
     });
 
-    window.addEventListener('traffiq:city-changed', (e) => loadCity(e.detail.cityId));
     window.addEventListener('traffiq:location-selected', (e) => {
-      if (e.detail.areaName && Array.from(areaSel.options).some(o => o.value === e.detail.areaName)) {
-        areaSel.value = e.detail.areaName;
-        runForecast();
-      }
-      if (mapCtrl && e.detail.lat && e.detail.lon) {
-        mapCtrl.setView(e.detail.lat, e.detail.lon, 14);
+      if (e.detail && e.detail.areaName) {
+        selectedArea = e.detail.areaName;
+        document.getElementById('ovAreaSelect').value = selectedArea;
+        syncRoadOptions(selectedArea);
+        loadUnifiedForecast();
+        if (mapCtrl) mapCtrl.setView(e.detail.lat, e.detail.lon, 13);
       }
     });
-  });
+  }
+
+  document.addEventListener('DOMContentLoaded', bootOverview);
 })();
 </script>
 {% endblock %}

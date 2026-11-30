@@ -1,55 +1,73 @@
 {% extends "base.html" %}
+
 {% block content %}
 <div class="tq-page">
   <div class="tq-page-header">
     <div>
-      <h1 class="tq-page-title">Intelligent Traffic Calendar</h1>
-      <p class="tq-page-subtitle">Monthly holiday-aware predictions, regional public holidays, long-weekend detection, and scheduled traffic restrictions.</p>
+      <h1 class="tq-page-title">Holiday &amp; Travel Calendar (12-Month Outlook)</h1>
+      <p class="tq-page-subtitle">Karnataka DPAR 2026 &amp; 2027 official public holidays, long weekends, verified Bengaluru events, and daily forecasts.</p>
     </div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-      <div class="tq-seg-tabs">
-        <a href="{{ url_for('pages.prediction') }}" class="tq-seg-tab">ML Prediction</a>
-        <a href="{{ url_for('pages.peak_hours') }}" class="tq-seg-tab">Peak Hours</a>
-        <a href="{{ url_for('pages.traffic_calendar') }}" class="tq-seg-tab active">Traffic Calendar</a>
+    <nav class="tq-seg-tabs" aria-label="Forecast Views">
+      <a class="tq-seg-tab" href="{{ url_for('pages.prediction') }}">Traffic Forecast</a>
+      <a class="tq-seg-tab" href="{{ url_for('pages.peak_hours') }}">Peak Hours</a>
+      <a class="tq-seg-tab active" href="{{ url_for('pages.traffic_calendar') }}">Traffic Calendar</a>
+    </nav>
+  </div>
+
+  <div class="tq-section" style="margin-bottom:14px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;">
+      <div class="tq-grid-4" style="flex:1;min-width:260px;">
+        <div class="tq-form-group" style="margin:0;">
+          <label class="tq-label" for="calArea">Bengaluru Area</label>
+          <select id="calArea" class="tq-select"></select>
+        </div>
+        <div class="tq-form-group" style="margin:0;">
+          <label class="tq-label" for="calMonthPeriod">12-Month Forecast Horizon</label>
+          <select id="calMonthPeriod" class="tq-select"></select>
+        </div>
+        <div class="tq-form-group" style="margin:0;">
+          <label class="tq-label" for="calMode">View Granularity</label>
+          <select id="calMode" class="tq-select">
+            <option value="hour" selected>Selected Hour Estimate</option>
+            <option value="daily">Daily Baseline Average</option>
+          </select>
+        </div>
+        <div class="tq-form-group" style="margin:0;">
+          <label class="tq-label" for="calHour">Departure Hour (IST)</label>
+          <select id="calHour" class="tq-select"></select>
+        </div>
       </div>
-      <select id="calArea" class="tq-select" style="width:auto;min-width:155px;"></select>
-      <select id="calMode" class="tq-select" style="width:auto;">
-        <option value="hour" selected>Forecast at Selected Hour</option>
-        <option value="daily">Daily Overview</option>
-      </select>
-      <select id="calHour" class="tq-select" style="width:auto;">
-        {% for h in range(24) %}
-          <option value="{{ h }}">{{ "%02d:00"|format(h) }}</option>
-        {% endfor %}
-      </select>
-      <button id="calPrevBtn" type="button" class="tq-btn tq-btn-secondary tq-btn-sm">Prev</button>
-      <span id="calMonthTitle" style="font-weight:600;min-width:120px;text-align:center;"></span>
-      <button id="calNextBtn" type="button" class="tq-btn tq-btn-secondary tq-btn-sm">Next</button>
-      <button id="calTodayBtn" type="button" class="tq-btn tq-btn-primary tq-btn-sm">Today</button>
+      <span class="tq-conf-pill stale" style="white-space:nowrap;">Model trained through Aug 2024</span>
     </div>
   </div>
 
-  <div class="tq-split-main" style="grid-template-columns:1fr 350px;">
-    <div class="tq-section">
-      <div id="calCellDef" class="tq-notice" style="margin-bottom:10px;"></div>
-      <div class="tq-cal-grid" style="margin-bottom:4px;">
-        <div class="tq-cal-head">Mon</div><div class="tq-cal-head">Tue</div><div class="tq-cal-head">Wed</div>
-        <div class="tq-cal-head">Thu</div><div class="tq-cal-head">Fri</div><div class="tq-cal-head">Sat</div><div class="tq-cal-head">Sun</div>
+  <div class="tq-split-main" style="grid-template-columns:1fr 370px;">
+    <section class="tq-section">
+      <div class="tq-section-title">
+        <span id="calMonthHeading">Monthly Congestion Calendar</span>
+        <span id="calCellDef" style="font-size:11px;font-weight:400;text-transform:none;"></span>
+      </div>
+      <div class="tq-cal-weekdays">
+        <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
       </div>
       <div id="calGrid" class="tq-cal-grid"></div>
-    </div>
+      <div style="margin-top:12px;font-size:12px;color:var(--tq-text-muted);display:flex;gap:16px;flex-wrap:wrap;">
+        <span>★ Government of Karnataka Holiday (DPAR 2026 / 2027)</span>
+        <span>● Low (&lt;60%) · ▲ Moderate (60–84.9%) · ◆ High (&ge;85%)</span>
+      </div>
+    </section>
 
-    <div style="display:flex;flex-direction:column;gap:14px;">
-      <div class="tq-section">
-        <div class="tq-section-title"><span>Selected Date Details</span></div>
-        <div id="calDateDetail" class="tq-notice">Click any calendar day to view holiday status, hourly curve, and AI guidance.</div>
-        <div id="calDateChart" style="height:150px;margin-top:10px;"></div>
+    <aside style="display:flex;flex-direction:column;gap:14px;">
+      <div class="tq-section" id="calDayDetail">
+        <div class="tq-section-title">Selected Date Forecast</div>
+        <div id="calDetailBody" style="font-size:13px;color:var(--tq-text-muted);">Select a calendar day to view interval, reasons, holidays, and verified local events.</div>
       </div>
+
       <div class="tq-section">
-        <div class="tq-section-title"><span>Verified Holidays This Month</span></div>
-        <div id="calMonthHolidays" style="font-size:12.5px;"></div>
+        <div class="tq-section-title">Official Holidays This Month</div>
+        <div id="calHolidayList" style="font-size:12.5px;color:var(--tq-text-muted);"></div>
       </div>
-    </div>
+    </aside>
   </div>
 </div>
 {% endblock %}
@@ -57,138 +75,148 @@
 {% block scripts %}
 <script>
 (function () {
-  const now = new Date();
-  let curYear = now.getFullYear();
-  let curMonth = now.getMonth() + 1;
-  const calArea = document.getElementById('calArea');
-  const calHour = document.getElementById('calHour');
-  const calMode = document.getElementById('calMode');
-  calHour.value = String(TraffiQ.currentIstHour());
+  const IST_DEF = TraffiQ.nextFullIstDateAndHour();
+  let currentDays = [];
+  let selectedDayIso = null;
 
-  async function initCalendarCity() {
-    const cityId = TraffiQ.getSelectedCity();
-    const locs = await TraffiQ.apiFetch(`/api/cities/${cityId}/locations?limit=120`);
-    const unique = [...new Set((locs.locations || []).map(l => l.name))];
-    calArea.innerHTML = unique.map(a => `<option value="${TraffiQ.escapeHtml(a)}">${TraffiQ.escapeHtml(a)}</option>`).join('');
-    await loadMonth();
+  function populate12Months() {
+    const sel = document.getElementById('calMonthPeriod');
+    const [y0, m0] = IST_DEF.date.split('-').map((x) => parseInt(x, 10));
+    const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    let html = '';
+    for (let i = 0; i < 14; i++) {
+      const mIdx = (m0 - 1 + i) % 12;
+      const yr = y0 + Math.floor((m0 - 1 + i) / 12);
+      const val = `${yr}-${String(mIdx + 1).padStart(2, '0')}`;
+      html += `<option value="${val}">${monthNames[mIdx]} ${yr}</option>`;
+    }
+    sel.innerHTML = html;
+  }
+
+  async function initControls() {
+    populate12Months();
+    TraffiQ.populateHourSelect12h(document.getElementById('calHour'), IST_DEF.hour, true);
+
+    const res = await TraffiQ.apiFetch('/api/cities/bengaluru/locations?limit=120');
+    const areas = [...new Set((res.locations || []).map((l) => l.name))];
+    const areaSel = document.getElementById('calArea');
+    areaSel.innerHTML = areas.map((a) => `<option value="${TraffiQ.escapeHtml(a)}">${TraffiQ.escapeHtml(a)}</option>`).join('');
+    if (areas.includes('Electronic City')) areaSel.value = 'Electronic City';
+  }
+
+  async function showDayDetail(dayObj) {
+    selectedDayIso = dayObj.date;
+    document.querySelectorAll('.tq-cal-cell').forEach((c) => c.classList.toggle('selected', c.dataset.date === dayObj.date));
+
+    const hr = document.getElementById('calHour').value;
+    const area = document.getElementById('calArea').value;
+    let fc = null;
+    try {
+      fc = await TraffiQ.apiFetch(`/api/forecast?area=${encodeURIComponent(area)}&date=${encodeURIComponent(dayObj.date)}&hour=${encodeURIComponent(hr)}`, {}, 'cal-detail');
+    } catch (_e) {}
+
+    const flags = [];
+    if (dayObj.is_holiday) flags.push(`<span class="tq-badge tq-badge-LOW">★ ${TraffiQ.escapeHtml(dayObj.holiday_name)}</span>`);
+    if (dayObj.is_long_weekend) flags.push(`<span class="tq-badge tq-badge-NEUTRAL">${dayObj.long_weekend_length}-Day Long Weekend</span>`);
+    else if (dayObj.is_possible_extended_weekend) flags.push(`<span class="tq-badge tq-badge-UNKNOWN">Bridge Day Window</span>`);
+    else if (dayObj.is_pre_festival_window) flags.push(`<span class="tq-badge tq-badge-NEUTRAL">Pre-Festival Travel</span>`);
+    else if (dayObj.is_post_festival_window) flags.push(`<span class="tq-badge tq-badge-NEUTRAL">Post-Holiday Return</span>`);
+
+    const scoreShow = fc ? fc.prediction.expected_value : dayObj.predicted_score;
+    const bandShow = fc ? fc.prediction.band : dayObj.category;
+    const intervalShow = fc ? `${fc.prediction.interval.low}% – ${fc.prediction.interval.high}%` : '—';
+    const reasonsHtml = fc ? (fc.reasons || []).map((r) => `
+      <div class="tq-reason-row" style="font-size:12px;">
+        <span>${TraffiQ.escapeHtml(r.factor)}</span>
+        <strong class="tabular">${r.is_baseline ? '' : (r.delta_pts > 0 ? '+' : '')}${r.delta_pts} pts</strong>
+      </div>`).join('') : '';
+
+    const eventsHtml = (dayObj.events || []).map((ev) => `
+      <div style="font-size:12px;padding:6px 8px;border-radius:8px;background:rgba(27,96,120,0.08);margin-top:6px;">
+        <strong>${TraffiQ.escapeHtml(ev.title)}</strong>
+        <div><span class="tq-badge tq-badge-UNKNOWN" style="font-size:10px;margin-top:3px;">${TraffiQ.escapeHtml(ev.badge || 'Scheduled Event')}</span></div>
+      </div>`).join('');
+
+    document.getElementById('calDetailBody').innerHTML = `
+      <div style="font-size:15px;font-weight:700;color:var(--tq-text);">${TraffiQ.escapeHtml(TraffiQ.formatShortIstDay(dayObj.date))} (${TraffiQ.escapeHtml(dayObj.day_name)})</div>
+      <div style="margin:8px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        ${TraffiQ.badgeHtml(bandShow)}
+        <strong class="tabular" style="font-size:20px;">${scoreShow !== null ? scoreShow + '%' : 'N/A'}</strong>
+        <span style="font-size:11.5px;color:var(--tq-text-muted);">(80% range: ${intervalShow})</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">${flags.join('')}</div>
+      ${dayObj.qualitative_festival_advisory ? `<div class="tq-notice tq-notice-info" style="font-size:12px;margin-bottom:8px;">${TraffiQ.escapeHtml(dayObj.qualitative_festival_advisory)}</div>` : ''}
+      ${reasonsHtml ? `<div style="margin-top:6px;"><strong style="font-size:11.5px;color:var(--tq-text-muted);text-transform:uppercase;">Why this forecast</strong>${reasonsHtml}</div>` : ''}
+      ${eventsHtml ? `<div style="margin-top:8px;"><strong style="font-size:11.5px;color:var(--tq-text-muted);text-transform:uppercase;">Verified Events</strong>${eventsHtml}</div>` : ''}
+    `;
   }
 
   async function loadMonth() {
-    const cityId = TraffiQ.getSelectedCity();
-    const grid = document.getElementById('calGrid');
-    grid.innerHTML = TraffiQ.skeletonHtml(6);
-    calHour.disabled = calMode.value === 'daily';
-    const res = await TraffiQ.apiFetch(
-      `/api/calendar/month?city_id=${cityId}&area_name=${encodeURIComponent(calArea.value)}&year=${curYear}&month=${curMonth}&hour=${calHour.value}&mode=${calMode.value}`
-    );
-    document.getElementById('calMonthTitle').textContent = `${res.month_name} ${res.year}`;
-    document.getElementById('calCellDef').textContent = res.cell_definition;
+    const area = document.getElementById('calArea').value;
+    const [yrStr, moStr] = document.getElementById('calMonthPeriod').value.split('-');
+    const yr = parseInt(yrStr, 10);
+    const mo = parseInt(moStr, 10);
+    const hr = document.getElementById('calHour').value;
+    const mode = document.getElementById('calMode').value;
 
-    let cellsHtml = '';
+    document.getElementById('calHour').disabled = (mode === 'daily');
+
+    const res = await TraffiQ.apiFetch(
+      `/api/calendar/month?city_id=bengaluru&area_name=${encodeURIComponent(area)}&year=${yr}&month=${mo}&hour=${encodeURIComponent(hr)}&mode=${mode}`,
+      {},
+      'cal-month'
+    );
+    document.getElementById('calMonthHeading').textContent = `${res.month_name} ${res.year} — ${area}`;
+    document.getElementById('calCellDef').textContent = res.cell_definition || '';
+    currentDays = res.days || [];
+
+    const grid = document.getElementById('calGrid');
+    let html = '';
     for (let i = 0; i < res.first_weekday; i++) {
-      cellsHtml += '<div class="tq-cal-cell empty"></div>';
+      html += '<div class="tq-cal-cell empty"></div>';
     }
-    res.days.forEach((d) => {
-      const holTag = d.is_holiday ? `<div style="font-size:10px;color:#247A97;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${TraffiQ.escapeHtml(d.holiday_name)}</div>` : '';
-      const lwTag = d.is_long_weekend ? `<span style="font-size:9.5px;background:#E4F2EA;color:#1F5B3C;padding:1px 4px;border-radius:3px;">Long Wknd</span>` : '';
-      const preTag = d.is_pre_festival_window ? `<span style="font-size:9.5px;background:rgba(254,241,214,0.9);color:#825610;padding:1px 4px;border-radius:3px;">Pre-Fest</span>` : '';
-      const postTag = d.is_post_festival_window ? `<span style="font-size:9.5px;background:rgba(220,233,238,0.9);color:#247A97;padding:1px 4px;border-radius:3px;">Post-Fest</span>` : '';
-      const incTag = d.incidents_count ? `<span style="font-size:9.5px;background:#F9E6E6;color:#8D2929;padding:1px 4px;border-radius:3px;">${d.incidents_count} Alert</span>` : '';
-      cellsHtml += `
-        <button type="button" class="tq-cal-cell" data-date="${d.date}">
-          <div style="display:flex;justify-content:space-between;align-items:center;width:100%;">
-            <strong class="tabular">${d.day}</strong>
-            ${TraffiQ.badgeHtml(d.category)}
+    const barColorMap = { LOW: 'var(--tq-low)', NEUTRAL: 'var(--tq-neutral)', HIGH: 'var(--tq-high)', UNAVAILABLE: '#8B9BA5' };
+    currentDays.forEach((d) => {
+      const holTag = d.is_holiday ? `<span style="color:#185134;font-weight:700;" title="${TraffiQ.escapeHtml(d.holiday_name)}">★</span>` : '';
+      const evTag = d.events_count > 0 ? `<span style="color:var(--tq-primary);font-size:10px;font-weight:600;" title="${d.events_count} verified event(s)">● ${d.events_count}</span>` : '';
+      const incTag = d.incidents_count > 0 ? `<span style="color:#C94C4C;font-size:10px;font-weight:700;">!</span>` : '';
+      const selCls = selectedDayIso === d.date ? 'selected' : '';
+      html += `
+        <button type="button" class="tq-cal-cell ${selCls}" data-date="${d.date}" style="border-top:3px solid ${barColorMap[d.category] || '#8B9BA5'};">
+          <div style="display:flex;justify-content:space-between;width:100%;font-weight:600;font-size:12.5px;">
+            <span>${d.day}</span>
+            <span>${holTag} ${evTag} ${incTag}</span>
           </div>
-          ${holTag}
-          <div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:3px;align-items:center;">
-            <span style="font-size:10px;color:#526875;" class="tabular">${d.predicted_score !== null ? d.predicted_score + '%' : ''}</span>
-            ${d.is_weekend && !d.is_long_weekend ? '<span style="font-size:9.5px;color:#526875;">Wknd</span>' : ''}
-            ${lwTag}${preTag}${postTag}${incTag}
-          </div>
+          <div style="font-size:11px;font-weight:600;" class="tabular">${d.predicted_score !== null ? d.predicted_score + '%' : '-'}</div>
         </button>`;
     });
-    grid.innerHTML = cellsHtml;
+    grid.innerHTML = html;
 
-    const hols = res.month_holidays || [];
-    document.getElementById('calMonthHolidays').innerHTML = hols.length
-      ? hols.map(h => `<div style="padding:5px 0;border-bottom:1px solid #E9EEF0;"><strong>${h.holiday_date}</strong>: ${TraffiQ.escapeHtml(h.holiday_name)}</div>`).join('')
-      : '<div class="tq-notice">No official gazetted holidays recorded in this month.</div>';
+    grid.querySelectorAll('.tq-cal-cell[data-date]').forEach((cell) => {
+      cell.addEventListener('click', () => {
+        const obj = currentDays.find((x) => x.date === cell.dataset.date);
+        if (obj) showDayDetail(obj);
+      });
+    });
 
-    if (res.days.length) {
-      selectDate(res.days[0].date);
+    const holEl = document.getElementById('calHolidayList');
+    const mHols = res.month_holidays || [];
+    holEl.innerHTML = mHols.length
+      ? mHols.map((h) => `<div style="padding:5px 0;border-bottom:1px solid var(--tq-border);"><strong>${TraffiQ.escapeHtml(TraffiQ.formatShortIstDay(h.holiday_date))}</strong>: ${TraffiQ.escapeHtml(h.holiday_name)}<div style="font-size:10.5px;color:var(--tq-text-muted);">${TraffiQ.escapeHtml(h.source || '')}</div></div>`).join('')
+      : '<div>No gazetted Karnataka public holidays in this month.</div>';
+
+    if (currentDays.length) {
+      const target = currentDays.find((d) => d.date === IST_DEF.date) || currentDays[0];
+      showDayDetail(target);
     }
   }
 
-  async function selectDate(dIso) {
-    document.querySelectorAll('.tq-cal-cell.selected').forEach(el => el.classList.remove('selected'));
-    const btn = document.querySelector(`.tq-cal-cell[data-date="${dIso}"]`);
-    if (btn) btn.classList.add('selected');
-
-    const cityId = TraffiQ.getSelectedCity();
-    const box = document.getElementById('calDateDetail');
-    box.innerHTML = TraffiQ.skeletonHtml(4);
-    const res = await TraffiQ.apiFetch('/api/calendar/predict', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ city_id: cityId, area_name: calArea.value, date: dIso, hour: parseInt(calHour.value, 10) }),
+  document.addEventListener('DOMContentLoaded', async () => {
+    await initControls();
+    ['calArea', 'calMonthPeriod', 'calMode', 'calHour'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', loadMonth);
     });
-    const c = res.calendar;
-    const adv = res.advisory;
-    const pr = res.prediction;
-    const hrRes = res.hourly;
-    box.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-        <strong>${c.date} (${TraffiQ.escapeHtml(c.day_name)})</strong>
-        ${TraffiQ.badgeHtml(adv.predicted_category)}
-      </div>
-      <div style="font-size:12px;color:#526875;margin-bottom:6px;">
-        Index: <strong class="tabular">${pr.predicted_congestion_level ?? 'N/A'}%</strong> ·
-        Morning Peak: <strong>${hrRes.morning_peak?.label || '-'} (${hrRes.morning_peak?.score ?? '-'}%)</strong> ·
-        Evening Peak: <strong>${hrRes.evening_peak?.label || '-'} (${hrRes.evening_peak?.score ?? '-'}%)</strong>
-      </div>
-      ${c.is_holiday ? `<div style="color:#247A97;font-weight:600;margin-bottom:4px;">Holiday: ${TraffiQ.escapeHtml(c.holiday_name)}</div>` : ''}
-      ${c.is_pre_festival_window && c.next_holiday_name ? `<div style="color:#825610;font-size:12px;margin-bottom:4px;">Pre-festival (${c.days_until_next_holiday}d before ${TraffiQ.escapeHtml(c.next_holiday_name)}): intercity exits &amp; shopping corridors may run busier.</div>` : ''}
-      ${c.is_post_festival_window && c.prev_holiday_name ? `<div style="color:#247A97;font-size:12px;margin-bottom:4px;">Post-festival (${c.days_since_prev_holiday}d after ${TraffiQ.escapeHtml(c.prev_holiday_name)}): return commute traffic expected.</div>` : ''}
-      ${c.is_long_weekend ? `<div style="color:#1F5B3C;font-weight:600;margin-bottom:4px;">Long Weekend (${c.long_weekend_length} days)</div>` : ''}
-      ${c.is_possible_extended_weekend ? `<div style="color:#825610;margin-bottom:4px;">Possible extended weekend (with 1 day leave)</div>` : ''}
-      <p style="margin:0 0 6px;font-size:12.5px;">${TraffiQ.escapeHtml(adv.explanation)}</p>
-      <div style="font-size:12px;color:#526875;">Best departure window: <strong style="color:#29956A;">${TraffiQ.escapeHtml(adv.recommended_departure_window)}</strong>${adv.alternative_departure_window ? ' · Backup: ' + TraffiQ.escapeHtml(adv.alternative_departure_window) : ''}</div>
-    `;
-    const hrs = hrRes.hourly || [];
-    TraffiQCharts.renderBarOrLine('calDateChart', hrs.map(h => h.label), hrs.map(h => h.score), {
-      type: 'line',
-      color: '#247A97',
-      label: hrRes.metric_label,
-    });
-  }
-
-  document.addEventListener('DOMContentLoaded', () => {
-    initCalendarCity();
-    document.getElementById('calPrevBtn').addEventListener('click', () => {
-      curMonth--;
-      if (curMonth < 1) { curMonth = 12; curYear--; }
-      loadMonth();
-    });
-    document.getElementById('calNextBtn').addEventListener('click', () => {
-      curMonth++;
-      if (curMonth > 12) { curMonth = 1; curYear++; }
-      loadMonth();
-    });
-    document.getElementById('calTodayBtn').addEventListener('click', () => {
-      const t = new Date();
-      curYear = t.getFullYear();
-      curMonth = t.getMonth() + 1;
-      loadMonth();
-    });
-    calArea.addEventListener('change', loadMonth);
-    calHour.addEventListener('change', loadMonth);
-    calMode.addEventListener('change', loadMonth);
-    document.getElementById('calGrid').addEventListener('click', (e) => {
-      const b = e.target.closest('.tq-cal-cell[data-date]');
-      if (b) selectDate(b.dataset.date);
-    });
-    window.addEventListener('traffiq:city-changed', initCalendarCity);
+    await loadMonth();
   });
 })();
 </script>

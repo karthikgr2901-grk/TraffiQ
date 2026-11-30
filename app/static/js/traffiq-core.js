@@ -15,8 +15,12 @@ window.TraffiQ = (function () {
 
   function badgeHtml(cat) {
     const c = String(cat || 'UNKNOWN').toUpperCase();
-    const cls = ['LOW', 'NEUTRAL', 'HIGH', 'CRITICAL', 'MEDIUM'].includes(c) ? c : 'UNKNOWN';
-    return `<span class="tq-badge tq-badge-${cls}" role="status" aria-label="Status ${escapeHtml(c)}">${escapeHtml(c)}</span>`;
+    const cls = ['LOW', 'NEUTRAL', 'MODERATE', 'HIGH', 'CRITICAL', 'MEDIUM'].includes(c) ? (c === 'MODERATE' ? 'NEUTRAL' : c) : 'UNKNOWN';
+    const labelMap = { LOW: 'Low', NEUTRAL: 'Moderate', MODERATE: 'Moderate', HIGH: 'High', CRITICAL: 'Critical', MEDIUM: 'Medium' };
+    const iconMap = { LOW: '●', NEUTRAL: '▲', MODERATE: '▲', HIGH: '◆', CRITICAL: '⚠', MEDIUM: '■' };
+    const txt = labelMap[c] || c;
+    const ico = iconMap[c] || '○';
+    return `<span class="tq-badge tq-badge-${cls}" role="status" aria-label="Congestion ${escapeHtml(txt)}"><span aria-hidden="true">${ico}</span> ${escapeHtml(txt.toUpperCase())}</span>`;
   }
 
   function categoryColor(cat) {
@@ -114,15 +118,69 @@ window.TraffiQ = (function () {
     return istNowParts().hour;
   }
 
+  function formatHour12h(hr) {
+    const h = ((parseInt(hr, 10) || 0) % 24 + 24) % 24;
+    const suffix = h < 12 ? 'AM' : 'PM';
+    const h12 = (h % 12) === 0 ? 12 : (h % 12);
+    return `${h12}:00 ${suffix}`;
+  }
+
+  function formatHourBucket12h(hr) {
+    const startH = ((parseInt(hr, 10) || 0) % 24 + 24) % 24;
+    const endH = (startH + 1) % 24;
+    return `${formatHour12h(startH)} - ${formatHour12h(endH)}`;
+  }
+
+  function formatShortIstDay(dateIso) {
+    if (!dateIso) return '';
+    try {
+      const dt = new Date(`${String(dateIso).slice(0, 10)}T12:00:00+05:30`);
+      return new Intl.DateTimeFormat('en-IN', {
+        timeZone: 'Asia/Kolkata', weekday: 'short', day: 'numeric', month: 'short',
+      }).format(dt);
+    } catch (_e) {
+      return String(dateIso);
+    }
+  }
+
+  function nextFullIstDateAndHour() {
+    const now = istNowParts();
+    const nextH = now.hour + 1;
+    if (nextH < 24) {
+      return { date: now.date, hour: nextH };
+    }
+    try {
+      const baseDt = new Date(`${now.date}T12:00:00+05:30`);
+      baseDt.setUTCDate(baseDt.getUTCDate() + 1);
+      const nextDate = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
+      }).format(baseDt);
+      return { date: nextDate, hour: 0 };
+    } catch (_e) {
+      return { date: now.date, hour: 23 };
+    }
+  }
+
+  function populateHourSelect12h(selectEl, selectedHour, bucketMode = true) {
+    if (!selectEl) return;
+    const selVal = String(selectedHour !== undefined && selectedHour !== null ? selectedHour : nextFullIstDateAndHour().hour);
+    let html = '';
+    for (let h = 0; h < 24; h++) {
+      const lbl = bucketMode ? formatHourBucket12h(h) : formatHour12h(h);
+      html += `<option value="${h}">${escapeHtml(lbl)}</option>`;
+    }
+    selectEl.innerHTML = html;
+    selectEl.value = selVal;
+  }
+
   function currentIstTime() {
     try {
       const now = new Date();
-      return new Intl.DateTimeFormat('en-GB', {
-        timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false,
-      }).format(now).replace(/^24:/, '00:');
+      return new Intl.DateTimeFormat('en-IN', {
+        timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit', hour12: true,
+      }).format(now).toUpperCase();
     } catch (_e) {
-      const d = new Date();
-      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      return formatHour12h(new Date().getHours());
     }
   }
 
@@ -180,8 +238,10 @@ window.TraffiQ = (function () {
     const dtPill = document.getElementById('globalTimeContext');
     if (dtPill) {
       const now = new Date();
-      dtPill.textContent = now.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) +
-        ' ' + now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false });
+      dtPill.textContent = new Intl.DateTimeFormat('en-IN', {
+        timeZone: 'Asia/Kolkata', day: '2-digit', month: 'short', year: 'numeric',
+        hour: 'numeric', minute: '2-digit', hour12: true,
+      }).format(now).toUpperCase() + ' IST';
     }
 
     // Global search with debounce
@@ -256,6 +316,11 @@ window.TraffiQ = (function () {
     todayIso,
     currentIstHour,
     currentIstTime,
+    formatHour12h,
+    formatHourBucket12h,
+    formatShortIstDay,
+    nextFullIstDateAndHour,
+    populateHourSelect12h,
     requestCurrentLocation,
   };
 })();

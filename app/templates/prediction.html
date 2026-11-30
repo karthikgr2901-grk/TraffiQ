@@ -1,169 +1,302 @@
 {% extends "base.html" %}
+
 {% block content %}
 <div class="tq-page">
   <div class="tq-page-header">
     <div>
-      <h1 class="tq-page-title">Bengaluru Traffic Forecast</h1>
-      <p class="tq-page-subtitle">Generate area and corridor forecasts with historical comparisons, uncertainty margins, and practical travel advice.</p>
+      <h1 class="tq-page-title">Traffic Forecast &amp; Travel Calendar</h1>
+      <p class="tq-page-subtitle">Unified Bengaluru congestion forecast with calibrated 80% intervals, Auto weather &amp; roadwork, and additive reason attribution.</p>
     </div>
-    <div class="tq-seg-tabs">
-      <a href="{{ url_for('pages.prediction') }}" class="tq-seg-tab active">ML Prediction</a>
-      <a href="{{ url_for('pages.peak_hours') }}" class="tq-seg-tab">Peak Hours</a>
-      <a href="{{ url_for('pages.traffic_calendar') }}" class="tq-seg-tab">Traffic Calendar</a>
+    <nav class="tq-seg-tabs" aria-label="Forecast Views">
+      <a class="tq-seg-tab active" href="{{ url_for('pages.prediction') }}">Traffic Forecast</a>
+      <a class="tq-seg-tab" href="{{ url_for('pages.peak_hours') }}">Peak Hours</a>
+      <a class="tq-seg-tab" href="{{ url_for('pages.traffic_calendar') }}">Traffic Calendar</a>
+    </nav>
+  </div>
+
+  <!-- Prominent Training Coverage & Context Banner -->
+  <div class="tq-notice tq-notice-info" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+    <div>
+      <strong>Dataset Coverage Notice:</strong> Model trained on Bengaluru daily observations through <strong>Aug 2024</strong> plus Bengaluru Traffic Police 168-hour profile shapes.
+      <span id="prWeatherSourceNote" style="color:var(--tq-text-muted);margin-left:6px;"></span>
     </div>
+    <span id="prConfidenceBadge" class="tq-conf-pill stale">Checking confidence…</span>
   </div>
 
   <div class="tq-split-main">
-    <form id="predForm" class="tq-section">
-      <div class="tq-section-title"><span>Prediction Inputs</span></div>
-      <div class="tq-form-group">
-        <label class="tq-label" for="prArea">Area / Corridor</label>
-        <select id="prArea" class="tq-select" required></select>
-      </div>
-      <div class="tq-form-group" id="prRoadWrap">
-        <label class="tq-label" for="prRoad">Road / Intersection (Bengaluru)</label>
-        <select id="prRoad" class="tq-select"></select>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+    <section class="tq-section" aria-label="Forecast Parameters">
+      <div class="tq-section-title">Forecast Parameters</div>
+      <form id="prForm">
         <div class="tq-form-group">
-          <label class="tq-label" for="prDate">Date</label>
-          <input id="prDate" type="date" class="tq-input" required>
+          <label class="tq-label" for="prArea">Bengaluru Area</label>
+          <select id="prArea" class="tq-select"></select>
         </div>
         <div class="tq-form-group">
-          <label class="tq-label" for="prHour">Hour</label>
-          <select id="prHour" class="tq-select">
-            {% for h in range(24) %}
-              <option value="{{ h }}" {% if h == 9 %}selected{% endif %}>{{ "%02d:00"|format(h) }}</option>
-            {% endfor %}
+          <label class="tq-label" for="prRoad">Road / Corridor Scope</label>
+          <select id="prRoad" class="tq-select">
+            <option value="">All corridors (Area average)</option>
           </select>
         </div>
-      </div>
-      <div id="prBlrExtras" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-        <div class="tq-form-group">
-          <label class="tq-label" for="prWeather">Weather Condition</label>
-          <select id="prWeather" class="tq-select">
-            <option value="Clear">Clear</option>
-            <option value="Overcast">Overcast</option>
-            <option value="Rain">Rain</option>
-            <option value="Fog">Fog</option>
-            <option value="Windy">Windy</option>
-          </select>
+        <div class="tq-form-grid-2">
+          <div class="tq-form-group">
+            <label class="tq-label" for="prDate">Date (IST)</label>
+            <input type="date" id="prDate" class="tq-input" required>
+          </div>
+          <div class="tq-form-group">
+            <label class="tq-label" for="prHour">Hour Window (IST)</label>
+            <select id="prHour" class="tq-select"></select>
+          </div>
         </div>
-        <div class="tq-form-group">
-          <label class="tq-label" for="prRoadwork">Scheduled Roadwork</label>
-          <select id="prRoadwork" class="tq-select">
-            <option value="No">No</option>
-            <option value="Yes">Yes</option>
-          </select>
+        <div class="tq-form-grid-2">
+          <div class="tq-form-group">
+            <label class="tq-label" for="prWeather">Weather</label>
+            <select id="prWeather" class="tq-select">
+              <option value="Auto" selected>Auto (Open-Meteo / Climate)</option>
+              <option value="Clear">Clear</option>
+              <option value="Overcast">Overcast</option>
+              <option value="Rain">Rain</option>
+              <option value="Fog">Fog</option>
+              <option value="Windy">Windy</option>
+            </select>
+          </div>
+          <div class="tq-form-group">
+            <label class="tq-label" for="prRoadwork">Roadwork</label>
+            <select id="prRoadwork" class="tq-select">
+              <option value="Auto" selected>Auto (Verified Works)</option>
+              <option value="No">No</option>
+              <option value="Yes">Yes (Manual Toggle)</option>
+            </select>
+          </div>
         </div>
-      </div>
-      <button type="submit" class="tq-btn tq-btn-primary" style="width:100%;">Generate ML Prediction</button>
-    </form>
+        <button type="submit" class="tq-btn tq-btn-primary" style="width:100%;">Update Forecast</button>
+      </form>
 
-    <div style="display:flex;flex-direction:column;gap:14px;">
-      <div id="prResultCard" class="tq-section">
-        <div class="tq-notice">Select inputs and click Generate ML Prediction to inspect model output.</div>
-      </div>
+      <div id="prEventsBox" style="margin-top:14px;"></div>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:14px;">
+      <!-- Decision Verdict Hero Card -->
       <div class="tq-section">
-        <div class="tq-section-title"><span>Travel Guidance &amp; Scope</span></div>
-        <div id="prExplainBox" class="tq-notice">Recommended departure times, commuter guidance, and forecast scope will appear here.</div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+          <div>
+            <div style="font-size:12px;color:var(--tq-text-muted);" id="prHeroScope">Loading corridor…</div>
+            <div style="display:flex;align-items:baseline;gap:12px;margin-top:4px;flex-wrap:wrap;">
+              <span class="tq-verdict-score" id="prScoreVal" style="font-size:36px;">--</span>
+              <span id="prBandBadge"></span>
+            </div>
+            <div style="font-size:12.5px;color:var(--tq-text-muted);margin-top:5px;" id="prIntervalLine">80% calibrated interval: --</div>
+          </div>
+          <div class="tq-grid-2" style="gap:10px;min-width:250px;">
+            <div class="tq-section-flat">
+              <div style="font-size:11px;color:var(--tq-text-muted);">High-Risk Probability</div>
+              <div style="font-size:18px;font-weight:700;" class="tabular" id="prProbHigh">--</div>
+            </div>
+            <div class="tq-section-flat">
+              <div style="font-size:11px;color:var(--tq-text-muted);">Vs Typical Weekday/Hour</div>
+              <div style="font-size:18px;font-weight:700;" class="tabular" id="prDeltaTypical">--</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tq-grid-2" style="margin-top:12px;gap:10px;">
+          <div class="tq-section-flat" style="border-left:3px solid var(--tq-low);">
+            <div style="font-size:11px;color:var(--tq-text-muted);">Best Travel Window (IST)</div>
+            <strong id="prBestWin" class="tabular" style="font-size:14px;color:#185134;">--</strong>
+          </div>
+          <div class="tq-section-flat" style="border-left:3px solid var(--tq-high);">
+            <div style="font-size:11px;color:var(--tq-text-muted);">Peak Avoid Window (IST)</div>
+            <strong id="prAvoidWin" class="tabular" style="font-size:14px;color:#842121;">--</strong>
+          </div>
+        </div>
       </div>
-    </div>
+
+      <!-- Why This Prediction (Exact Additive Reconciliation) & Better Corridor Routes -->
+      <div class="tq-grid-2">
+        <div class="tq-section">
+          <div class="tq-section-title">
+            <span>Why This Forecast</span>
+            <span style="font-size:10.5px;font-weight:500;">Additive sum matches score</span>
+          </div>
+          <div id="prReasonsList"></div>
+        </div>
+
+        <div class="tq-section">
+          <div class="tq-section-title">
+            <span>Corridor Route Options</span>
+            <span style="font-size:10.5px;font-weight:500;">OSRM + TTI Fit</span>
+          </div>
+          <div id="prRouteAltsList" style="font-size:12.5px;color:var(--tq-text-muted);">Evaluating parallel corridors…</div>
+        </div>
+      </div>
+
+      <!-- 24-Hour Trajectory with 80% Confidence Band & Accessible Table -->
+      <div class="tq-section">
+        <div class="tq-section-title">
+          <span id="prChartHeading">24-Hour Trajectory (12h IST)</span>
+          <span class="tq-conf-pill" style="font-size:10.5px;">Profile-based estimate</span>
+        </div>
+        <div id="prHourlyChart" style="height:220px;"></div>
+        <div id="prHourlyTable" style="margin-top:6px;"></div>
+        <div id="prModelFoot" style="font-size:11px;color:var(--tq-text-muted);margin-top:8px;"></div>
+      </div>
+    </section>
   </div>
 </div>
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/traffiq-charts.js') }}"></script>
 <script>
 (function () {
-  let allLocs = [];
-  const prArea = document.getElementById('prArea');
-  const prRoad = document.getElementById('prRoad');
-  document.getElementById('prDate').value = TraffiQ.todayIso();
-  document.getElementById('prHour').value = String(TraffiQ.currentIstHour());
+  const IST_DEF = TraffiQ.nextFullIstDateAndHour();
+  let locationsList = [];
 
-  async function loadCityLocs() {
-    const cityId = TraffiQ.getSelectedCity();
-    const isBlr = cityId === 'bengaluru';
-    document.getElementById('prRoadWrap').style.display = isBlr ? 'block' : 'none';
-    document.getElementById('prBlrExtras').style.display = isBlr ? 'grid' : 'none';
-
-    const data = await TraffiQ.apiFetch(`/api/cities/${cityId}/locations?limit=150`);
-    allLocs = data.locations || [];
-    const uniqueAreas = [...new Set(allLocs.map(l => l.name))];
-    prArea.innerHTML = uniqueAreas.map(a => `<option value="${TraffiQ.escapeHtml(a)}">${TraffiQ.escapeHtml(a)}</option>`).join('');
-    updateRoads();
-    await runPrediction();
+  function syncRoadsForArea(area) {
+    const roadSel = document.getElementById('prRoad');
+    const prev = roadSel.value;
+    const match = locationsList.filter((l) => l.name === area && l.road_name).map((l) => l.road_name);
+    let html = '<option value="">All corridors (Area average)</option>';
+    match.forEach((r) => { html += `<option value="${TraffiQ.escapeHtml(r)}">${TraffiQ.escapeHtml(r)}</option>`; });
+    roadSel.innerHTML = html;
+    if (match.includes(prev)) roadSel.value = prev;
   }
 
-  function updateRoads() {
-    const area = prArea.value;
-    const roads = allLocs.filter(l => l.name === area && l.road_name).map(l => l.road_name);
-    prRoad.innerHTML = roads.map(r => `<option value="${TraffiQ.escapeHtml(r)}">${TraffiQ.escapeHtml(r)}</option>`).join('');
+  async function initSelectors() {
+    document.getElementById('prDate').value = IST_DEF.date;
+    TraffiQ.populateHourSelect12h(document.getElementById('prHour'), IST_DEF.hour, true);
+
+    const res = await TraffiQ.apiFetch('/api/cities/bengaluru/locations?limit=150');
+    locationsList = res.locations || [];
+    const areas = [...new Set(locationsList.map((l) => l.name))];
+    const areaSel = document.getElementById('prArea');
+    areaSel.innerHTML = areas.map((a) => `<option value="${TraffiQ.escapeHtml(a)}">${TraffiQ.escapeHtml(a)}</option>`).join('');
+    if (areas.includes('Electronic City')) areaSel.value = 'Electronic City';
+    syncRoadsForArea(areaSel.value);
+    areaSel.addEventListener('change', () => {
+      syncRoadsForArea(areaSel.value);
+      runForecast();
+    });
   }
 
-  async function runPrediction() {
-    const cityId = TraffiQ.getSelectedCity();
-    const box = document.getElementById('prResultCard');
-    box.innerHTML = TraffiQ.skeletonHtml(5);
+  async function loadRouteAlts(area, road, dateIso, hr) {
+    const el = document.getElementById('prRouteAltsList');
+    const qs = new URLSearchParams({ area, date: dateIso, hour: String(hr) });
+    if (road) qs.set('road', road);
     try {
-      const payload = {
-        city_id: cityId,
-        area_name: prArea.value,
-        road_name: prRoad.value || null,
-        date: document.getElementById('prDate').value,
-        hour: parseInt(document.getElementById('prHour').value, 10),
-        weather: document.getElementById('prWeather').value,
-        roadwork: document.getElementById('prRoadwork').value,
-      };
-      const [pred, adv] = await Promise.all([
-        TraffiQ.apiFetch('/api/predict', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        }),
-        TraffiQ.apiFetch('/api/advisor', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        }),
-      ]);
-      const hist = pred.historical_summary || {};
-      const cal = pred.calendar || {};
-      box.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <div>
-            <h2 style="margin:0;font-size:18px;">${TraffiQ.escapeHtml(pred.area_name)} ${pred.road_name ? '— ' + TraffiQ.escapeHtml(pred.road_name) : ''}</h2>
-            <div style="font-size:12px;color:#526875;">${TraffiQ.escapeHtml(cal.day_name || '')}${cal.is_holiday ? ' — ' + TraffiQ.escapeHtml(cal.holiday_name) : ''}${cal.is_long_weekend ? ' (Long Weekend)' : ''}</div>
-          </div>
-          ${TraffiQ.badgeHtml(pred.category)}
-        </div>
-        <div class="tq-kpi-row" style="margin-bottom:12px;">
-          <div class="tq-kpi"><div class="tq-kpi-label">Predicted Congestion</div><div class="tq-kpi-value">${pred.predicted_congestion_level}%</div><div class="tq-kpi-note">Confidence Margin: +/- ${pred.uncertainty_p80 ?? 'N/A'}%</div></div>
-          <div class="tq-kpi"><div class="tq-kpi-label">Typical Daily Volume</div><div class="tq-kpi-value">${pred.predicted_traffic_volume ? pred.predicted_traffic_volume.toLocaleString() + '/day' : 'N/A'}</div></div>
-          <div class="tq-kpi"><div class="tq-kpi-label">Historical Mean</div><div class="tq-kpi-value">${hist.mean_congestion ?? hist.typical_congestion_pct ?? 'N/A'}%</div></div>
-          <div class="tq-kpi"><div class="tq-kpi-label">Best Departure Window</div><div class="tq-kpi-value" style="font-size:15px;color:#29956A;">${TraffiQ.escapeHtml(adv.recommended_departure_window || 'N/A')}</div></div>
-        </div>
-        ${(pred.relevant_incidents || []).length ? `<div class="tq-notice tq-notice-warn"><strong>Active Alerts Nearby (${pred.relevant_incidents.length}):</strong> ${pred.relevant_incidents.map(i => TraffiQ.escapeHtml(i.title)).join('; ')}</div>` : '<div class="tq-notice">No active verified incidents overlapping this corridor on the selected date.</div>'}
-      `;
-
-      const lims = pred.limitations || [];
-      document.getElementById('prExplainBox').innerHTML = `
-        <p style="margin:0 0 8px;"><strong>Recommended Guidance:</strong> ${TraffiQ.escapeHtml(adv.recommendation_reason || adv.explanation || '')}</p>
-        ${adv.alternative_departure_window ? `<p style="margin:0 0 8px;font-size:12.5px;"><strong>Alternative Departure Window:</strong> ${TraffiQ.escapeHtml(adv.alternative_departure_window)}</p>` : ''}
-        ${(adv.recommended_actions || []).length ? `<ul style="margin:0 0 8px;padding-left:18px;font-size:12.5px;">${adv.recommended_actions.map(a => `<li>${TraffiQ.escapeHtml(a)}</li>`).join('')}</ul>` : ''}
-        <ul style="margin:0;padding-left:18px;font-size:12px;color:#526875;">${lims.map(l => `<li>${TraffiQ.escapeHtml(l)}</li>`).join('')}</ul>
-      `;
+      const rt = await TraffiQ.apiFetch(`/api/routes/alternatives?${qs.toString()}`, {}, 'pr-routes');
+      if (rt.status !== 'ok' || !rt.main_route) {
+        el.textContent = rt.best_option_message || 'Road routing unavailable.';
+        return;
+      }
+      const opts = rt.options || [];
+      if (!opts.length) {
+        el.innerHTML = `
+          <div style="color:#185134;font-weight:600;">${TraffiQ.escapeHtml(rt.best_option_message)}</div>
+          <div style="margin-top:6px;font-size:12px;">Main corridor: <strong>${rt.main_route.duration_range_min[0]}–${rt.main_route.duration_range_min[1]} min</strong> (${rt.main_route.distance_km} km, TTI R²=${rt.tti_calibration.r2}).</div>`;
+        return;
+      }
+      el.innerHTML = `
+        <div style="font-size:11.5px;margin-bottom:6px;">Main corridor: <strong>${rt.main_route.duration_range_min[0]}–${rt.main_route.duration_range_min[1]} min</strong> (${rt.main_route.distance_km} km)</div>` +
+        opts.map((o) => `
+          <div class="tq-route-opt-card" style="margin-top:6px;cursor:default;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <strong style="font-size:12.5px;">${TraffiQ.escapeHtml(o.label)}</strong>
+              <span class="tq-badge ${o.saving_confidence === 'likely' ? 'tq-badge-LOW' : 'tq-badge-NEUTRAL'}" style="font-size:10px;">Save ~${Math.round(o.savings_min)} min (${TraffiQ.escapeHtml(o.saving_confidence)})</span>
+            </div>
+            <div style="font-size:11.5px;color:var(--tq-text-muted);margin-top:3px;">${TraffiQ.escapeHtml(o.note || '')}</div>
+          </div>`).join('');
     } catch (err) {
-      box.innerHTML = `<div class="tq-notice tq-notice-error">${TraffiQ.escapeHtml(err.message)}</div>`;
+      if (!err.isAborted) el.textContent = 'Route check unavailable offline.';
     }
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
-    loadCityLocs();
-    prArea.addEventListener('change', updateRoads);
-    document.getElementById('predForm').addEventListener('submit', (e) => { e.preventDefault(); runPrediction(); });
-    window.addEventListener('traffiq:city-changed', loadCityLocs);
+  async function runForecast() {
+    const area = document.getElementById('prArea').value;
+    const road = document.getElementById('prRoad').value;
+    const dt = document.getElementById('prDate').value;
+    const hr = document.getElementById('prHour').value;
+    const weather = document.getElementById('prWeather').value;
+    const roadwork = document.getElementById('prRoadwork').value;
+
+    const qs = new URLSearchParams({ area, date: dt, hour: String(hr), weather, roadwork });
+    if (road) qs.set('road', road);
+
+    try {
+      const fc = await TraffiQ.apiFetch(`/api/forecast?${qs.toString()}`, {}, 'pr-forecast');
+      const p = fc.prediction;
+      const inp = fc.inputs;
+      const dc = fc.data_confidence || {};
+
+      document.getElementById('prHeroScope').textContent = `${fc.scope_label} · ${inp.date_label} · ${inp.hour_label}`;
+      document.getElementById('prScoreVal').textContent = `${p.expected_value}%`;
+      document.getElementById('prBandBadge').innerHTML = TraffiQ.badgeHtml(p.band);
+      document.getElementById('prIntervalLine').innerHTML =
+        `80% CQR interval: <strong class="tabular">${p.interval.low}% – ${p.interval.high}%</strong> · Weather: <strong>${TraffiQ.escapeHtml(inp.weather)}</strong> · Roadwork: <strong>${TraffiQ.escapeHtml(inp.roadwork)}</strong>`;
+      document.getElementById('prProbHigh').textContent = `${Math.round((p.probability_high || 0) * 100)}%`;
+      const dSign = fc.delta_vs_typical > 0 ? `+${fc.delta_vs_typical}` : `${fc.delta_vs_typical}`;
+      document.getElementById('prDeltaTypical').textContent = `${dSign} pts (vs ${fc.typical_for_this_time}%)`;
+
+      document.getElementById('prBestWin').textContent = `${fc.best_window.label} (${fc.best_window.mean_score}%)`;
+      document.getElementById('prAvoidWin').textContent = `${fc.avoid_window.label} (${fc.avoid_window.mean_score}%)`;
+
+      const confEl = document.getElementById('prConfidenceBadge');
+      confEl.textContent = `Confidence: ${dc.level || 'Low'} (${dc.months_beyond_training || 0} mo beyond Aug 2024)`;
+      confEl.className = `tq-conf-pill ${dc.stale_warning ? 'stale' : ''}`;
+
+      const wNote = inp.weather_attribution ? `${inp.weather_summary} (${inp.weather_attribution})` : (inp.weather_summary || '');
+      document.getElementById('prWeatherSourceNote').textContent = wNote;
+
+      // Reasons list
+      const rHtml = (fc.reasons || []).map((r) => {
+        const sign = r.is_baseline ? '' : (r.delta_pts > 0 ? '+' : '');
+        const col = r.is_baseline ? 'var(--tq-text)' : (r.delta_pts > 0 ? '#842121' : '#185134');
+        return `
+          <div class="tq-reason-row">
+            <div>
+              <strong>${TraffiQ.escapeHtml(r.factor)}</strong>
+              <div style="font-size:11px;color:var(--tq-text-muted);">${TraffiQ.escapeHtml(r.note || '')}</div>
+            </div>
+            <strong class="tabular" style="color:${col};white-space:nowrap;">${sign}${r.delta_pts} pts</strong>
+          </div>`;
+      }).join('');
+      document.getElementById('prReasonsList').innerHTML = rHtml;
+
+      // Curated events & active incidents
+      const evs = fc.events || [];
+      document.getElementById('prEventsBox').innerHTML = evs.length ? `
+        <div class="tq-section-title" style="margin-bottom:6px;">Local Events &amp; Verified Works</div>
+        ${evs.map((e) => `
+          <div style="padding:7px 9px;border-radius:9px;background:rgba(255,255,255,0.72);border:1px solid var(--tq-border);margin-bottom:6px;font-size:12px;">
+            <strong>${TraffiQ.escapeHtml(e.title)}</strong>
+            <div style="margin-top:3px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="tq-badge tq-badge-UNKNOWN" style="font-size:10px;">${TraffiQ.escapeHtml(e.badge || e.label)}</span>
+              ${e.source_name ? `<span style="font-size:10.5px;color:var(--tq-text-muted);">${TraffiQ.escapeHtml(e.source_name)}</span>` : ''}
+            </div>
+          </div>`).join('')}` : `<div style="font-size:12px;color:var(--tq-text-muted);">No verified stadium/expo/roadwork events overlapping this corridor.</div>`;
+
+      document.getElementById('prChartHeading').textContent = `24-Hour Trajectory — ${inp.date_label} (12h IST)`;
+      TraffiQCharts.renderHourlyForecast('prHourlyChart', fc.hourly, {
+        selectedHour: inp.hour,
+        tableContainerId: 'prHourlyTable',
+      });
+      document.getElementById('prModelFoot').textContent =
+        `Model: ${fc.model.name} (${fc.model.version}) · Trained through ${fc.model.trained_through} · ${fc.model.hourly_granularity_note}`;
+
+      loadRouteAlts(area, road, dt, hr);
+    } catch (err) {
+      if (!err.isAborted) {
+        document.getElementById('prReasonsList').innerHTML = `<div class="tq-notice tq-notice-warn">${TraffiQ.escapeHtml(err.message)}</div>`;
+      }
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    await initSelectors();
+    document.getElementById('prForm').addEventListener('submit', (e) => { e.preventDefault(); runForecast(); });
+    ['prRoad', 'prDate', 'prHour', 'prWeather', 'prRoadwork'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', runForecast);
+    });
+    await runForecast();
   });
 })();
 </script>

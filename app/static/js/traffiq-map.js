@@ -42,8 +42,6 @@ window.TraffiQMap = (function () {
       streetViewControl: false,
       fullscreenControl: false,
     });
-    const trafficLayer = new window.google.maps.TrafficLayer();
-    let trafficEnabled = false;
     const infoWin = new window.google.maps.InfoWindow();
 
     const buckets = {
@@ -73,7 +71,6 @@ window.TraffiQMap = (function () {
     return {
       isFallback: false,
       provider: 'google',
-      googleTrafficSupported: true,
       map,
       setView(lat, lon, zoom = 12) {
         map.setCenter({ lat, lng: lon });
@@ -82,11 +79,6 @@ window.TraffiQMap = (function () {
       toggleLayer(name, enabled) {
         vis[name] = Boolean(enabled);
         (buckets[name] || []).forEach((item) => item.setMap(enabled ? map : null));
-      },
-      setTrafficLayer(enabled) {
-        trafficEnabled = Boolean(enabled);
-        trafficLayer.setMap(trafficEnabled ? map : null);
-        return true;
       },
       setCurrentLocationMarker(lat, lon, label = 'Your Current Location') {
         if (userLocMarker) userLocMarker.setMap(null);
@@ -281,10 +273,8 @@ window.TraffiQMap = (function () {
       return {
         isFallback: true,
         provider: 'none',
-        googleTrafficSupported: false,
         setView() {},
         toggleLayer() {},
-        setTrafficLayer() { return false; },
         setCurrentLocationMarker() {},
         setLocationMarkers() {},
         setHotspotMarkers() {},
@@ -321,7 +311,6 @@ window.TraffiQMap = (function () {
     return {
       isFallback: false,
       provider: 'leaflet_osm',
-      googleTrafficSupported: false,
       map,
       baseLayer,
       groups: { locationsGroup, hotspotsGroup, incidentsGroup, routesGroup },
@@ -333,9 +322,6 @@ window.TraffiQMap = (function () {
         if (!grp) return;
         if (enabled && !map.hasLayer(grp)) map.addLayer(grp);
         if (!enabled && map.hasLayer(grp)) map.removeLayer(grp);
-      },
-      setTrafficLayer(_enabled) {
-        return false; // Google TrafficLayer requires GOOGLE_MAPS_BROWSER_KEY
       },
       setCurrentLocationMarker(lat, lon, label = 'Your Current Location') {
         userGroup.clearLayers();
@@ -361,13 +347,17 @@ window.TraffiQMap = (function () {
             fillOpacity: 0.90,
           });
           const scoreTxt = m.predicted_score !== null && m.predicted_score !== undefined ? `${m.predicted_score}%` : 'N/A';
+          const rangeTxt = (m.interval_low !== null && m.interval_high !== null && m.interval_low !== undefined)
+            ? `<div style="font-size:11px;color:#415966;">80% range: <strong class="tabular">${m.interval_low}–${m.interval_high}%</strong></div>`
+            : '';
           const popupHtml = `
-            <div style="min-width:170px;">
+            <div style="min-width:175px;">
               <strong>${TraffiQ.escapeHtml(m.name)}</strong>
               ${m.road_name ? `<div style="font-size:11px;color:#526875;">${TraffiQ.escapeHtml(m.road_name)}</div>` : ''}
-              <div style="margin:5px 0;">${TraffiQ.badgeHtml(m.category)} <span class="tabular">${scoreTxt}</span></div>
+              <div style="margin:5px 0;">${TraffiQ.badgeHtml(m.category)} <span class="tabular"><strong>${scoreTxt}</strong></span></div>
+              ${rangeTxt}
               ${m.hourly_jam_share_pct !== null && m.hourly_jam_share_pct !== undefined
-                ? `<div style="font-size:11px;">Hourly junction jam share: <strong>${m.hourly_jam_share_pct}%</strong></div>` : ''}
+                ? `<div style="font-size:11px;">BTP junction share: <strong>${m.hourly_jam_share_pct}%</strong></div>` : ''}
             </div>`;
           circle.bindPopup(popupHtml);
           circle.on('click', () => {
