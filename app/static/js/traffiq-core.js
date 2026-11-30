@@ -21,33 +21,19 @@ window.TraffiQ = (function () {
 
   function categoryColor(cat) {
     const c = String(cat || 'UNKNOWN').toUpperCase();
-    if (c === 'LOW') return '#33865B';
-    if (c === 'NEUTRAL') return '#C68A28';
-    if (c === 'HIGH' || c === 'CRITICAL') return '#BF4545';
-    return '#88949C';
+    if (c === 'LOW') return '#29956A';
+    if (c === 'NEUTRAL') return '#D69B32';
+    if (c === 'HIGH' || c === 'CRITICAL') return '#C94C4C';
+    return '#8B9BA5';
   }
 
   function getSelectedCity() {
-    const urlParams = new URLSearchParams(window.location.search);
-    const fromUrl = urlParams.get('city');
-    if (fromUrl) {
-      localStorage.setItem(CITY_STORAGE_KEY, fromUrl);
-      return fromUrl;
-    }
-    const sel = document.getElementById('globalCitySelect');
-    const saved = localStorage.getItem(CITY_STORAGE_KEY);
-    if (sel && saved && Array.from(sel.options).some(o => o.value === saved)) {
-      sel.value = saved;
-      return saved;
-    }
-    return sel ? sel.value : 'bengaluru';
+    return 'bengaluru';
   }
 
-  function setSelectedCity(cityId) {
-    localStorage.setItem(CITY_STORAGE_KEY, cityId);
-    const sel = document.getElementById('globalCitySelect');
-    if (sel) sel.value = cityId;
-    window.dispatchEvent(new CustomEvent('traffiq:city-changed', { detail: { cityId } }));
+  function setSelectedCity(_cityId) {
+    localStorage.setItem(CITY_STORAGE_KEY, 'bengaluru');
+    window.dispatchEvent(new CustomEvent('traffiq:city-changed', { detail: { cityId: 'bengaluru' } }));
   }
 
   async function apiFetch(url, options = {}, abortKey = null) {

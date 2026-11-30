@@ -19,7 +19,20 @@ Scope: Inspection of existing `D:\TraffiQ 1` backend, ML pipelines, provider int
   - Use explicit abort reason + `err.isAborted` tagging in `traffiq-core.js`.
   - Maintain a monotonic `forecastSeq` counter in `overview.html` (and independent `AbortController` keys per request channel).
   - Ignore `isAborted` errors when superseded; on genuine failures, clear stale category badges (`UNAVAILABLE`), terminate all skeletons, display actionable error text, and provide a **Retry** button.
-- **Status**: Diagnosed -> Implementing in Phase 2.
+- **Status**: Resolved & Verified (`33/33` unittest suite passes; live FOSSGIS routing + admin expiry tested).
+
+---
+
+## BUG-08: Repetitive `06:00 - 08:00` Best Time & Cross-Page Category Inconsistency
+- **Affected Files**: `app/services/prediction_service.py`, `ml/inference.py`, `app/templates/overview.html`, `app/templates/peak_hours.html`
+- **Expected Behaviour**: Best Time varies cleanly across Bengaluru areas, supports Travel Period preferences (`All Day`, `Morning`, `Afternoon`, `Evening`, `Custom`), excludes elapsed hours on today's date in `Asia/Kolkata`, incorporates verified incidents, and uses one consistent `LOW`/`NEUTRAL`/`HIGH` classification across map, panel, chart, and calendar.
+- **Root Cause**:
+  1. `get_hourly_profile_and_best_time()` searched a fixed `06:00 - 22:00` band where BTP early-morning `06:00-07:00` jam shares (`< 2%`) always beat daytime hours, without travel period filtering or IST current-hour exclusion.
+  2. `predict_bengaluru_area()` sampled a single nearest BTP junction (`idxmin`) and kept two unaligned categories (`daily_category` vs `hourly_category`).
+- **Fix Applied**:
+  1. Switched area hourly inference to `k=5` inverse-distance weighting (`ml/inference.py`) and introduced a unified hour-aware Effective Congestion Index + single authoritative `category` (`<50` LOW, `50-79` NEUTRAL, `>=80` HIGH) across map, chart, advisor, and calendar.
+  2. Implemented period-aware Best Time optimization (`all_day` `08:00-21:00`, `morning` `06:00-11:00`, `afternoon` `12:00-16:00`, `evening` `17:00-22:00`, `custom`), IST elapsed-hour exclusion, incident weighting + cache invalidation (`invalidate_prediction_cache()`), and alternative departure windows.
+- **Status**: Resolved & Verified in `tests/test_best_time_and_refinement.py` and live `http://127.0.0.1:5000` API checks (`Whitefield -> 13:00 - 15:00`, `M.G. Road -> 08:00 - 10:00`).
 
 ---
 
@@ -72,7 +85,20 @@ Scope: Inspection of existing `D:\TraffiQ 1` backend, ML pipelines, provider int
 - **Actual Behaviour**: `advisor_service.py` used imperative `if/elif` checks rather than an explicit fact-base + forward-chaining engine with traceable rule firings and intermediate conclusions.
 - **Root Cause**: Declarative knowledge base and inference engine module (`app/ai/`) had not yet been separated from service code.
 - **Proposed Fix**: Implement `app/ai/facts.py`, `app/ai/knowledge_base.py`, `app/ai/rules.py`, `app/ai/inference_engine.py`, `app/ai/search_algorithms.py`, expose `/api/ai/reason` and `/api/ai/search`, and add the interactive **AI Reasoning and Search** demonstration view.
-- **Status**: Diagnosed -> Implementing in Phase 2.
+- **Status**: Resolved & Verified (`33/33` unittest suite passes; live FOSSGIS routing + admin expiry tested).
+
+---
+
+## BUG-08: Repetitive `06:00 - 08:00` Best Time & Cross-Page Category Inconsistency
+- **Affected Files**: `app/services/prediction_service.py`, `ml/inference.py`, `app/templates/overview.html`, `app/templates/peak_hours.html`
+- **Expected Behaviour**: Best Time varies cleanly across Bengaluru areas, supports Travel Period preferences (`All Day`, `Morning`, `Afternoon`, `Evening`, `Custom`), excludes elapsed hours on today's date in `Asia/Kolkata`, incorporates verified incidents, and uses one consistent `LOW`/`NEUTRAL`/`HIGH` classification across map, panel, chart, and calendar.
+- **Root Cause**:
+  1. `get_hourly_profile_and_best_time()` searched a fixed `06:00 - 22:00` band where BTP early-morning `06:00-07:00` jam shares (`< 2%`) always beat daytime hours, without travel period filtering or IST current-hour exclusion.
+  2. `predict_bengaluru_area()` sampled a single nearest BTP junction (`idxmin`) and kept two unaligned categories (`daily_category` vs `hourly_category`).
+- **Fix Applied**:
+  1. Switched area hourly inference to `k=5` inverse-distance weighting (`ml/inference.py`) and introduced a unified hour-aware Effective Congestion Index + single authoritative `category` (`<50` LOW, `50-79` NEUTRAL, `>=80` HIGH) across map, chart, advisor, and calendar.
+  2. Implemented period-aware Best Time optimization (`all_day` `08:00-21:00`, `morning` `06:00-11:00`, `afternoon` `12:00-16:00`, `evening` `17:00-22:00`, `custom`), IST elapsed-hour exclusion, incident weighting + cache invalidation (`invalidate_prediction_cache()`), and alternative departure windows.
+- **Status**: Resolved & Verified in `tests/test_best_time_and_refinement.py` and live `http://127.0.0.1:5000` API checks (`Whitefield -> 13:00 - 15:00`, `M.G. Road -> 08:00 - 10:00`).
 
 ---
 
@@ -82,4 +108,17 @@ Scope: Inspection of existing `D:\TraffiQ 1` backend, ML pipelines, provider int
 - **Actual Behaviour**: `python-holidays` alone omitted `Basava Jayanti` and `Kanakadasa Jayanti` and had 1–2 day calendar discrepancies on lunar festivals.
 - **Root Cause**: Upstream `holidays` library approximation for Indian state lunar holidays.
 - **Proposed Fix**: Seed verified Karnataka DPAR 2026 official holidays into `holidays` DB table with source attribution and prioritize verified DB records in `holidays_provider.py` and `feature_engineering.py`.
-- **Status**: Diagnosed -> Implementing in Phase 2.
+- **Status**: Resolved & Verified (`33/33` unittest suite passes; live FOSSGIS routing + admin expiry tested).
+
+---
+
+## BUG-08: Repetitive `06:00 - 08:00` Best Time & Cross-Page Category Inconsistency
+- **Affected Files**: `app/services/prediction_service.py`, `ml/inference.py`, `app/templates/overview.html`, `app/templates/peak_hours.html`
+- **Expected Behaviour**: Best Time varies cleanly across Bengaluru areas, supports Travel Period preferences (`All Day`, `Morning`, `Afternoon`, `Evening`, `Custom`), excludes elapsed hours on today's date in `Asia/Kolkata`, incorporates verified incidents, and uses one consistent `LOW`/`NEUTRAL`/`HIGH` classification across map, panel, chart, and calendar.
+- **Root Cause**:
+  1. `get_hourly_profile_and_best_time()` searched a fixed `06:00 - 22:00` band where BTP early-morning `06:00-07:00` jam shares (`< 2%`) always beat daytime hours, without travel period filtering or IST current-hour exclusion.
+  2. `predict_bengaluru_area()` sampled a single nearest BTP junction (`idxmin`) and kept two unaligned categories (`daily_category` vs `hourly_category`).
+- **Fix Applied**:
+  1. Switched area hourly inference to `k=5` inverse-distance weighting (`ml/inference.py`) and introduced a unified hour-aware Effective Congestion Index + single authoritative `category` (`<50` LOW, `50-79` NEUTRAL, `>=80` HIGH) across map, chart, advisor, and calendar.
+  2. Implemented period-aware Best Time optimization (`all_day` `08:00-21:00`, `morning` `06:00-11:00`, `afternoon` `12:00-16:00`, `evening` `17:00-22:00`, `custom`), IST elapsed-hour exclusion, incident weighting + cache invalidation (`invalidate_prediction_cache()`), and alternative departure windows.
+- **Status**: Resolved & Verified in `tests/test_best_time_and_refinement.py` and live `http://127.0.0.1:5000` API checks (`Whitefield -> 13:00 - 15:00`, `M.G. Road -> 08:00 - 10:00`).

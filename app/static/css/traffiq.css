@@ -1,31 +1,31 @@
-/* TraffiQ Design System — Modern Liquid Glass Mobility Control Centre */
+/* TraffiQ Design System — Refined Liquid Glass Bengaluru Mobility Platform */
 :root {
-  --tq-nav: rgba(20, 35, 45, 0.82);
-  --tq-nav-solid: #14232D;
-  --tq-glass: rgba(255, 255, 255, 0.66);
-  --tq-glass-strong: rgba(255, 255, 255, 0.80);
-  --tq-glass-subtle: rgba(255, 255, 255, 0.48);
-  --tq-glass-border: rgba(255, 255, 255, 0.68);
-  --tq-border: rgba(186, 202, 211, 0.65);
-  --tq-text: #13212A;
-  --tq-text-muted: #4A5D68;
-  --tq-primary: #176B87;
-  --tq-primary-hover: #11546B;
-  --tq-accent: #31748A;
+  --tq-nav: rgba(20, 43, 56, 0.86);
+  --tq-nav-solid: #142B38;
+  --tq-glass: rgba(255, 255, 255, 0.62);
+  --tq-glass-strong: rgba(255, 255, 255, 0.78);
+  --tq-glass-subtle: rgba(240, 247, 250, 0.54);
+  --tq-glass-border: rgba(220, 233, 238, 0.92);
+  --tq-border: #DCE9EE;
+  --tq-text: #152A35;
+  --tq-text-muted: #526875;
+  --tq-primary: #287B96;
+  --tq-primary-hover: #1E6178;
+  --tq-accent: #536D7A;
 
-  --tq-low: #2F855A;
-  --tq-low-bg: rgba(212, 241, 224, 0.82);
-  --tq-neutral: #C0821E;
-  --tq-neutral-bg: rgba(254, 240, 212, 0.86);
-  --tq-high: #BC3F3F;
-  --tq-high-bg: rgba(252, 223, 223, 0.86);
-  --tq-unknown: #6E7E88;
-  --tq-unknown-bg: rgba(232, 238, 241, 0.82);
+  --tq-low: #29956A;
+  --tq-low-bg: rgba(212, 243, 229, 0.86);
+  --tq-neutral: #D69B32;
+  --tq-neutral-bg: rgba(254, 241, 214, 0.88);
+  --tq-high: #C94C4C;
+  --tq-high-bg: rgba(253, 226, 226, 0.88);
+  --tq-unknown: #8B9BA5;
+  --tq-unknown-bg: rgba(235, 241, 244, 0.85);
 
-  --tq-radius: 14px;
-  --tq-radius-sm: 10px;
-  --tq-blur: blur(20px) saturate(165%);
-  --tq-shadow: 0 10px 32px rgba(20, 35, 45, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.82);
+  --tq-radius: 16px;
+  --tq-radius-sm: 11px;
+  --tq-blur: blur(22px) saturate(170%);
+  --tq-shadow: 0 12px 34px rgba(20, 43, 56, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
   --tq-font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
@@ -38,15 +38,15 @@ html, body {
   padding: 0;
   min-height: 100%;
   background:
-    radial-gradient(circle at 10% 15%, rgba(23, 107, 135, 0.18) 0%, transparent 42%),
-    radial-gradient(circle at 88% 12%, rgba(47, 133, 90, 0.12) 0%, transparent 38%),
-    radial-gradient(circle at 72% 88%, rgba(49, 116, 138, 0.14) 0%, transparent 45%),
-    #E2ECEF;
+    radial-gradient(circle at 12% 16%, rgba(40, 123, 150, 0.16) 0%, transparent 44%),
+    radial-gradient(circle at 86% 14%, rgba(41, 149, 106, 0.11) 0%, transparent 40%),
+    radial-gradient(circle at 70% 86%, rgba(83, 109, 122, 0.13) 0%, transparent 46%),
+    #F0F7FA;
   background-attachment: fixed;
   color: var(--tq-text);
   font-family: var(--tq-font);
   font-size: 14px;
-  line-height: 1.48;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -119,6 +119,19 @@ a:hover { text-decoration: underline; }
   max-width: 680px;
 }
 
+.tq-city-pill {
+  background: rgba(255, 255, 255, 0.13);
+  color: #F0F7FA;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 12.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
 .tq-top-select, .tq-top-input {
   background: rgba(255, 255, 255, 0.12);
   color: #F4F8FA;
@@ -783,5 +796,14 @@ a:hover { text-decoration: underline; }
     width: calc(100% - 20px);
     border-radius: var(--tq-radius);
     justify-content: center;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tq-topbar {
+    background: #142B38;
+  }
+  .tq-subnav, .tq-section, .tq-panel, .tq-map-toolbar, .tq-map-legend, .tq-footer, .tq-cal-cell {
+    background: rgba(255, 255, 255, 0.96);
   }
 }

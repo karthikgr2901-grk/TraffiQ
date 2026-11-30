@@ -65,7 +65,8 @@ def system_capabilities():
 # ---------- CITIES & DATASETS ----------
 @api_public.get("/cities")
 def get_cities():
-    return jsonify({"cities": list_cities()})
+    bengaluru_only = [c for c in list_cities() if c["id"] == "bengaluru"]
+    return jsonify({"cities": bengaluru_only or list_cities()})
 
 
 @api_public.get("/cities/<city_id>")
@@ -265,13 +266,16 @@ def predict_hourly_or_best():
     if not area_name:
         return jsonify({"error": "area_name is required."}), 400
     try:
+        raw_sh = data.get("start_hour")
+        raw_eh = data.get("end_hour")
         res = get_hourly_profile_and_best_time(
             city_id=city_id,
             area_name=area_name,
             date_str=data.get("date"),
             road_name=data.get("road_name"),
-            start_hour=int(data.get("start_hour", 6)),
-            end_hour=int(data.get("end_hour", 22)),
+            start_hour=int(raw_sh) if raw_sh is not None else None,
+            end_hour=int(raw_eh) if raw_eh is not None else None,
+            period=str(data.get("period") or "all_day"),
         )
         return jsonify(res)
     except ValueError as exc:

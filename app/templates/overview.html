@@ -30,6 +30,16 @@
         </div>
       </div>
 
+      <div class="tq-form-group" style="margin-top:8px;margin-bottom:0;">
+        <label class="tq-label" for="ovPeriodSelect">Preferred Travel Period (Best Time)</label>
+        <select id="ovPeriodSelect" class="tq-select">
+          <option value="all_day" selected>All Day (08:00 - 21:00)</option>
+          <option value="morning">Morning (06:00 - 11:00)</option>
+          <option value="afternoon">Afternoon (12:00 - 16:00)</option>
+          <option value="evening">Evening (17:00 - 22:00)</option>
+        </select>
+      </div>
+
       <div style="margin-top:10px;display:flex;gap:6px;">
         <button id="ovRunForecastBtn" type="button" class="tq-btn tq-btn-primary" style="flex:1;">Run Prediction</button>
         <a id="ovBestTimeLink" href="{{ url_for('pages.peak_hours') }}" class="tq-btn tq-btn-secondary">Best Time</a>
@@ -38,8 +48,8 @@
 
     <div class="tq-section-flat">
       <div class="tq-section-title">
-        <span>City Snapshot</span>
-        <a href="{{ url_for('pages.analytics') }}" style="font-size:11px;text-transform:none;">Full Analytics</a>
+        <span>Bengaluru Snapshot</span>
+        <a href="{{ url_for('pages.prediction') }}" style="font-size:11px;text-transform:none;">Detailed Forecast</a>
       </div>
       <div id="ovCitySnapshot">
         <div class="tq-skeleton"></div><div class="tq-skeleton" style="width:70%"></div>
@@ -79,11 +89,11 @@
     <div id="overviewMap" class="tq-map-canvas" tabindex="0" aria-label="Interactive city traffic map"></div>
 
     <div class="tq-map-legend" aria-label="Traffic condition legend">
-      <span class="tq-legend-item"><span class="tq-dot" style="background:#33865B"></span>LOW (&lt;50%)</span>
-      <span class="tq-legend-item"><span class="tq-dot" style="background:#C68A28"></span>NEUTRAL (50-79%)</span>
-      <span class="tq-legend-item"><span class="tq-dot" style="background:#BF4545"></span>HIGH (&ge;80%)</span>
-      <span class="tq-legend-item"><span class="tq-dot" style="background:#88949C"></span>UNKNOWN</span>
-      <span id="ovMapDataStatus" style="color:#52636D;font-size:11px;border-left:1px solid #CED8DD;padding-left:8px;">ML Forecast + Verified Incidents</span>
+      <span class="tq-legend-item"><span class="tq-dot" style="background:#29956A"></span>LOW (&lt;50%)</span>
+      <span class="tq-legend-item"><span class="tq-dot" style="background:#D69B32"></span>NEUTRAL (50-79%)</span>
+      <span class="tq-legend-item"><span class="tq-dot" style="background:#C94C4C"></span>HIGH (&ge;80%)</span>
+      <span class="tq-legend-item"><span class="tq-dot" style="background:#8B9BA5"></span>UNKNOWN</span>
+      <span id="ovMapDataStatus" style="color:#526875;font-size:11px;border-left:1px solid #DCE9EE;padding-left:8px;">Bengaluru Forecast + Verified Alerts</span>
     </div>
   </section>
 
@@ -102,13 +112,13 @@
     <div class="tq-section-flat">
       <div class="tq-section-title">
         <span>Hourly Pattern (00:00-23:00)</span>
-        <span id="ovBestWindowChip" style="font-size:11px;color:#176B87;text-transform:none;"></span>
+        <span id="ovBestWindowChip" style="font-size:11px;color:#287B96;font-weight:600;text-transform:none;"></span>
       </div>
       <div id="ovHourlyChart" style="height:155px;"></div>
     </div>
 
     <div class="tq-section-flat">
-      <div class="tq-section-title"><span>AI Traffic Recommendation</span></div>
+      <div class="tq-section-title"><span>Travel Guidance</span></div>
       <div id="ovAdvisoryBox">
         <div class="tq-skeleton"></div><div class="tq-skeleton" style="width:75%"></div>
       </div>
@@ -129,6 +139,7 @@
   const areaSel = document.getElementById('ovAreaSelect');
   const dateInp = document.getElementById('ovDateInput');
   const hourSel = document.getElementById('ovHourSelect');
+  const periodSel = document.getElementById('ovPeriodSelect');
   dateInp.value = TraffiQ.todayIso();
 
   async function initMap() {
@@ -250,6 +261,7 @@
     if (!areaName) return;
     const dStr = dateInp.value || TraffiQ.todayIso();
     const hr = parseInt(hourSel.value || '9', 10);
+    const period = periodSel ? periodSel.value : 'all_day';
     const mySeq = ++forecastSeq;
 
     document.getElementById('ovPredCategoryWrap').innerHTML = '';
@@ -267,12 +279,12 @@
         TraffiQ.apiFetch('/api/predict/hourly', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ city_id: cityId, area_name: areaName, date: dStr }),
+          body: JSON.stringify({ city_id: cityId, area_name: areaName, date: dStr, period }),
         }, 'ov-hourly'),
         TraffiQ.apiFetch('/api/advisor', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ city_id: cityId, area_name: areaName, date: dStr, hour: hr }),
+          body: JSON.stringify({ city_id: cityId, area_name: areaName, date: dStr, hour: hr, period }),
         }, 'ov-adv'),
       ]);
       if (mySeq !== forecastSeq) return;
@@ -282,17 +294,16 @@
       const cal = pred.calendar || {};
       document.getElementById('ovPredictionDetails').innerHTML = `
         <div style="font-size:15px;font-weight:600;margin-bottom:4px;">${TraffiQ.escapeHtml(pred.area_name)}</div>
-        ${pred.road_name ? `<div style="font-size:12px;color:#52636D;margin-bottom:8px;">Road: ${TraffiQ.escapeHtml(pred.road_name)}</div>` : ''}
+        ${pred.road_name ? `<div style="font-size:12px;color:#526875;margin-bottom:8px;">Corridor: ${TraffiQ.escapeHtml(pred.road_name)}</div>` : ''}
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-          <div class="tq-kpi"><div class="tq-kpi-label">Forecast Congestion</div><div class="tq-kpi-value" style="font-size:17px;">${pred.predicted_congestion_level ?? 'N/A'}%</div></div>
-          <div class="tq-kpi"><div class="tq-kpi-label">${pred.hourly_junction_jam_share_pct !== null && pred.hourly_junction_jam_share_pct !== undefined ? 'Hourly Jam Share' : 'Forecast Speed'}</div>
-            <div class="tq-kpi-value" style="font-size:17px;">${pred.hourly_junction_jam_share_pct !== null && pred.hourly_junction_jam_share_pct !== undefined ? pred.hourly_junction_jam_share_pct + '%' : (pred.predicted_speed_kmph ? pred.predicted_speed_kmph + ' km/h' : 'N/A')}</div>
+          <div class="tq-kpi"><div class="tq-kpi-label">Expected Congestion</div><div class="tq-kpi-value" style="font-size:17px;">${pred.predicted_congestion_level ?? 'N/A'}%</div></div>
+          <div class="tq-kpi"><div class="tq-kpi-label">Junction Jam Share</div>
+            <div class="tq-kpi-value" style="font-size:17px;">${pred.hourly_junction_jam_share_pct !== null && pred.hourly_junction_jam_share_pct !== undefined ? pred.hourly_junction_jam_share_pct + '%' : 'N/A'}</div>
           </div>
         </div>
-        <div style="font-size:12px;color:#52636D;">
-          <div>Historical Mean: <strong class="tabular">${hist.mean_congestion ?? hist.typical_congestion_pct ?? 'N/A'}%</strong></div>
+        <div style="font-size:12px;color:#526875;">
+          <div>Corridor Historical Mean: <strong class="tabular">${hist.mean_congestion ?? hist.typical_congestion_pct ?? 'N/A'}%</strong></div>
           <div>Calendar: <strong>${TraffiQ.escapeHtml(cal.day_name || '')}${cal.is_holiday ? ' — ' + TraffiQ.escapeHtml(cal.holiday_name) : ''}${cal.is_long_weekend ? ' (Long Weekend)' : ''}</strong></div>
-          <div>Model: ${TraffiQ.escapeHtml(pred.model_name || '')} (${TraffiQ.escapeHtml(pred.model_version || '')})</div>
         </div>
       `;
 
@@ -310,12 +321,12 @@
         }
       );
 
-      // Advisory
+      // Travel Guidance (clean commuter language)
       document.getElementById('ovAdvisoryBox').innerHTML = `
         <div style="font-weight:600;margin-bottom:5px;">${TraffiQ.escapeHtml(adv.title)}</div>
-        <p style="margin:0 0 8px;font-size:12.5px;color:#17252E;">${TraffiQ.escapeHtml(adv.explanation)}</p>
-        ${(adv.recommended_actions || []).length ? `<ul style="margin:0 0 8px;padding-left:16px;font-size:12px;">${adv.recommended_actions.map(a => `<li>${TraffiQ.escapeHtml(a)}</li>`).join('')}</ul>` : ''}
-        <div style="font-size:11px;color:#52636D;">Rules: ${TraffiQ.escapeHtml((adv.rules_triggered || []).join(', '))}</div>
+        <div style="font-size:12px;color:#29956A;font-weight:600;margin-bottom:4px;">Best Window: ${TraffiQ.escapeHtml(hourly.recommended_departure_window)}${hourly.alternative_departure_window ? ' · Backup: ' + TraffiQ.escapeHtml(hourly.alternative_departure_window) : ''}</div>
+        <p style="margin:0 0 8px;font-size:12.5px;color:#152A35;">${TraffiQ.escapeHtml(hourly.recommendation_reason || adv.explanation)}</p>
+        ${(adv.recommended_actions || []).length ? `<ul style="margin:0;padding-left:16px;font-size:12px;color:#526875;">${adv.recommended_actions.map(a => `<li>${TraffiQ.escapeHtml(a)}</li>`).join('')}</ul>` : ''}
       `;
     } catch (err) {
       if (err && (err.isAborted || err.name === 'AbortError')) return;
@@ -338,6 +349,9 @@
     await loadCity(TraffiQ.getSelectedCity());
 
     document.getElementById('ovRunForecastBtn').addEventListener('click', runForecast);
+    if (periodSel) periodSel.addEventListener('change', runForecast);
+    dateInp.addEventListener('change', runForecast);
+    hourSel.addEventListener('change', runForecast);
     areaSel.addEventListener('change', () => {
       const match = currentLocations.find(l => l.name === areaSel.value);
       if (match && mapCtrl && match.latitude && match.longitude) {

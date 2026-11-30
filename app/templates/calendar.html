@@ -134,11 +134,12 @@
       ${c.is_long_weekend ? `<div style="color:#1F5B3C;font-weight:600;margin-bottom:4px;">Long Weekend (${c.long_weekend_length} days)</div>` : ''}
       ${c.is_possible_extended_weekend ? `<div style="color:#825610;margin-bottom:4px;">Possible extended weekend (with 1 day leave)</div>` : ''}
       <p style="margin:0 0 6px;font-size:12.5px;">${TraffiQ.escapeHtml(adv.explanation)}</p>
-      <div style="font-size:12px;color:#52636D;">Best departure window: <strong>${TraffiQ.escapeHtml(adv.recommended_departure_window)}</strong></div>
+      <div style="font-size:12px;color:#526875;">Best departure window: <strong style="color:#29956A;">${TraffiQ.escapeHtml(adv.recommended_departure_window)}</strong>${adv.alternative_departure_window ? ' · Backup: ' + TraffiQ.escapeHtml(adv.alternative_departure_window) : ''}</div>
     `;
     const hrs = res.hourly.hourly || [];
     TraffiQCharts.renderBarOrLine('calDateChart', hrs.map(h => h.label), hrs.map(h => h.score), {
       type: 'line',
+      color: '#287B96',
       label: res.hourly.metric_label,
     });
   }

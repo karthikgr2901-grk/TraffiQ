@@ -158,6 +158,10 @@ def cleanup_expired_news(now_dt: datetime | None = None) -> dict[str, int]:
     for img_p in set(candidate_images):
         remove_unreferenced_image(img_p)
 
+    if deleted_ids:
+        from app.services.prediction_service import invalidate_prediction_cache
+        invalidate_prediction_cache()
+
     return {"deleted_expired_count": len(deleted_ids)}
 
 
@@ -243,7 +247,7 @@ def create_incident(
     admin_username: str,
     image_file: FileStorage | None = None,
 ) -> dict[str, Any]:
-    city_id = str(payload.get("city_id") or "").strip()
+    city_id = str(payload.get("city_id") or "bengaluru").strip() or "bengaluru"
     title = sanitize_text(payload.get("title"), 200)
     category = str(payload.get("category") or "").strip()
     description = sanitize_text(payload.get("description"), 2000)
@@ -309,6 +313,8 @@ def create_incident(
             """,
             (admin_id, admin_username, str(inc_id), f"Created {eff_initial} news/incident '{title}' in {city_id}", now_iso),
         )
+    from app.services.prediction_service import invalidate_prediction_cache
+    invalidate_prediction_cache()
     return get_incident(inc_id)
 
 
@@ -374,6 +380,8 @@ def update_incident(
         )
     if old_img and old_img != new_img:
         remove_unreferenced_image(old_img)
+    from app.services.prediction_service import invalidate_prediction_cache
+    invalidate_prediction_cache()
     return get_incident(incident_id)
 
 
@@ -398,6 +406,8 @@ def update_incident_status(incident_id: int, new_status: str, admin_id: int, adm
             """,
             (admin_id, admin_username, str(incident_id), f"Status {existing['status']} -> {new_status}", now_iso),
         )
+    from app.services.prediction_service import invalidate_prediction_cache
+    invalidate_prediction_cache()
     return get_incident(incident_id)
 
 
@@ -419,4 +429,6 @@ def delete_incident(incident_id: int, admin_id: int, admin_username: str) -> boo
         )
     if old_img:
         remove_unreferenced_image(old_img)
+    from app.services.prediction_service import invalidate_prediction_cache
+    invalidate_prediction_cache()
     return True

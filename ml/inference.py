@@ -72,6 +72,11 @@ def activate_model_version(city_id: str, model_key: str, version: str, artifacts
     reg["models"][model_key]["latest_metadata"] = str(meta_file)
     reg_file.write_text(json.dumps(reg, indent=2), encoding="utf-8")
     load_model_bundle.cache_clear()
+    try:
+        from app.services.prediction_service import invalidate_prediction_cache
+        invalidate_prediction_cache()
+    except Exception:
+        pass
     return json.loads(meta_file.read_text(encoding="utf-8"))
 
 
@@ -92,6 +97,111 @@ def load_model_bundle(city_id: str, model_key: str, version: str | None = None) 
     bundle = joblib.load(bundle_path)
     meta = json.loads(meta_path.read_text(encoding="utf-8"))
     return bundle, meta
+
+
+def _compute_unified_hour_score(
+    daily_baseline: float,
+    hourly_jam_pct: float | None,
+    hour: int,
+    cal: dict[str, Any],
+    weather: str = "Clear",
+    roadwork: str = "No",
+) -> float:
+    """Blend Kaggle road baseline with BTP hourly junction intensity and calendar context on a unified 0-100 scale."""
+    if hourly_jam_pct is None:
+        return float(np.clip(daily_baseline, 0.0, 100.0))
+
+    # Relative time-of-day multiplier anchored to typical Bengaluru daytime jam share (~12-16%)
+    hour_factor = 0.50 + 0.62 * min(1.32, (max(hourly_jam_pct, 0.0) / 20.0) ** 0.70)
+    score = daily_baseline * hour_factor
+
+    # Verified calendar modifiers (Karnataka holidays & Sundays shift morning rush downward)
+    if cal.get("is_holiday") or cal.get("day_of_week") == 6:
+        if 6 <= hour <= 11:
+            score *= 0.86
+        elif 12 <= hour <= 16:
+            score *= 0.94
+        elif 17 <= hour <= 21:
+            score *= 0.96
+    elif cal.get("day_of_week") == 5:  # Saturday: softer early rush, busy late afternoon/evening
+        if 6 <= hour <= 10:
+            score *= 0.91
+        elif 17 <= hour <= 21:
+            score *= 1.03
+
+    if str(weather).lower() in {"rain", "fog"}:
+        score *= 1.05
+    if str(roadwork).lower() == "yes":
+        score += 5.0
+
+    return float(np.clip(score, 4.0, 100.0))
+
+
+def _evaluate_hourly_idw(
+    h_bundle: dict[str, Any],
+    junctions_df: pd.DataFrame | None,
+    area_coords: tuple[float, float],
+    dow: int,
+    hours: list[int],
+    is_weekend: bool,
+) -> dict[int, float]:
+    """Evaluate active hourly junction ML model across K=5 nearest junctions with inverse-distance weighting."""
+    lat, lon = area_coords
+    fcols = h_bundle["feature_cols"]
+    model = h_bundle["model"]
+
+    if junctions_df is not None and not junctions_df.empty:
+        dlat = junctions_df["lat"] - lat
+        dlon = junctions_df["lon"] - lon
+        dists_km = np.hypot(dlat * 111.0, dlon * 108.0)
+        k_idx = dists_km.nsmallest(min(5, len(junctions_df))).index
+        weights = 1.0 / (dists_km.loc[k_idx].to_numpy(dtype=float) + 0.35)
+        weights /= weights.sum()
+        near = junctions_df.loc[k_idx]
+        j_list = [
+            (
+                str(row.get("corridor") or "Non-corridor"),
+                str(row.get("police_station") or "Unknown"),
+                float(row["lat"]),
+                float(row["lon"]),
+            )
+            for _, row in near.iterrows()
+        ]
+    else:
+        weights = np.array([1.0], dtype=float)
+        j_list = [("Non-corridor", "Unknown", lat, lon)]
+
+    rows = []
+    for hr in hours:
+        for corr, ps, jlat, jlon in j_list:
+            cd_lat = jlat - 12.9716
+            cd_lon = jlon - 77.5946
+            rows.append({
+                "corridor": corr,
+                "police_station": ps,
+                "lat": jlat,
+                "lon": jlon,
+                "dist_cbd_km": math.hypot(cd_lat * 111.0, cd_lon * 108.0),
+                "angle_cbd": math.atan2(cd_lat, cd_lon),
+                "day_of_week": int(dow),
+                "hour": int(hr),
+                "is_weekend": int(is_weekend),
+                "is_morning_peak": int(8 <= hr <= 11),
+                "is_evening_peak": int(17 <= hr <= 20),
+                "sin_hour": math.sin(2 * math.pi * hr / 24.0),
+                "cos_hour": math.cos(2 * math.pi * hr / 24.0),
+                "sin_dow": math.sin(2 * math.pi * dow / 7.0),
+                "cos_dow": math.cos(2 * math.pi * dow / 7.0),
+            })
+
+    df_in = pd.DataFrame(rows)
+    preds = np.clip(model.predict(df_in[fcols]), 0.0, 100.0)
+    k = len(j_list)
+    out: dict[int, float] = {}
+    for idx_h, hr in enumerate(hours):
+        chunk = preds[idx_h * k : (idx_h + 1) * k]
+        out[int(hr)] = float(np.clip(np.dot(weights, chunk), 0.0, 100.0))
+    return out
 
 
 def predict_bengaluru_area(
@@ -139,47 +249,27 @@ def predict_bengaluru_area(
     pred_vol = float(np.clip(bundle["volume_model"].predict(row[bundle["feature_cols"]])[0], 0.0, 150000.0))
     daily_cat = classify_congestion_from_score(pred_cong)
 
-    # Also evaluate hourly junction model near area coordinates if available
+    # Evaluate hourly junction model using K=5 inverse-distance weighted neighborhood
     hourly_jam_pct = None
-    hourly_cat = None
     hourly_model_meta = None
     if area_coords is not None:
         try:
             h_bundle, h_meta = load_model_bundle("bengaluru", "bengaluru_hourly_junctions")
-            lat, lon = area_coords
-            corridor = "Non-corridor"
-            ps = "Unknown"
-            if junctions_df is not None and not junctions_df.empty:
-                dists = np.hypot(junctions_df["lat"] - lat, junctions_df["lon"] - lon)
-                nearest = junctions_df.iloc[int(dists.idxmin())]
-                corridor = str(nearest.get("corridor") or "Non-corridor")
-                ps = str(nearest.get("police_station") or "Unknown")
-            h_row = pd.DataFrame([{
-                "corridor": corridor,
-                "police_station": ps,
-                "lat": lat,
-                "lon": lon,
-                "day_of_week": dow,
-                "hour": int(hour),
-                "is_weekend": int(cal["is_weekend"]),
-                "is_morning_peak": int(8 <= hour <= 11),
-                "is_evening_peak": int(17 <= hour <= 20),
-                "sin_hour": math.sin(2 * math.pi * hour / 24.0),
-                "cos_hour": math.cos(2 * math.pi * hour / 24.0),
-                "sin_dow": math.sin(2 * math.pi * dow / 7.0),
-                "cos_dow": math.cos(2 * math.pi * dow / 7.0),
-            }])
-            hourly_jam_pct = float(np.clip(h_bundle["model"].predict(h_row[h_bundle["feature_cols"]])[0], 0.0, 100.0))
-            # Classify jam share pct: <10% LOW, 10-25% NEUTRAL, >=25% HIGH
-            if hourly_jam_pct < 10.0:
-                hourly_cat = "LOW"
-            elif hourly_jam_pct < 25.0:
-                hourly_cat = "NEUTRAL"
-            else:
-                hourly_cat = "HIGH"
+            hr_map = _evaluate_hourly_idw(
+                h_bundle=h_bundle,
+                junctions_df=junctions_df,
+                area_coords=area_coords,
+                dow=dow,
+                hours=[int(hour)],
+                is_weekend=bool(cal["is_weekend"]),
+            )
+            hourly_jam_pct = hr_map[int(hour)]
             hourly_model_meta = h_meta
         except FileNotFoundError:
             pass
+
+    unified_score = _compute_unified_hour_score(pred_cong, hourly_jam_pct, int(hour), cal, weather, roadwork)
+    unified_cat = classify_congestion_from_score(unified_score)
 
     return {
         "city_id": "bengaluru",
@@ -187,19 +277,80 @@ def predict_bengaluru_area(
         "road_name": chosen_road,
         "date": target_date.isoformat(),
         "hour": int(hour),
-        "predicted_congestion_level": round(pred_cong, 2),
+        "predicted_congestion_level": round(unified_score, 2),
+        "daily_baseline_congestion": round(pred_cong, 2),
         "predicted_traffic_volume": int(round(pred_vol)),
-        "category": daily_cat,
+        "category": unified_cat,
         "daily_category": daily_cat,
         "hourly_junction_jam_share_pct": round(hourly_jam_pct, 2) if hourly_jam_pct is not None else None,
-        "hourly_category": hourly_cat,
+        "hourly_category": unified_cat,
         "uncertainty_p80": bundle.get("residual_p80"),
         "calendar": cal,
         "model_name": meta.get("model_name"),
         "model_version": meta.get("version"),
         "hourly_model_name": hourly_model_meta.get("model_name") if hourly_model_meta else None,
+        "hourly_model_version": hourly_model_meta.get("version") if hourly_model_meta else None,
         "limitations": meta.get("known_limitations", []),
     }
+
+
+def predict_bengaluru_area_24h(
+    area_name: str,
+    road_name: str | None,
+    target_date: date,
+    weather: str = "Clear",
+    roadwork: str = "No",
+    junctions_df: pd.DataFrame | None = None,
+    area_coords: tuple[float, float] | None = None,
+) -> list[dict[str, Any]]:
+    """Fast vectorized 24-hour unified prediction profile for a Bengaluru area and date."""
+    base_pred = predict_bengaluru_area(
+        area_name=area_name,
+        road_name=road_name,
+        target_date=target_date,
+        hour=9,
+        weather=weather,
+        roadwork=roadwork,
+        junctions_df=junctions_df,
+        area_coords=None,
+    )
+    daily_base = float(base_pred["daily_baseline_congestion"])
+    cal = base_pred["calendar"]
+    dow = cal["day_of_week"]
+
+    jam_map: dict[int, float] = {}
+    h_meta = {}
+    if area_coords is not None:
+        try:
+            h_bundle, h_meta = load_model_bundle("bengaluru", "bengaluru_hourly_junctions")
+            jam_map = _evaluate_hourly_idw(
+                h_bundle=h_bundle,
+                junctions_df=junctions_df,
+                area_coords=area_coords,
+                dow=dow,
+                hours=list(range(24)),
+                is_weekend=bool(cal["is_weekend"]),
+            )
+        except FileNotFoundError:
+            pass
+
+    results = []
+    for hr in range(24):
+        jam = jam_map.get(hr)
+        u_score = _compute_unified_hour_score(daily_base, jam, hr, cal, weather, roadwork)
+        u_cat = classify_congestion_from_score(u_score)
+        results.append({
+            "hour": hr,
+            "score": round(u_score, 2),
+            "daily_baseline_congestion": round(daily_base, 2),
+            "hourly_junction_jam_share_pct": round(jam, 2) if jam is not None else None,
+            "category": u_cat,
+            "daily_category": base_pred["daily_category"],
+            "model_version": base_pred["model_version"],
+            "hourly_model_version": h_meta.get("version"),
+            "calendar": cal,
+        })
+    return results
 
 
 def predict_segment_city_area(

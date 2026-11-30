@@ -12,6 +12,7 @@ import pandas as pd
 from sklearn.base import BaseEstimator, RegressorMixin
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import (
+    ExtraTreesClassifier,
     ExtraTreesRegressor,
     GradientBoostingClassifier,
     GradientBoostingRegressor,
@@ -239,7 +240,7 @@ def train_bengaluru_daily_model(
     rf_search = RandomizedSearchCV(
         rf_pipe,
         param_distributions={
-            "mdl__n_estimators": [60, 100],
+            "mdl__n_estimators": [80, 120],
             "mdl__max_depth": [4, 6, 8],
             "mdl__min_samples_leaf": [15, 30, 60],
         },
@@ -257,10 +258,76 @@ def train_bengaluru_daily_model(
         "test": regression_metrics(y_te, np.clip(best_rf.predict(test_df[feature_cols]), 0, 100)),
     }
 
+    # Candidate 5: Extra Trees Regressor (randomized splits reduce variance on noisy daily series)
+    et_pipe = Pipeline([("pre", make_preprocessor()), ("mdl", ExtraTreesRegressor(random_state=42, n_jobs=-1))])
+    et_search = RandomizedSearchCV(
+        et_pipe,
+        param_distributions={
+            "mdl__n_estimators": [80, 150],
+            "mdl__max_depth": [4, 6, 8],
+            "mdl__min_samples_leaf": [15, 30, 50],
+        },
+        n_iter=5,
+        cv=tscv,
+        scoring="neg_mean_absolute_error",
+        random_state=42,
+    )
+    et_search.fit(train_df[feature_cols], y_tr)
+    best_et = et_search.best_estimator_
+    candidates["ExtraTreesRegressor"] = {
+        "model": best_et,
+        "best_params": et_search.best_params_,
+        "val": regression_metrics(y_val, np.clip(best_et.predict(val_df[feature_cols]), 0, 100)),
+        "test": regression_metrics(y_te, np.clip(best_et.predict(test_df[feature_cols]), 0, 100)),
+    }
+
     # Select best validated ML model by lowest validation MAE (tie-break by RMSE)
-    # Include RoadMeanBaseline in comparison, and pick lowest MAE ML model (or baseline if clearly superior)
+    # Include RoadMeanBaseline in comparison, and pick lowest MAE model
     best_name = min(candidates.keys(), key=lambda k: (candidates[k]["val"]["mae"], candidates[k]["val"]["rmse"]))
     selected_cong_model = candidates[best_name]["model"]
+
+    # Also track best parametric/ensemble ML model explicitly alongside baseline
+    ml_only_keys = [k for k in candidates.keys() if k != "RoadMeanBaseline"]
+    best_ml_name = min(ml_only_keys, key=lambda k: (candidates[k]["val"]["mae"], candidates[k]["val"]["rmse"]))
+
+    # Holiday Feature Ablation: compare best ML family with vs without Karnataka holiday flags
+    holiday_cols = {"is_holiday", "is_pre_holiday", "is_post_holiday", "is_long_weekend"}
+    no_hol_num = [c for c in num_cols if c not in holiday_cols]
+    no_hol_feats = cat_cols + no_hol_num
+    no_hol_pre = ColumnTransformer(
+        transformers=[
+            ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), cat_cols),
+            ("num", Pipeline([("imp", SimpleImputer(strategy="median")), ("scl", StandardScaler())]), no_hol_num),
+        ]
+    )
+    abl_ridge = Pipeline([("pre", no_hol_pre), ("mdl", Ridge(alpha=15.0))])
+    abl_ridge.fit(train_df[no_hol_feats], y_tr)
+    abl_et = Pipeline([("pre", no_hol_pre), ("mdl", ExtraTreesRegressor(n_estimators=120, max_depth=6, min_samples_leaf=25, random_state=42, n_jobs=-1))])
+    abl_et.fit(train_df[no_hol_feats], y_tr)
+    holiday_mask_te = (test_df["is_holiday"] == 1).to_numpy()
+    lw_mask_te = (test_df["is_long_weekend"] == 1).to_numpy()
+    best_ml_test_preds = np.clip(candidates[best_ml_name]["model"].predict(test_df[feature_cols]), 0, 100)
+    abl_ridge_preds = np.clip(abl_ridge.predict(test_df[no_hol_feats]), 0, 100)
+    abl_et_preds = np.clip(abl_et.predict(test_df[no_hol_feats]), 0, 100)
+    holiday_ablation = {
+        "best_ml_with_holidays": {
+            "model_name": best_ml_name,
+            "val": candidates[best_ml_name]["val"],
+            "test": candidates[best_ml_name]["test"],
+            "test_holiday_slice": regression_metrics(y_te[holiday_mask_te], best_ml_test_preds[holiday_mask_te]) if holiday_mask_te.any() else None,
+            "test_long_weekend_slice": regression_metrics(y_te[lw_mask_te], best_ml_test_preds[lw_mask_te]) if lw_mask_te.any() else None,
+        },
+        "ridge_without_holidays": {
+            "val": regression_metrics(y_val, np.clip(abl_ridge.predict(val_df[no_hol_feats]), 0, 100)),
+            "test": regression_metrics(y_te, abl_ridge_preds),
+            "test_holiday_slice": regression_metrics(y_te[holiday_mask_te], abl_ridge_preds[holiday_mask_te]) if holiday_mask_te.any() else None,
+        },
+        "extratrees_without_holidays": {
+            "val": regression_metrics(y_val, np.clip(abl_et.predict(val_df[no_hol_feats]), 0, 100)),
+            "test": regression_metrics(y_te, abl_et_preds),
+            "test_holiday_slice": regression_metrics(y_te[holiday_mask_te], abl_et_preds[holiday_mask_te]) if holiday_mask_te.any() else None,
+        },
+    }
 
     # Auxiliary Volume Predictor (using the same winning Ridge/GBR family)
     vol_pipe = Pipeline([("pre", make_preprocessor()), ("mdl", Ridge(alpha=15.0))])
@@ -284,6 +351,7 @@ def train_bengaluru_daily_model(
 
     for cname, clf in [
         ("RandomForestClassifier", RandomForestClassifier(n_estimators=80, max_depth=6, min_samples_leaf=20, class_weight="balanced", random_state=42, n_jobs=-1)),
+        ("ExtraTreesClassifier", ExtraTreesClassifier(n_estimators=100, max_depth=6, min_samples_leaf=20, class_weight="balanced", random_state=42, n_jobs=-1)),
         ("GradientBoostingClassifier", GradientBoostingClassifier(n_estimators=80, max_depth=3, min_samples_leaf=25, random_state=42)),
         ("HistGradientBoostingClassifier", HistGradientBoostingClassifier(max_iter=80, max_depth=4, min_samples_leaf=30, random_state=42)),
     ]:
@@ -365,6 +433,8 @@ def train_bengaluru_daily_model(
             for k, v in clf_candidates.items()
         },
         "selected_classifier": best_clf_name,
+        "best_ml_regressor": best_ml_name,
+        "holiday_ablation": holiday_ablation,
         "volume_model_metrics": {"val": vol_val_metrics, "test": vol_test_metrics},
         "evaluation_metrics": candidates[best_name]["test"],
         "validation_metrics": candidates[best_name]["val"],
@@ -393,9 +463,13 @@ def train_bengaluru_hourly_junction_model(
     """Train and evaluate hourly junction jam-share model on BTP 558 junctions (spatial holdout)."""
     raw = pd.read_csv(hourly_csv)
     df = build_hourly_cyclical_features(raw, has_dow=True)
+    dlat = df["lat"] - 12.9716
+    dlon = df["lon"] - 77.5946
+    df["dist_cbd_km"] = np.hypot(dlat * 111.0, dlon * 108.0)
+    df["angle_cbd"] = np.arctan2(dlat, dlon)
     feature_cols = [
-        "corridor", "police_station", "lat", "lon", "day_of_week", "hour",
-        "is_weekend", "is_morning_peak", "is_evening_peak",
+        "corridor", "police_station", "lat", "lon", "dist_cbd_km", "angle_cbd",
+        "day_of_week", "hour", "is_weekend", "is_morning_peak", "is_evening_peak",
         "sin_hour", "cos_hour", "sin_dow", "cos_dow",
     ]
     cat_cols = ["corridor", "police_station"]
@@ -430,8 +504,10 @@ def train_bengaluru_hourly_junction_model(
 
     for name, est in [
         ("Ridge", Ridge(alpha=10.0)),
-        ("HistGradientBoostingRegressor", HistGradientBoostingRegressor(max_iter=100, max_depth=6, min_samples_leaf=30, random_state=42)),
-        ("RandomForestRegressor", RandomForestRegressor(n_estimators=40, max_depth=12, min_samples_leaf=15, random_state=42, n_jobs=-1)),
+        ("GradientBoostingRegressor", GradientBoostingRegressor(n_estimators=120, max_depth=4, learning_rate=0.06, min_samples_leaf=20, random_state=42)),
+        ("HistGradientBoostingRegressor", HistGradientBoostingRegressor(max_iter=120, max_depth=6, learning_rate=0.05, min_samples_leaf=25, random_state=42)),
+        ("RandomForestRegressor", RandomForestRegressor(n_estimators=50, max_depth=12, min_samples_leaf=15, random_state=42, n_jobs=-1)),
+        ("ExtraTreesRegressor", ExtraTreesRegressor(n_estimators=50, max_depth=14, min_samples_leaf=12, random_state=42, n_jobs=-1)),
     ]:
         pipe = Pipeline([("pre", make_pre()), ("mdl", est)])
         pipe.fit(train_df[feature_cols], y_tr)

@@ -4,39 +4,50 @@
   <div class="tq-page-header">
     <div>
       <h1 class="tq-page-title">About TraffiQ</h1>
-      <p class="tq-page-subtitle">Smart Traffic. Smarter Decisions. Multi-City Traffic Prediction, Intelligent Travel Guidance and Congestion Management.</p>
-    </div>
-    <div class="tq-seg-tabs">
-      <a href="{{ url_for('pages.models_info') }}" class="tq-seg-tab">Data &amp; Models</a>
-      <a href="{{ url_for('pages.about') }}" class="tq-seg-tab active">About TraffiQ</a>
+      <p class="tq-page-subtitle">Smart Traffic. Smarter Decisions. An AI-Powered Bengaluru Traffic Prediction, Travel Guidance &amp; Congestion Management System.</p>
     </div>
   </div>
 
   <div class="tq-grid-2" style="margin-bottom:14px;">
     <section class="tq-section">
-      <div class="tq-section-title"><span>Project Identity &amp; Problem Statement</span></div>
-      <p>Urban traffic congestion creates travel delays, fuel waste, and unpredictable commuter schedules across Indian metropolitan corridors. Commuters and traffic managers often consult disconnected tools for historical trends, calendars, route planning, and official road advisories.</p>
-      <p style="margin-bottom:0;"><strong>TraffiQ</strong> (Traffic + Intelligence Quotient) unifies three pillars of mobility intelligence: Historical ML Intelligence, Regional Calendar &amp; Holiday Intelligence, and Administrator-Verified Incident &amp; Official Feed Intelligence.</p>
+      <div class="tq-section-title"><span>Project Purpose &amp; Problem Statement</span></div>
+      <p>Bengaluru commuters navigate intense peak-hour bottlenecks, junction slowdowns, festival and holiday surges, and unexpected civic diversions across major corridors such as Outer Ring Road, Ballari Road, 100 Feet Road, Sarjapur Road, and Hosur Road.</p>
+      <p style="margin-bottom:0;"><strong>TraffiQ</strong> (Traffic + Intelligence Quotient) brings congestion forecasting, best departure time recommendations, holiday-aware calendar intelligence, multimodal route planning, and verified road alerts into one unified commuter workspace.</p>
     </section>
 
     <section class="tq-section">
-      <div class="tq-section-title"><span>Architecture &amp; Technology Stack</span></div>
+      <div class="tq-section-title"><span>How TraffiQ Works</span></div>
       <ul style="margin:0;padding-left:18px;line-height:1.7;">
-        <li><strong>Backend:</strong> Python, Flask REST API, SQLite relational schema with parameterized SQL and audit logging.</li>
-        <li><strong>Machine Learning &amp; Analytics:</strong> Scikit-learn, Pandas, NumPy, SciPy, Joblib, chronological &amp; group-aware evaluation, K-Means hotspot clustering.</li>
-        <li><strong>Maps &amp; Routing:</strong> Leaflet.js with OpenStreetMap tiles, configurable Nominatim geocoding, and OSRM road routing profiles.</li>
-        <li><strong>Calendar:</strong> Regional Indian public holiday calendars via <code>python-holidays</code> plus long-weekend detection.</li>
+        <li><strong>Historical Pattern Forecasting:</strong> Combines Bengaluru daily corridor baselines with 168-hour junction rush profiles to estimate expected congestion levels (<code>LOW</code>, <code>NEUTRAL</code>, <code>HIGH</code>).</li>
+        <li><strong>Smart Best Time Finder:</strong> Evaluates your chosen travel period (All Day, Morning, Afternoon, Evening, or Custom) while skipping elapsed hours on today's date in IST.</li>
+        <li><strong>Multimodal Route Planning:</strong> Compares car, walking, and cycling road routes with Namma Metro (BMRCL) station paths and BMTC bus guidance.</li>
+        <li><strong>Verified Calendar &amp; Alerts:</strong> Integrates Karnataka public holidays, long weekends, and administrator-verified Bengaluru traffic advisories.</li>
       </ul>
     </section>
   </div>
 
-  <section class="tq-section">
-    <div class="tq-section-title"><span>Scientific Integrity &amp; Known Limitations</span></div>
-    <ul style="margin:0;padding-left:18px;line-height:1.7;">
-      <li>Predictions are statistical estimates from historical datasets (Bengaluru Kaggle daily traffic, Bengaluru Traffic Police 168-hour junction profiles, and GeoJSON corridor speed datasets for Chennai, Delhi, Hyderabad, Mumbai, and Pune), not guaranteed live traffic conditions.</li>
-      <li>Motorcycle routing is not relabelled from car routing when the active OSRM provider lacks a dedicated two-wheeler profile.</li>
-      <li>Public bus and metro timetables are only offered when verified GTFS or OpenTripPlanner data is configured; TraffiQ never fabricates transit schedules or fares.</li>
-    </ul>
-  </section>
+  <div class="tq-grid-2">
+    <section class="tq-section">
+      <div class="tq-section-title"><span>Data Acknowledgements &amp; Technology</span></div>
+      <ul style="margin:0;padding-left:18px;line-height:1.7;">
+        <li><strong>Bengaluru Corridor Traffic Dataset (Kaggle):</strong> Historical daily traffic volume, speed, and congestion across key Bengaluru areas and roads.</li>
+        <li><strong>Bengaluru Traffic Police (BTP) Junction Hotspots:</strong> 558 mapped Bengaluru junctions with 168-hour weekly jam-share profiles.</li>
+        <li><strong>Open Transit &amp; Map Providers:</strong> OpenStreetMap &amp; Leaflet maps, FOSSGIS OSRM road profiles, Namma Metro station network, BMTC GTFS stops/routes, and Karnataka holiday calendars.</li>
+      </ul>
+    </section>
+
+    <section class="tq-section">
+      <div class="tq-section-title"><span>Important Limitations &amp; Policies</span></div>
+      <ul style="margin:0;padding-left:18px;line-height:1.7;margin-bottom:12px;">
+        <li>Congestion forecasts are statistical estimates from historical Bengaluru datasets and administrator-verified notices, not real-time live traffic sensor feeds.</li>
+        <li>Live signal states, weather emergencies, and unscheduled blockages can alter actual road speeds; always follow on-road signage and traffic police instructions.</li>
+        <li>Only officially verified road alerts submitted by authorized portal administrators appear on the public alerts feed and automatically expire after their scheduled window.</li>
+      </ul>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a href="{{ url_for('pages.privacy') }}" class="tq-btn tq-btn-secondary tq-btn-sm">Privacy Policy</a>
+        <a href="{{ url_for('pages.terms') }}" class="tq-btn tq-btn-secondary tq-btn-sm">Terms of Use</a>
+      </div>
+    </section>
+  </div>
 </div>
 {% endblock %}

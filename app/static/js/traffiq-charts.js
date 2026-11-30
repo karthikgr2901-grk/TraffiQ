@@ -17,7 +17,7 @@ window.TraffiQCharts = (function () {
       if (instances.has(containerId)) {
         instances.get(containerId).destroy();
       }
-      const colors = opts.colors || values.map(() => opts.color || '#176B87');
+      const colors = opts.colors || values.map(() => opts.color || '#287B96');
       const chart = new Chart(canvas.getContext('2d'), {
         type: opts.type || 'bar',
         data: {
@@ -25,8 +25,8 @@ window.TraffiQCharts = (function () {
           datasets: [{
             label: opts.label || 'Value',
             data: values,
-            backgroundColor: opts.type === 'line' ? 'rgba(23,107,135,0.12)' : colors,
-            borderColor: opts.type === 'line' ? (opts.color || '#176B87') : colors,
+            backgroundColor: opts.type === 'line' ? 'rgba(40,123,150,0.14)' : colors,
+            borderColor: opts.type === 'line' ? (opts.color || '#287B96') : colors,
             borderWidth: opts.type === 'line' ? 2 : 1,
             fill: opts.type === 'line',
             tension: 0.25,

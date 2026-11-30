@@ -4,12 +4,11 @@
   <div class="tq-page-header">
     <div>
       <h1 class="tq-page-title">Administrator Portal</h1>
-      <p class="tq-page-subtitle">Signed in as <strong>{{ admin_username }}</strong>. Publish verified traffic news, manage cities, official feeds, and regional holidays.</p>
+      <p class="tq-page-subtitle">Signed in as <strong>{{ admin_username }}</strong>. Publish verified Bengaluru traffic news, official feed links, and regional holidays.</p>
     </div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
       <div class="tq-seg-tabs" role="tablist" aria-label="Admin Sections">
         <button type="button" class="tq-seg-tab active" data-tab="tabNews">Publish Traffic News</button>
-        <button type="button" class="tq-seg-tab" data-tab="tabCities">Cities &amp; Datasets</button>
         <button type="button" class="tq-seg-tab" data-tab="tabFeeds">Feed Sources</button>
         <button type="button" class="tq-seg-tab" data-tab="tabHolidays">Holidays</button>
       </div>
@@ -29,8 +28,9 @@
 
         <div class="tq-form-grid-2">
           <div class="tq-form-group">
-            <label class="tq-label" for="incCity">1. City</label>
-            <select id="incCity" class="tq-select" required></select>
+            <label class="tq-label">1. Region Coverage</label>
+            <input type="hidden" id="incCity" value="bengaluru">
+            <div class="tq-input" style="background:rgba(240,247,250,0.85);font-weight:500;">Bengaluru, Karnataka</div>
           </div>
           <div class="tq-form-group">
             <label class="tq-label" for="incCat">3. Traffic Category</label>
@@ -154,34 +154,7 @@
     </div>
   </div>
 
-  <!-- TAB 2: CITIES & DATASETS -->
-  <div id="tabCities" class="ad-tab-pane" style="display:none;">
-    <div class="tq-grid-2">
-      <form id="adCityForm" class="tq-section">
-        <div class="tq-section-title"><span>Add / Configure City</span></div>
-        <div class="tq-form-grid-2">
-          <div class="tq-form-group"><label class="tq-label" for="ctId">City ID (slug)</label><input id="ctId" class="tq-input" placeholder="e.g., mysuru" required></div>
-          <div class="tq-form-group"><label class="tq-label" for="ctName">City Name</label><input id="ctName" class="tq-input" placeholder="Mysuru" required></div>
-          <div class="tq-form-group"><label class="tq-label" for="ctReg">State / Region</label><input id="ctReg" class="tq-input" value="Karnataka" required></div>
-          <div class="tq-form-group"><label class="tq-label" for="ctHol">Holiday Code</label><input id="ctHol" class="tq-input" value="KA" required></div>
-          <div class="tq-form-group"><label class="tq-label" for="ctLat">Center Lat</label><input id="ctLat" type="number" step="0.0001" class="tq-input" value="12.2958" required></div>
-          <div class="tq-form-group"><label class="tq-label" for="ctLon">Center Lon</label><input id="ctLon" type="number" step="0.0001" class="tq-input" value="76.6394" required></div>
-        </div>
-        <div id="ctMsg" style="margin-bottom:8px;"></div>
-        <button type="submit" class="tq-btn tq-btn-primary">Register City (Pending Dataset)</button>
-      </form>
-
-      <form id="adDsForm" class="tq-section">
-        <div class="tq-section-title"><span>Upload &amp; Validate City Dataset</span></div>
-        <div class="tq-form-group"><label class="tq-label" for="dsCity">Target City</label><select id="dsCity" class="tq-select"></select></div>
-        <div class="tq-form-group"><label class="tq-label" for="dsFile">Dataset File (.csv / .geojson / .json)</label><input id="dsFile" type="file" accept=".csv,.geojson,.json" class="tq-input" required></div>
-        <div id="dsMsg" style="margin:8px 0;"></div>
-        <button type="submit" class="tq-btn tq-btn-primary">Upload &amp; Inspect Schema</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- TAB 3: FEED SOURCES -->
+  <!-- TAB 2: FEED SOURCES -->
   <div id="tabFeeds" class="ad-tab-pane" style="display:none;">
     <div class="tq-grid-2">
       <form id="adFeedItemForm" class="tq-section">
@@ -282,13 +255,8 @@
   let cachedIncidents = [];
   async function refreshAdmin() {
     const ov = await TraffiQ.apiFetch('/api/admin/overview');
-    const cities = ov.cities || [];
-    const cityOpts = cities.map(c => `<option value="${TraffiQ.escapeHtml(c.id)}">${TraffiQ.escapeHtml(c.name)} (${TraffiQ.escapeHtml(c.availability_status)})</option>`).join('');
-    document.getElementById('incCity').innerHTML = cityOpts;
-    document.getElementById('dsCity').innerHTML = cityOpts;
-
-    const sources = ov.feed_sources || [];
-    document.getElementById('fiSource').innerHTML = sources.map(s => `<option value="${s.id}">${TraffiQ.escapeHtml(s.city_id)} — ${TraffiQ.escapeHtml(s.organisation_name)}</option>`).join('');
+    const sources = (ov.feed_sources || []).filter(s => s.city_id === 'bengaluru');
+    document.getElementById('fiSource').innerHTML = sources.map(s => `<option value="${s.id}">${TraffiQ.escapeHtml(s.organisation_name)}</option>`).join('');
     document.getElementById('adFeedSourcesList').innerHTML = sources.map(s => `
       <div class="tq-section-flat">
         <strong>${TraffiQ.escapeHtml(s.organisation_name)}</strong> (${TraffiQ.escapeHtml(s.city_id)})
@@ -373,7 +341,7 @@
         document.getElementById('editIncId').value = item.id;
         document.getElementById('incFormHeading').textContent = `Edit News #${item.id}`;
         document.getElementById('incSubmitBtn').textContent = 'Save Changes';
-        document.getElementById('incCity').value = item.city_id;
+        document.getElementById('incCity').value = item.city_id || 'bengaluru';
         document.getElementById('incCat').value = item.category;
         document.getElementById('incTitle').value = item.title;
         document.getElementById('incArea').value = item.affected_area;
@@ -384,45 +352,6 @@
         document.getElementById('incSrcUrl').value = item.source_url || '';
         document.getElementById('incAltRoute').value = item.recommended_alt_route || '';
         document.getElementById('incVerifyChk').checked = true;
-      }
-    });
-
-    document.getElementById('adCityForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const msg = document.getElementById('ctMsg');
-      try {
-        await TraffiQ.apiFetch('/api/admin/cities', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            id: document.getElementById('ctId').value,
-            name: document.getElementById('ctName').value,
-            region: document.getElementById('ctReg').value,
-            holiday_region: document.getElementById('ctHol').value,
-            center_lat: parseFloat(document.getElementById('ctLat').value),
-            center_lon: parseFloat(document.getElementById('ctLon').value),
-          }),
-        });
-        msg.innerHTML = '<div class="tq-notice" style="background:rgba(212,241,224,0.8);color:#185134;">City registered (pending validated dataset).</div>';
-        refreshAdmin();
-      } catch (err) {
-        msg.innerHTML = `<div class="tq-notice tq-notice-error">${TraffiQ.escapeHtml(err.message)}</div>`;
-      }
-    });
-
-    document.getElementById('adDsForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const msg = document.getElementById('dsMsg');
-      const fd = new FormData();
-      fd.append('city_id', document.getElementById('dsCity').value);
-      fd.append('file', document.getElementById('dsFile').files[0]);
-      try {
-        const res = await TraffiQ.apiFetch('/api/admin/datasets/upload', { method: 'POST', body: fd });
-        const rep = res.validation.report;
-        msg.innerHTML = `<div class="tq-notice" style="background:rgba(212,241,224,0.8);color:#185134;">Validated ${TraffiQ.escapeHtml(rep.filename)}: ${rep.rows || rep.feature_count} records.</div>`;
-        refreshAdmin();
-      } catch (err) {
-        msg.innerHTML = `<div class="tq-notice tq-notice-error">${TraffiQ.escapeHtml(err.message)}</div>`;
       }
     });
 

@@ -1,0 +1,780 @@
+{
+  "city_id": "bengaluru",
+  "model_key": "bengaluru_daily",
+  "model_name": "RoadMeanBaseline",
+  "version": "v1.1.0",
+  "dataset_version": "Banglore_traffic_Dataset_v1",
+  "training_date": "2026-11-30T05:26:31.847189+00:00",
+  "training_period": "2022-01-01 to 2023-10-30",
+  "validation_period": "2023-10-30 to 2024-03-18",
+  "test_period": "2024-03-18 to 2024-08-09",
+  "split_sizes": {
+    "train": 6255,
+    "val": 1340,
+    "test": 1341
+  },
+  "target_definition": "Daily Congestion Level (0-100%) and Traffic Volume (vehicles/day)",
+  "classification_thresholds": "LOW (<50%), NEUTRAL (50%-80%), HIGH (>=80%)",
+  "feature_schema": [
+    "area_name",
+    "road_name",
+    "weather",
+    "day_of_week",
+    "day_of_month",
+    "month",
+    "is_weekend",
+    "sin_dow",
+    "cos_dow",
+    "sin_month",
+    "cos_month",
+    "is_holiday",
+    "is_pre_holiday",
+    "is_post_holiday",
+    "is_long_weekend",
+    "has_roadwork"
+  ],
+  "candidate_comparison": {
+    "RoadMeanBaseline": {
+      "val": {
+        "mae": 15.7562,
+        "rmse": 20.1111,
+        "mse": 404.4549,
+        "r2": 0.2379,
+        "wape_pct": 19.33
+      },
+      "test": {
+        "mae": 16.0641,
+        "rmse": 20.6234,
+        "mse": 425.3264,
+        "r2": 0.2533,
+        "wape_pct": 19.98
+      },
+      "best_params": {}
+    },
+    "Ridge": {
+      "val": {
+        "mae": 15.8909,
+        "rmse": 20.1954,
+        "mse": 407.8539,
+        "r2": 0.2315,
+        "wape_pct": 19.5
+      },
+      "test": {
+        "mae": 16.0714,
+        "rmse": 20.6396,
+        "mse": 425.9934,
+        "r2": 0.2521,
+        "wape_pct": 19.99
+      },
+      "best_params": {
+        "mdl__alpha": 15.0
+      }
+    },
+    "GradientBoostingRegressor": {
+      "val": {
+        "mae": 16.0969,
+        "rmse": 20.1938,
+        "mse": 407.7895,
+        "r2": 0.2316,
+        "wape_pct": 19.75
+      },
+      "test": {
+        "mae": 16.2828,
+        "rmse": 20.6627,
+        "mse": 426.9477,
+        "r2": 0.2504,
+        "wape_pct": 20.25
+      },
+      "best_params": {
+        "mdl__n_estimators": 100,
+        "mdl__min_samples_leaf": 25,
+        "mdl__max_depth": 4,
+        "mdl__learning_rate": 0.03
+      }
+    },
+    "HistGradientBoostingRegressor": {
+      "val": {
+        "mae": 16.0998,
+        "rmse": 20.3566,
+        "mse": 414.3905,
+        "r2": 0.2191,
+        "wape_pct": 19.75
+      },
+      "test": {
+        "mae": 16.2236,
+        "rmse": 20.8345,
+        "mse": 434.0784,
+        "r2": 0.2379,
+        "wape_pct": 20.18
+      },
+      "best_params": {
+        "mdl__min_samples_leaf": 80,
+        "mdl__max_iter": 80,
+        "mdl__max_depth": 5,
+        "mdl__learning_rate": 0.1
+      }
+    },
+    "RandomForestRegressor": {
+      "val": {
+        "mae": 15.8398,
+        "rmse": 20.1398,
+        "mse": 405.611,
+        "r2": 0.2357,
+        "wape_pct": 19.43
+      },
+      "test": {
+        "mae": 16.1202,
+        "rmse": 20.6372,
+        "mse": 425.894,
+        "r2": 0.2523,
+        "wape_pct": 20.05
+      },
+      "best_params": {
+        "mdl__n_estimators": 80,
+        "mdl__min_samples_leaf": 30,
+        "mdl__max_depth": 6
+      }
+    },
+    "ExtraTreesRegressor": {
+      "val": {
+        "mae": 15.8229,
+        "rmse": 20.1336,
+        "mse": 405.3598,
+        "r2": 0.2362,
+        "wape_pct": 19.41
+      },
+      "test": {
+        "mae": 16.1252,
+        "rmse": 20.7052,
+        "mse": 428.7059,
+        "r2": 0.2473,
+        "wape_pct": 20.05
+      },
+      "best_params": {
+        "mdl__n_estimators": 80,
+        "mdl__min_samples_leaf": 30,
+        "mdl__max_depth": 6
+      }
+    }
+  },
+  "classifier_comparison": {
+    "RegressionDerivedClassifier": {
+      "val": {
+        "accuracy": 0.6127,
+        "balanced_accuracy": 0.4752,
+        "macro_f1": 0.412,
+        "high_precision": 0.805,
+        "high_recall": 0.7138,
+        "labels": [
+          "LOW",
+          "NEUTRAL",
+          "HIGH"
+        ],
+        "confusion_matrix": [
+          [
+            0,
+            126,
+            63
+          ],
+          [
+            0,
+            210,
+            85
+          ],
+          [
+            0,
+            245,
+            611
+          ]
+        ]
+      },
+      "test": {
+        "accuracy": 0.6122,
+        "balanced_accuracy": 0.4755,
+        "macro_f1": 0.4161,
+        "high_precision": 0.7913,
+        "high_recall": 0.73,
+        "labels": [
+          "LOW",
+          "NEUTRAL",
+          "HIGH"
+        ],
+        "confusion_matrix": [
+          [
+            0,
+            138,
+            64
+          ],
+          [
+            0,
+            218,
+            95
+          ],
+          [
+            0,
+            223,
+            603
+          ]
+        ]
+      }
+    },
+    "RandomForestClassifier": {
+      "val": {
+        "accuracy": 0.6,
+        "balanced_accuracy": 0.5311,
+        "macro_f1": 0.5153,
+        "high_precision": 0.8302,
+        "high_recall": 0.6624,
+        "labels": [
+          "LOW",
+          "NEUTRAL",
+          "HIGH"
+        ],
+        "confusion_matrix": [
+          [
+            67,
+            70,
+            52
+          ],
+          [
+            61,
+            170,
+            64
+          ],
+          [
+            40,
+            249,
+            567
+          ]
+        ]
+      },
+      "test": {
+        "accuracy": 0.5899,
+        "balanced_accuracy": 0.5056,
+        "macro_f1": 0.4978,
+        "high_precision": 0.8212,
+        "high_recall": 0.684,
+        "labels": [
+          "LOW",
+          "NEUTRAL",
+          "HIGH"
+        ],
+        "confusion_matrix": [
+          [
+            63,
+            86,
+            53
+          ],
+          [
+            80,
+            163,
+            70
+          ],
+          [
+            30,
+            231,
+            565
+          ]
+        ]
+      }
+    },
+    "ExtraTreesClassifier": {
+      "val": {
+        "accuracy": 0.6007,
+        "balanced_accuracy": 0.5341,
+        "macro_f1": 0.5186,
+        "high_precision": 0.8302,
+        "high_recall": 0.6624,
+        "labels": [
+          "LOW",
+          "NEUTRAL",
+          "HIGH"
+        ],
+        "confusion_matrix": [
+          [
+            70,
+            67,
+            52
+          ],
+          [
+            63,
+            168,
+            64
+          ],
+          [
+            38,
+            251,
+            567
+          ]
+        ]
+      },
+      "test": {
+        "accuracy": 0.5861,
+        "balanced_accuracy": 0.4996,
+        "macro_f1": 0.4919,
+        "high_precision": 0.8212,
+        "high_recall": 0.684,
+        "labels": [
+          "LOW",
+          "NEUTRAL",
+          "HIGH"
+        ],
+        "confusion_matrix": [
+          [
+            62,
+            87,
+            53
+          ],
+          [
+            84,
+            159,
+            70
+          ],
+          [
+            34,
+            227,
+            565
+          ]
+        ]
+      }
+    },
+    "GradientBoostingClassifier": {
+      "val": {
+        "accuracy": 0.6545,
+        "balanced_accuracy": 0.4256,
+        "macro_f1": 0.4226,
+        "high_precision": 0.7312,
+        "high_recall": 0.9089,
+        "labels": [
+          "LOW",
+          "NEUTRAL",
+          "HIGH"
+        ],
+        "confusion_matrix": [
+          [
+            17,
+            72,
+            100
+          ],
+          [
+            27,
+            82,
+            186
+          ],
+          [
+            16,
+            62,
+            778
+          ]
+        ]
+      },
+      "test": {
+        "accuracy": 0.6503,
+        "balanced_accuracy": 0.4372,
+        "macro_f1": 0.4321,
+        "high_precision": 0.7111,
+        "high_recall": 0.9177,
+        "labels": [
+          "LOW",
+          "NEUTRAL",
+          "HIGH"
+        ],
+        "confusion_matrix": [
+          [
+            17,
+            69,
+            116
+          ],
+          [
+            24,
+            97,
+            192
+          ],
+          [
+            4,
+            64,
+            758
+          ]
+        ]
+      }
+    },
+    "HistGradientBoostingClassifier": {
+      "val": {
+        "accuracy": 0.6522,
+        "balanced_accuracy": 0.4314,
+        "macro_f1": 0.4345,
+        "high_precision": 0.7284,
+        "high_recall": 0.9054,
+        "labels": [
+          "LOW",
+          "NEUTRAL",
+          "HIGH"
+        ],
+        "confusion_matrix": [
+          [
+            28,
+            59,
+            102
+          ],
+          [
+            37,
+            71,
+            187
+          ],
+          [
+            23,
+            58,
+            775
+          ]
+        ]
+      },
+      "test": {
+        "accuracy": 0.6458,
+        "balanced_accuracy": 0.4411,
+        "macro_f1": 0.4402,
+        "high_precision": 0.7121,
+        "high_recall": 0.9044,
+        "labels": [
+          "LOW",
+          "NEUTRAL",
+          "HIGH"
+        ],
+        "confusion_matrix": [
+          [
+            22,
+            68,
+            112
+          ],
+          [
+            26,
+            97,
+            190
+          ],
+          [
+            9,
+            70,
+            747
+          ]
+        ]
+      }
+    }
+  },
+  "selected_classifier": "ExtraTreesClassifier",
+  "best_ml_regressor": "ExtraTreesRegressor",
+  "holiday_ablation": {
+    "best_ml_with_holidays": {
+      "model_name": "ExtraTreesRegressor",
+      "val": {
+        "mae": 15.8229,
+        "rmse": 20.1336,
+        "mse": 405.3598,
+        "r2": 0.2362,
+        "wape_pct": 19.41
+      },
+      "test": {
+        "mae": 16.1252,
+        "rmse": 20.7052,
+        "mse": 428.7059,
+        "r2": 0.2473,
+        "wape_pct": 20.05
+      },
+      "test_holiday_slice": {
+        "mae": 13.744,
+        "rmse": 17.3372,
+        "mse": 300.5783,
+        "r2": 0.3831,
+        "wape_pct": 16.59
+      },
+      "test_long_weekend_slice": {
+        "mae": 16.5406,
+        "rmse": 21.4979,
+        "mse": 462.1593,
+        "r2": 0.2253,
+        "wape_pct": 21.07
+      }
+    },
+    "ridge_without_holidays": {
+      "val": {
+        "mae": 15.9066,
+        "rmse": 20.2039,
+        "mse": 408.1991,
+        "r2": 0.2308,
+        "wape_pct": 19.52
+      },
+      "test": {
+        "mae": 16.061,
+        "rmse": 20.6264,
+        "mse": 425.4488,
+        "r2": 0.2531,
+        "wape_pct": 19.97
+      },
+      "test_holiday_slice": {
+        "mae": 13.5801,
+        "rmse": 17.1247,
+        "mse": 293.2564,
+        "r2": 0.3981,
+        "wape_pct": 16.39
+      }
+    },
+    "extratrees_without_holidays": {
+      "val": {
+        "mae": 15.8397,
+        "rmse": 20.1402,
+        "mse": 405.6282,
+        "r2": 0.2356,
+        "wape_pct": 19.43
+      },
+      "test": {
+        "mae": 16.1386,
+        "rmse": 20.7111,
+        "mse": 428.9496,
+        "r2": 0.2469,
+        "wape_pct": 20.07
+      },
+      "test_holiday_slice": {
+        "mae": 13.7568,
+        "rmse": 17.3651,
+        "mse": 301.5479,
+        "r2": 0.3811,
+        "wape_pct": 16.61
+      }
+    }
+  },
+  "volume_model_metrics": {
+    "val": {
+      "mae": 8459.6153,
+      "rmse": 10489.4977,
+      "mse": 110029561.3008,
+      "r2": 0.3099,
+      "wape_pct": 28.98
+    },
+    "test": {
+      "mae": 8495.0972,
+      "rmse": 10451.899,
+      "mse": 109242191.7751,
+      "r2": 0.3369,
+      "wape_pct": 29.3
+    }
+  },
+  "evaluation_metrics": {
+    "mae": 16.0641,
+    "rmse": 20.6234,
+    "mse": 425.3264,
+    "r2": 0.2533,
+    "wape_pct": 19.98
+  },
+  "validation_metrics": {
+    "mae": 15.7562,
+    "rmse": 20.1111,
+    "mse": 404.4549,
+    "r2": 0.2379,
+    "wape_pct": 19.33
+  },
+  "slice_evaluation": {
+    "weekday": {
+      "mae": 15.797,
+      "rmse": 20.1529,
+      "mse": 406.1389,
+      "r2": 0.279,
+      "wape_pct": 19.59
+    },
+    "weekend": {
+      "mae": 16.7947,
+      "rmse": 21.8589,
+      "mse": 477.8116,
+      "r2": 0.1851,
+      "wape_pct": 21.04
+    },
+    "by_area": {
+      "Electronic City": {
+        "mae": 17.4236,
+        "rmse": 21.4515,
+        "mse": 460.1655,
+        "r2": -0.0278,
+        "wape_pct": 32.44
+      },
+      "Hebbal": {
+        "mae": 20.7162,
+        "rmse": 24.3858,
+        "mse": 594.6688,
+        "r2": -0.0159,
+        "wape_pct": 26.22
+      },
+      "Indiranagar": {
+        "mae": 15.3289,
+        "rmse": 19.7726,
+        "mse": 390.9542,
+        "r2": -0.0036,
+        "wape_pct": 17.47
+      },
+      "Jayanagar": {
+        "mae": 20.1289,
+        "rmse": 23.2502,
+        "mse": 540.572,
+        "r2": -0.0014,
+        "wape_pct": 25.86
+      },
+      "Koramangala": {
+        "mae": 9.1748,
+        "rmse": 14.4218,
+        "mse": 207.9897,
+        "r2": -0.0039,
+        "wape_pct": 9.7
+      },
+      "M.G. Road": {
+        "mae": 12.4024,
+        "rmse": 17.1851,
+        "mse": 295.3281,
+        "r2": -0.0093,
+        "wape_pct": 13.82
+      },
+      "Whitefield": {
+        "mae": 20.5554,
+        "rmse": 24.5142,
+        "mse": 600.9454,
+        "r2": -0.0293,
+        "wape_pct": 30.19
+      },
+      "Yeshwanthpur": {
+        "mae": 19.0489,
+        "rmse": 23.0111,
+        "mse": 529.5123,
+        "r2": -0.0046,
+        "wape_pct": 30.46
+      }
+    }
+  },
+  "permutation_importance": [
+    {
+      "feature": "road_name",
+      "importance_mean": 0.2141,
+      "importance_std": 0.0063
+    },
+    {
+      "feature": "area_name",
+      "importance_mean": 0.2139,
+      "importance_std": 0.0058
+    },
+    {
+      "feature": "weather",
+      "importance_mean": 0.0,
+      "importance_std": 0.0
+    },
+    {
+      "feature": "day_of_week",
+      "importance_mean": 0.0,
+      "importance_std": 0.0
+    },
+    {
+      "feature": "day_of_month",
+      "importance_mean": 0.0,
+      "importance_std": 0.0
+    },
+    {
+      "feature": "month",
+      "importance_mean": 0.0,
+      "importance_std": 0.0
+    },
+    {
+      "feature": "is_weekend",
+      "importance_mean": 0.0,
+      "importance_std": 0.0
+    },
+    {
+      "feature": "sin_dow",
+      "importance_mean": 0.0,
+      "importance_std": 0.0
+    },
+    {
+      "feature": "cos_dow",
+      "importance_mean": 0.0,
+      "importance_std": 0.0
+    },
+    {
+      "feature": "sin_month",
+      "importance_mean": 0.0,
+      "importance_std": 0.0
+    },
+    {
+      "feature": "cos_month",
+      "importance_mean": 0.0,
+      "importance_std": 0.0
+    },
+    {
+      "feature": "is_holiday",
+      "importance_mean": 0.0,
+      "importance_std": 0.0
+    },
+    {
+      "feature": "is_pre_holiday",
+      "importance_mean": 0.0,
+      "importance_std": 0.0
+    },
+    {
+      "feature": "is_post_holiday",
+      "importance_mean": 0.0,
+      "importance_std": 0.0
+    },
+    {
+      "feature": "is_long_weekend",
+      "importance_mean": 0.0,
+      "importance_std": 0.0
+    },
+    {
+      "feature": "has_roadwork",
+      "importance_mean": 0.0,
+      "importance_std": 0.0
+    }
+  ],
+  "prediction_interval_p80": 23.35,
+  "supported_locations": [
+    "Electronic City",
+    "Hebbal",
+    "Indiranagar",
+    "Jayanagar",
+    "Koramangala",
+    "M.G. Road",
+    "Whitefield",
+    "Yeshwanthpur"
+  ],
+  "supported_roads": {
+    "Electronic City": [
+      "Hosur Road",
+      "Silk Board Junction"
+    ],
+    "Hebbal": [
+      "Ballari Road",
+      "Hebbal Flyover"
+    ],
+    "Indiranagar": [
+      "100 Feet Road",
+      "CMH Road"
+    ],
+    "Jayanagar": [
+      "Jayanagar 4th Block",
+      "South End Circle"
+    ],
+    "Koramangala": [
+      "Sarjapur Road",
+      "Sony World Junction"
+    ],
+    "M.G. Road": [
+      "Anil Kumble Circle",
+      "Trinity Circle"
+    ],
+    "Whitefield": [
+      "ITPL Main Road",
+      "Marathahalli Bridge"
+    ],
+    "Yeshwanthpur": [
+      "Tumkur Road",
+      "Yeshwanthpur Circle"
+    ]
+  },
+  "forecast_horizon": "Daily area/road level (historical pattern 2022-01-01 to 2024-08-09)",
+  "known_limitations": [
+    "Daily dataset without hour-of-day timestamps; hourly Bengaluru patterns come separately from BTP 168-hr junction profiles.",
+    "Congestion Level is capped at 100.0 in 43.5% of historical rows.",
+    "Within-road day-of-week and holiday variance in this Kaggle dataset is modest; predictions primarily capture location & road capacity baselines."
+  ]
+}

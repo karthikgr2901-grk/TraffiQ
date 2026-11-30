@@ -19,6 +19,7 @@ def generate_advisory(
     date_str: str | None = None,
     hour: int = 9,
     road_name: str | None = None,
+    period: str = "all_day",
 ) -> dict[str, Any]:
     """Populate the Knowledge Base with real ML/calendar/incident/transit facts and execute Forward & Backward Chaining."""
     target_date = date.fromisoformat(str(date_str)[:10]) if date_str else date.today()
@@ -82,7 +83,11 @@ def generate_advisory(
         }
 
     hourly_info = get_hourly_profile_and_best_time(
-        city_id=city_id, area_name=area_name, date_str=target_date.isoformat(), road_name=road_name
+        city_id=city_id,
+        area_name=area_name,
+        date_str=target_date.isoformat(),
+        road_name=road_name,
+        period=period,
     )
 
     cat = pred["category"]
@@ -173,19 +178,20 @@ def generate_advisory(
     if cat == "HIGH":
         title = f"Heavy Congestion Expected in {area_name}"
         base_msg = (
-            f"The {pred.get('model_name')} model forecasts HIGH traffic for {area_name} "
-            f"(score {pred.get('predicted_congestion_level')}%, historical mean {pred.get('historical_summary', {}).get('mean_congestion', 'N/A')}%)."
+            f"Heavy congestion is expected around {area_name} for {hour:02d}:00 "
+            f"(index {pred.get('predicted_congestion_level')}%, corridor historical mean {pred.get('historical_summary', {}).get('mean_congestion', 'N/A')}%)."
         )
     elif cat == "NEUTRAL":
         title = f"Moderate Traffic Expected in {area_name}"
         base_msg = (
-            f"Moderate (NEUTRAL) traffic conditions are predicted for {area_name} "
-            f"(score {pred.get('predicted_congestion_level')}%). Allow standard buffer time."
+            f"Moderate traffic conditions are expected in {area_name} around {hour:02d}:00 "
+            f"(index {pred.get('predicted_congestion_level')}%). Allow normal commuter buffer time."
         )
     else:
-        title = f"Relatively Favourable Conditions in {area_name}"
+        title = f"Relatively Smooth Conditions in {area_name}"
         base_msg = (
-            f"Predicted traffic intensity is LOW ({pred.get('predicted_congestion_level')}%) with no guarantee of completely clear roads."
+            f"Expected traffic intensity around {area_name} at {hour:02d}:00 is LOW ({pred.get('predicted_congestion_level')}%), "
+            f"offering smoother travel than rush hours."
         )
 
     return {
@@ -204,6 +210,8 @@ def generate_advisory(
         "calendar_context": cal,
         "calendar_notes": cal_notes,
         "recommended_departure_window": best_win,
+        "alternative_departure_window": hourly_info.get("alternative_departure_window"),
+        "recommendation_reason": hourly_info.get("recommendation_reason"),
         "morning_peak": hourly_info.get("morning_peak"),
         "evening_peak": hourly_info.get("evening_peak"),
         "warnings": warnings,
@@ -212,7 +220,7 @@ def generate_advisory(
         "rules_triggered": rules_fired,
         "reasoning_trace": fc_trace,
         "backward_chaining": bc_alt,
-        "source": f"{pred.get('model_name')} ({pred.get('model_version')}) + Forward-Chaining KB",
+        "source": "TraffiQ Bengaluru Forecast & Travel Guidance",
         "limitations": pred.get("limitations", []),
         "timestamp": datetime.now().isoformat(),
     }
@@ -278,8 +286,7 @@ def answer_natural_query(city_id: str, question: str, date_str: str | None = Non
     elif any(k in q_low for k in ["why", "explain", "reason"]):
         answer = (
             f"{adv['title']}. {adv['explanation']} "
-            f"Forward-chaining rules fired: {', '.join(adv['rules_triggered'])}. "
-            f"Note: ML predictions reflect historical statistical patterns rather than proven causal guarantees."
+            f"Predictions reflect historical Bengaluru traffic patterns and calendar/incident factors rather than live guarantees."
         )
     else:
         answer = f"{adv['title']}. {adv['explanation']}"

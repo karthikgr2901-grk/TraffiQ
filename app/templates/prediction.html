@@ -3,8 +3,8 @@
 <div class="tq-page">
   <div class="tq-page-header">
     <div>
-      <h1 class="tq-page-title">Traffic Prediction &amp; Classification</h1>
-      <p class="tq-page-subtitle">Generate city-specific Machine Learning predictions with historical baselines, uncertainty bounds, and explainability.</p>
+      <h1 class="tq-page-title">Bengaluru Traffic Forecast</h1>
+      <p class="tq-page-subtitle">Generate area and corridor forecasts with historical comparisons, uncertainty margins, and practical travel advice.</p>
     </div>
     <div class="tq-seg-tabs">
       <a href="{{ url_for('pages.prediction') }}" class="tq-seg-tab active">ML Prediction</a>
@@ -65,8 +65,8 @@
         <div class="tq-notice">Select inputs and click Generate ML Prediction to inspect model output.</div>
       </div>
       <div class="tq-section">
-        <div class="tq-section-title"><span>Global Feature Importance &amp; Limitations</span></div>
-        <div id="prExplainBox" class="tq-notice">Model feature attributions and dataset limitations will appear here.</div>
+        <div class="tq-section-title"><span>Travel Guidance &amp; Scope</span></div>
+        <div id="prExplainBox" class="tq-notice">Recommended departure times, commuter guidance, and forecast scope will appear here.</div>
       </div>
     </div>
   </div>
@@ -106,42 +106,52 @@
     const box = document.getElementById('prResultCard');
     box.innerHTML = TraffiQ.skeletonHtml(5);
     try {
-      const pred = await TraffiQ.apiFetch('/api/predict', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          city_id: cityId,
-          area_name: prArea.value,
-          road_name: prRoad.value || null,
-          date: document.getElementById('prDate').value,
-          hour: parseInt(document.getElementById('prHour').value, 10),
-          weather: document.getElementById('prWeather').value,
-          roadwork: document.getElementById('prRoadwork').value,
+      const payload = {
+        city_id: cityId,
+        area_name: prArea.value,
+        road_name: prRoad.value || null,
+        date: document.getElementById('prDate').value,
+        hour: parseInt(document.getElementById('prHour').value, 10),
+        weather: document.getElementById('prWeather').value,
+        roadwork: document.getElementById('prRoadwork').value,
+      };
+      const [pred, adv] = await Promise.all([
+        TraffiQ.apiFetch('/api/predict', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
         }),
-      });
+        TraffiQ.apiFetch('/api/advisor', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        }),
+      ]);
       const hist = pred.historical_summary || {};
       const cal = pred.calendar || {};
       box.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
           <div>
             <h2 style="margin:0;font-size:18px;">${TraffiQ.escapeHtml(pred.area_name)} ${pred.road_name ? '— ' + TraffiQ.escapeHtml(pred.road_name) : ''}</h2>
-            <div style="font-size:12px;color:#52636D;">${TraffiQ.escapeHtml(pred.data_status)}</div>
+            <div style="font-size:12px;color:#526875;">${TraffiQ.escapeHtml(cal.day_name || '')}${cal.is_holiday ? ' — ' + TraffiQ.escapeHtml(cal.holiday_name) : ''}${cal.is_long_weekend ? ' (Long Weekend)' : ''}</div>
           </div>
           ${TraffiQ.badgeHtml(pred.category)}
         </div>
         <div class="tq-kpi-row" style="margin-bottom:12px;">
-          <div class="tq-kpi"><div class="tq-kpi-label">Predicted Congestion</div><div class="tq-kpi-value">${pred.predicted_congestion_level}%</div><div class="tq-kpi-note">P80 Error Margin: +/- ${pred.uncertainty_p80 ?? pred.uncertainty_p80_kmph ?? 'N/A'}</div></div>
-          <div class="tq-kpi"><div class="tq-kpi-label">${pred.predicted_traffic_volume ? 'Predicted Volume' : 'Predicted Speed'}</div><div class="tq-kpi-value">${pred.predicted_traffic_volume ? pred.predicted_traffic_volume.toLocaleString() + '/day' : (pred.predicted_speed_kmph + ' km/h')}</div></div>
+          <div class="tq-kpi"><div class="tq-kpi-label">Predicted Congestion</div><div class="tq-kpi-value">${pred.predicted_congestion_level}%</div><div class="tq-kpi-note">Confidence Margin: +/- ${pred.uncertainty_p80 ?? 'N/A'}%</div></div>
+          <div class="tq-kpi"><div class="tq-kpi-label">Typical Daily Volume</div><div class="tq-kpi-value">${pred.predicted_traffic_volume ? pred.predicted_traffic_volume.toLocaleString() + '/day' : 'N/A'}</div></div>
           <div class="tq-kpi"><div class="tq-kpi-label">Historical Mean</div><div class="tq-kpi-value">${hist.mean_congestion ?? hist.typical_congestion_pct ?? 'N/A'}%</div></div>
-          <div class="tq-kpi"><div class="tq-kpi-label">Calendar Context</div><div class="tq-kpi-value" style="font-size:14px;">${TraffiQ.escapeHtml(cal.day_name || '')}${cal.is_holiday ? ' (Holiday)' : ''}${cal.is_long_weekend ? ' (Long Wknd)' : ''}</div></div>
+          <div class="tq-kpi"><div class="tq-kpi-label">Best Departure Window</div><div class="tq-kpi-value" style="font-size:15px;color:#29956A;">${TraffiQ.escapeHtml(adv.recommended_departure_window || 'N/A')}</div></div>
         </div>
-        ${(pred.relevant_incidents || []).length ? `<div class="tq-notice tq-notice-warn"><strong>Active Incidents Nearby (${pred.relevant_incidents.length}):</strong> ${pred.relevant_incidents.map(i => TraffiQ.escapeHtml(i.title)).join('; ')}</div>` : '<div class="tq-notice">No active verified incidents overlapping this area.</div>'}
+        ${(pred.relevant_incidents || []).length ? `<div class="tq-notice tq-notice-warn"><strong>Active Alerts Nearby (${pred.relevant_incidents.length}):</strong> ${pred.relevant_incidents.map(i => TraffiQ.escapeHtml(i.title)).join('; ')}</div>` : '<div class="tq-notice">No active verified incidents overlapping this corridor on the selected date.</div>'}
       `;
 
       const lims = pred.limitations || [];
       document.getElementById('prExplainBox').innerHTML = `
-        <p style="margin:0 0 8px;"><strong>Model:</strong> ${TraffiQ.escapeHtml(pred.model_name)} (${TraffiQ.escapeHtml(pred.model_version)})</p>
-        <ul style="margin:0;padding-left:18px;font-size:12.5px;">${lims.map(l => `<li>${TraffiQ.escapeHtml(l)}</li>`).join('')}</ul>
+        <p style="margin:0 0 8px;"><strong>Recommended Guidance:</strong> ${TraffiQ.escapeHtml(adv.recommendation_reason || adv.explanation || '')}</p>
+        ${adv.alternative_departure_window ? `<p style="margin:0 0 8px;font-size:12.5px;"><strong>Alternative Departure Window:</strong> ${TraffiQ.escapeHtml(adv.alternative_departure_window)}</p>` : ''}
+        ${(adv.recommended_actions || []).length ? `<ul style="margin:0 0 8px;padding-left:18px;font-size:12.5px;">${adv.recommended_actions.map(a => `<li>${TraffiQ.escapeHtml(a)}</li>`).join('')}</ul>` : ''}
+        <ul style="margin:0;padding-left:18px;font-size:12px;color:#526875;">${lims.map(l => `<li>${TraffiQ.escapeHtml(l)}</li>`).join('')}</ul>
       `;
     } catch (err) {
       box.innerHTML = `<div class="tq-notice tq-notice-error">${TraffiQ.escapeHtml(err.message)}</div>`;

@@ -23,12 +23,25 @@ class TestCorePagesAndAPIs(unittest.TestCase):
     def test_all_public_pages_render_200(self):
         routes = [
             "/", "/map", "/prediction", "/journey", "/peak-hours",
-            "/calendar", "/feed", "/news", "/analytics", "/advisor",
-            "/management", "/models", "/about", "/admin/login", "/privacy", "/terms",
+            "/calendar", "/feed", "/news", "/about", "/admin/login", "/privacy", "/terms",
         ]
         for r in routes:
             resp = self.client.get(r)
             self.assertEqual(resp.status_code, 200, f"Page {r} failed with {resp.status_code}")
+
+        # Removed standalone AI/Analytics/Models pages cleanly redirect
+        for removed in ["/analytics", "/advisor", "/management", "/models"]:
+            resp_rm = self.client.get(removed)
+            self.assertEqual(resp_rm.status_code, 302, f"Removed page {removed} expected 302, got {resp_rm.status_code}")
+
+        # Verify 5-tab Bengaluru-only navigation on home page
+        home_html = self.client.get("/").get_data(as_text=True)
+        for label in ["Control Map", "Forecast &amp; Calendar", "Journey Planner", "Alerts &amp; Feeds", "About TraffiQ"]:
+            self.assertIn(label, home_html)
+        self.assertIn("Bengaluru, Karnataka", home_html)
+        self.assertNotIn("AI &amp; Analytics", home_html)
+        self.assertNotIn("Models &amp; Info", home_html)
+        self.assertNotIn("globalCitySelect", home_html)
 
         # /admin requires authentication -> redirects to /admin/login
         resp_admin = self.client.get("/admin")
@@ -49,8 +62,7 @@ class TestCorePagesAndAPIs(unittest.TestCase):
 
         pages = [
             "/", "/map", "/prediction", "/journey", "/peak-hours",
-            "/calendar", "/feed", "/news", "/analytics", "/advisor",
-            "/management", "/models", "/about", "/admin/login", "/privacy", "/terms",
+            "/calendar", "/feed", "/news", "/about", "/admin/login", "/privacy", "/terms",
         ]
         for p in pages:
             html = self.client.get(p).get_data(as_text=True)
@@ -60,24 +72,23 @@ class TestCorePagesAndAPIs(unittest.TestCase):
                     f"Page {p} references missing DOM id '{eid}'",
                 )
 
-    def test_multi_city_endpoints_and_predictions(self):
+    def test_bengaluru_only_public_cities_and_predictions(self):
         cities_resp = self.client.get("/api/cities")
         self.assertEqual(cities_resp.status_code, 200)
         cities = cities_resp.get_json()["cities"]
-        self.assertGreaterEqual(len(cities), 6)
+        self.assertEqual(len(cities), 1)
         self.assertEqual(cities[0]["id"], "bengaluru")
 
-        for cid in ["bengaluru", "chennai", "delhi", "hyderabad", "mumbai", "pune"]:
-            locs = self.client.get(f"/api/cities/{cid}/locations?limit=5").get_json()["locations"]
-            self.assertGreater(len(locs), 0)
-            first_area = locs[0]["name"]
-            pred = self.client.post("/api/predict", json={
-                "city_id": cid, "area_name": first_area, "date": "2026-11-30", "hour": 9
-            })
-            self.assertEqual(pred.status_code, 200, f"Predict failed for {cid}: {pred.get_json()}")
-            pdata = pred.get_json()
-            self.assertEqual(pdata["city_id"], cid)
-            self.assertIn(pdata["category"], {"LOW", "NEUTRAL", "HIGH"})
+        locs = self.client.get("/api/cities/bengaluru/locations?limit=5").get_json()["locations"]
+        self.assertGreater(len(locs), 0)
+        first_area = locs[0]["name"]
+        pred = self.client.post("/api/predict", json={
+            "city_id": "bengaluru", "area_name": first_area, "date": "2026-11-30", "hour": 9
+        })
+        self.assertEqual(pred.status_code, 200, f"Predict failed: {pred.get_json()}")
+        pdata = pred.get_json()
+        self.assertEqual(pdata["city_id"], "bengaluru")
+        self.assertIn(pdata["category"], {"LOW", "NEUTRAL", "HIGH"})
 
     def test_analytics_and_csv_export(self):
         r1 = self.client.get("/api/analytics/summary?city_id=bengaluru")

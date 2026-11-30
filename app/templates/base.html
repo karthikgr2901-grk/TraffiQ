@@ -43,24 +43,21 @@
     </a>
 
     <div class="tq-top-controls">
-      <label for="globalCitySelect" style="position:absolute;left:-9999px;">Select City</label>
-      <select id="globalCitySelect" class="tq-top-select" aria-label="Select City">
-        {% for c in cities %}
-          <option value="{{ c.id }}">{{ c.name }} ({{ c.region }})</option>
-        {% endfor %}
-      </select>
+      <span class="tq-city-pill" aria-label="Supported City">
+        <span class="tq-status-dot" aria-hidden="true"></span>
+        Bengaluru, Karnataka
+      </span>
 
       {% if active_page != 'admin' %}
       <div class="tq-search-wrap">
-        <input id="globalLocationSearch" class="tq-top-input" type="search" placeholder="Search area, road, or corridor..." aria-label="Search area or corridor">
+        <input id="globalLocationSearch" class="tq-top-input" type="search" placeholder="Search Bengaluru area, road, or corridor..." aria-label="Search Bengaluru area or corridor">
         <div id="globalSearchResults" class="tq-search-dropdown" role="listbox"></div>
       </div>
       {% endif %}
     </div>
 
     <div class="tq-top-actions">
-      <span class="tq-status-pill" title="ML Forecast & Historical Analytics Active">
-        <span class="tq-status-dot" aria-hidden="true"></span>
+      <span class="tq-status-pill" title="Bengaluru Traffic Intelligence Active (IST)">
         <span id="globalTimeContext" class="tabular">IST</span>
       </span>
       {% if is_admin %}
@@ -76,8 +73,7 @@
     <a class="tq-nav-item {% if active_page in ['prediction', 'peak_hours', 'calendar'] %}active{% endif %}" href="{{ url_for('pages.prediction') }}">Forecast &amp; Calendar</a>
     <a class="tq-nav-item {% if active_page == 'journey' %}active{% endif %}" href="{{ url_for('pages.journey') }}">Journey Planner</a>
     <a class="tq-nav-item {% if active_page in ['news', 'feed'] %}active{% endif %}" href="{{ url_for('pages.traffic_news') }}">Alerts &amp; Feeds</a>
-    <a class="tq-nav-item {% if active_page in ['advisor', 'analytics', 'management'] %}active{% endif %}" href="{{ url_for('pages.advisor') }}">AI &amp; Analytics</a>
-    <a class="tq-nav-item {% if active_page in ['models', 'about'] %}active{% endif %}" href="{{ url_for('pages.models_info') }}">Models &amp; Info</a>
+    <a class="tq-nav-item {% if active_page in ['about', 'privacy', 'terms'] %}active{% endif %}" href="{{ url_for('pages.about') }}">About TraffiQ</a>
   </nav>
 
   <main>
@@ -87,12 +83,12 @@
   {% block footer %}
   <footer class="tq-footer">
     <div>
-      <strong>TraffiQ</strong> — Multi-City Predictive Traffic Intelligence &amp; Travel Guidance. Predictions are statistical estimates from historical data, not guaranteed road conditions.
+      <strong>TraffiQ</strong> — Bengaluru AI-Powered Traffic Prediction, Travel Guidance &amp; Congestion Management. Predictions are statistical estimates from historical Bengaluru data, not guaranteed road conditions.
     </div>
     <div style="display:flex;gap:14px;">
       <a href="{{ url_for('pages.privacy') }}">Privacy Policy</a>
       <a href="{{ url_for('pages.terms') }}">Terms of Use</a>
-      <a href="{{ url_for('pages.about') }}">About</a>
+      <a href="{{ url_for('pages.about') }}">About TraffiQ</a>
     </div>
   </footer>
   {% endblock %}

@@ -1,23 +1,22 @@
-# TraffiQ — An AI-Powered Multi-City Traffic Prediction, Intelligent Travel Guidance and Congestion Management System
+# TraffiQ — An AI-Powered Bengaluru Traffic Prediction, Travel Guidance and Congestion Management System
 
 **Tagline:** *Smart Traffic. Smarter Decisions.*  
 **Meaning:** Traffic + Intelligence Quotient.
 
-TraffiQ is a map-centric urban mobility intelligence platform built with Python, Flask, Scikit-learn, SQLite, Leaflet.js, and Chart.js. It combines **Historical Machine Learning Intelligence**, **Regional Calendar & Holiday Intelligence**, and **Administrator-Verified Incident & Official Feed Intelligence** across multiple Indian cities.
+TraffiQ is a map-centric urban mobility intelligence platform for **Bengaluru, Karnataka** built with Python, Flask, Scikit-learn, SQLite, Leaflet.js, and Chart.js. It combines **Historical Machine Learning Intelligence**, **Karnataka Calendar & Holiday Intelligence**, **Multimodal Route Planning**, and **Administrator-Verified Incident & Official Feed Intelligence** behind a streamlined Liquid Glass interface.
 
 ---
 
 ## Key Features
 
-- **Map-First Operational Control Centre (`/`)**: 3-panel layout featuring city selector, global location search, interactive map layers (area predictions, BTP congestion hotspots, verified incidents, optional licensed satellite layer), hourly curves, and AI recommendations.
-- **Multi-City Architecture**: Initially supports **Bengaluru** (daily Kaggle dataset + 558 Bengaluru Traffic Police 168-hour junction profiles) alongside **Chennai, Delhi, Hyderabad, Mumbai, and Pune** (hourly corridor segment speed profiles), plus an administrator workflow to register and validate additional cities.
-- **Evaluated Machine Learning Pipeline (`ml/`)**: Chronological and spatial group-aware splitting, baseline benchmarking, hyperparameter tuning (`RandomizedSearchCV` with `TimeSeriesSplit`), model selection by validation error, K-Means hotspot clustering (Silhouette-evaluated), and versioned model artifacts with rollback.
-- **Multimodal Smart Journey Planner (`/journey`)**: Configurable Nominatim + dataset geocoding, OSRM road routing (`car`, `walking`, `cycling`), explicit rejection of unsupported profiles (`motorcycle` is never relabelled from car routing), honest GTFS/OpenTripPlanner availability checks for `bus`/`metro`, incident proximity warnings, and documented scoring.
-- **Peak Hours & Intelligent Traffic Calendar (`/peak-hours`, `/calendar`)**: Area-specific 24-hour profiles, best departure window identification, verified Indian state public holidays (`python-holidays`), and long-weekend detection.
-- **Official Traffic Feed & Verified News (`/feed`, `/news`)**: Official municipal police & transit portal registry, RSS/Atom support with SSRF guards, curated official posts, feed-to-incident conversion, and full incident lifecycle management.
-- **Explainable AI Traffic Advisor (`/advisor`)**: Grounded 12-rule decision engine + natural-language Q&A backed directly by trained models, analytics, calendar flags, and verified incidents.
-- **Traffic Department Management Dashboard (`/management`) & Data/Models Transparency (`/models`)**: Hotspot cluster summaries, model comparison tables, data quality reports, and CSV export.
-- **Secure Single-Administrator Portal (`/admin`, `/admin/login`)**: Protected by a single administrator account, `scrypt` password hashes, CSRF tokens, sliding-window login rate limiting, SSRF URL validation, XSS sanitization, and audit logs.
+- **5-Tab Streamlined Public Navigation + Upper-Right Admin Access**:
+  1. **Control Map (`/`)**: 3-panel Liquid Glass workspace featuring interactive Bengaluru map layers (area predictions, BTP congestion hotspots, verified alerts, optional licensed satellite layer), Travel Period Best Time selection, hourly forecast chart, and commuter-friendly guidance.
+  2. **Forecast & Calendar (`/prediction`, `/peak-hours`, `/calendar`)**: Bengaluru area & road predictions (`LOW`, `NEUTRAL`, `HIGH`), period-aware Best Time optimization (`All Day`, `Morning`, `Afternoon`, `Evening`, `Custom`) with IST elapsed-hour exclusion, Karnataka DPAR 2026 holiday detection, and long-weekend forecasting.
+  3. **Journey Planner (`/journey`)**: Configurable Nominatim + Bengaluru dataset geocoding, mode-specific FOSSGIS OSRM road routing (`car`, `walking`, `cycling`), BMRCL Namma Metro graph search (`A*`/`Dijkstra`/`BFS`), BMTC bus route lookup, explicit `unsupported` reporting for motorcycle without car-route relabelling, and incident warnings.
+  4. **Alerts & Feeds (`/news`, `/feed`)**: Administrator-verified Bengaluru traffic alerts with images, external source links, automatic expiry/cleanup, and official Bengaluru Police / BMRCL / BMTC feeds.
+  5. **About TraffiQ (`/about`)**: Project purpose, how TraffiQ works, Bengaluru dataset acknowledgements, documented limitations, Privacy Policy (`/privacy`), and Terms of Use (`/terms`).
+- **Backend AI & ML Pipeline (`ml/`, `app/ai/`)**: Chronological & spatial group-aware splitting (`v1.0.0` + `v1.1.0` with `ExtraTreesRegressor`, `HistGradientBoostingRegressor`, `RandomForestRegressor`, `GradientBoostingRegressor`, `Ridge`, `RoadMeanBaseline`, holiday-feature ablation, K-Means hotspot clustering, Knowledge Base + Forward/Backward Chaining + BFS/Dijkstra/A*).
+- **Secure Single-Administrator Portal (`/admin`, `/admin/login`)**: Protected by a single administrator account, `scrypt` password hashes, CSRF tokens, sliding-window login rate limiting, SSRF URL validation, XSS sanitization, and audit logs. Cities are automatically scoped to Bengaluru.
 
 ---
 

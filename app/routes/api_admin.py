@@ -181,6 +181,9 @@ def admin_create_incident():
     else:
         data = request.get_json(silent=True) or {}
         image_file = None
+    data.setdefault("city_id", "bengaluru")
+    if not str(data.get("city_id") or "").strip():
+        data["city_id"] = "bengaluru"
     try:
         inc = create_incident(data, session["admin_user_id"], session["admin_username"], image_file=image_file)
         return jsonify({"ok": True, "incident": inc}), 201
@@ -198,6 +201,9 @@ def admin_update_news(inc_id: int):
     else:
         data = request.get_json(silent=True) or {}
         image_file = None
+    data.setdefault("city_id", "bengaluru")
+    if not str(data.get("city_id") or "").strip():
+        data["city_id"] = "bengaluru"
     try:
         inc = update_incident(inc_id, data, session["admin_user_id"], session["admin_username"], image_file=image_file)
         return jsonify({"ok": True, "incident": inc})

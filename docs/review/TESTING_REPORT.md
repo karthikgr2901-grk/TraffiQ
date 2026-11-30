@@ -1,31 +1,21 @@
-# TraffiQ — Comprehensive Testing Report (2026-11-29)
+# TraffiQ — Comprehensive Testing Report (Updated 2026-11-30)
 
 Command executed:
 ```powershell
 python -m unittest discover -s tests -v
 ```
-Result: **28 / 28 tests passed (`13.797s`, 0 failures, 0 errors)**.
+Result: **33 / 33 tests passed (`9.632s`, 0 failures, 0 errors)**.
 
-| Test ID | Module | Test Input / Scenario | Expected Result | Actual Result | Pass / Fail |
-|---|---|---|---|---|---|
-| T01 | `test_datasets_ml` | Inspect `dataset_inspection_report.json` | All 7 datasets present | All 7 keys verified | **Pass** |
-| T02 | `test_datasets_ml` | Load ML model registry & `feature_schema` | All 6 cities registered; zero target leakage | 6 cities verified; no forbidden targets | **Pass** |
-| T03 | `test_datasets_ml` | Predict `Koramangala` on `2026-08-15`; invalid area | Valid category & holiday flag; `ValueError` on invalid | Passed | **Pass** |
-| T04 | `test_datasets_ml` | Hotspot K-Means report check | 558 junctions, Silhouette > 0.2 | `558` junctions, Silhouette `0.4711` | **Pass** |
-| T05 | `test_api_core` | Render all 16 public HTML pages + `/admin` redirect | HTTP 200 for public, 302 for unauth `/admin` | Passed | **Pass** |
-| T06 | `test_api_core` | Static CSS/JS/SVG assets + DOM ID integrity | All `getElementById` hooks exist in rendered HTML | Passed | **Pass** |
-| T07 | `test_api_core` | Predict across all 6 active cities + CSV export | Valid city-isolated predictions & CSV download | Passed | **Pass** |
-| T08 | `test_calendar_advisor` | Republic Day `2026-01-26` & Karnataka DPAR `2026-11-27` | Both detected as holidays & 3-day long weekends | `is_long_weekend=True, len=3` | **Pass** |
-| T09 | `test_calendar_advisor` | Leap-year calendar `2024-02` & advisor Q&A | 29 days; forward-chaining rules `R01`, `R07`, `R11` | Passed | **Pass** |
-| T10 | `test_ai_knowledge_search` | Forward chaining `R12` closure overrides `LOW` | `R12`, `R04` fired; `R09` suppressed; priority 1 | Passed | **Pass** |
-| T11 | `test_ai_knowledge_search` | Backward chaining goal proof | `is_suitable_alternative_available` proven | Passed | **Pass** |
-| T12 | `test_ai_knowledge_search` | BFS, Dijkstra, A* on toy graph + BMRCL 88-station graph | Optimal path via Majestic & RV Road; unreachable handled | Passed | **Pass** |
-| T13 | `test_ai_knowledge_search` | BMTC route search (Indiranagar -> Whitefield) | Genuine BMTC route numbers returned, `duration_min=None` | Passed | **Pass** |
-| T14 | `test_routing_feed_incidents` | Mock 46.5 km/h driving speed returned for walking | Rejected by speed sanity guard (`status='unavailable'`) | Rejected cleanly | **Pass** |
-| T15 | `test_routing_feed_incidents` | Bengaluru Metro ok vs Chennai Metro unavailable | Bengaluru ok; Chennai returns `unavailable` (no leak) | Passed | **Pass** |
-| T16 | `test_routing_feed_incidents` | Motorcycle mode under OSRM + SSRF/XSS guards | `unsupported` mode; `127.0.0.1`/XSS blocked | Passed | **Pass** |
-| T17 | `test_admin_security` | Single-admin setup, 2nd enroll blocked (`403`), CSRF (`403`) | Single admin enforced; CSRF & auth guarded | Passed | **Pass** |
-| T18 | `test_admin_security` | Pillow PNG upload, invalid file (`400`), IST expiry & cleanup | Scheduled before start, active during, deleted + image unlinked at expiry | Passed | **Pass** |
+| Test Suite | Tests | Scope Verified | Status |
+|---|---:|---|---|
+| `tests/test_datasets_ml.py` | 6 | 7 preserved datasets, Bengaluru `v1.0.0`/`v1.1.0` rollback, leak-free `feature_schema`, `ExtraTreesRegressor` & `holiday_ablation`, K-Means Silhouette `0.4711` | **Pass** |
+| `tests/test_api_core.py` | 5 | 5-tab Bengaluru-only UI routes (`200`), removed routes redirect (`302`), static assets & DOM IDs, `/api/cities` (`bengaluru` only), unknown city `404`/`400` | **Pass** |
+| `tests/test_best_time_and_refinement.py` | 5 | Area & period-specific Best Time (`Whitefield` `13:00 - 15:00` vs `M.G. Road` `08:00 - 10:00`), IST elapsed-hour exclusion, unified map/chart/prediction categories, incident cache invalidation, clean commuter copy | **Pass** |
+| `tests/test_ai_knowledge_search.py` | 5 | Forward chaining priority (`R12`), Backward chaining proof, BMRCL 88-station `BFS`/`Dijkstra`/`A*`, BMTC 8,428-route lookup | **Pass** |
+| `tests/test_calendar_advisor.py` | 3 | Republic Day & Karnataka DPAR 2026 holidays + 3-day long weekend, leap-year calendar `2024-02`, grounded Q&A | **Pass** |
+| `tests/test_routing_feed_incidents.py` | 6 | Dataset geocoding, OSRM walking-speed sanity guard (`46.5 km/h` rejected), BMRCL Metro vs Chennai isolation, `motorcycle` `unsupported`, SSRF/XSS guards | **Pass** |
+| `tests/test_admin_security.py` | 3 | Single-admin auth, CSRF `403`, Pillow JPEG/PNG/WebP upload, `Asia/Kolkata` auto-expiry & orphaned image cleanup, audit log | **Pass** |
 
-## Remaining Environment Notes
-- Automated headless Chrome (`chrome_devtools`) could not attach earlier because Chrome remote debugging (`DevToolsActivePort`) was not active on the host. Live external FOSSGIS OSRM mode comparison is verified separately via Python network integration check.
+## Live Verification Notes
+- **Live Server & External Routing**: Verified live against `http://127.0.0.1:5000` (`/api/cities`, `/api/predict/best-time`, `/api/journey/plan` with FOSSGIS OSRM, all HTML routes HTTP 200 with zero `globalCitySelect`).
+- **Chrome DevTools QA**: Blocked by host environment (`Could not find DevToolsActivePort` at `C:\Users\Karthik G R\AppData\Local\Google\Chrome\User Data\DevToolsActivePort`).

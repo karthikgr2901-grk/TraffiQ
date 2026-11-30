@@ -14,9 +14,9 @@
   </div>
 
   <div class="tq-section" style="margin-bottom:14px;">
-    <form id="pkForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end;">
+    <form id="pkForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end;">
       <div class="tq-form-group" style="margin-bottom:0;">
-        <label class="tq-label" for="pkArea">Area / Corridor</label>
+        <label class="tq-label" for="pkArea">Bengaluru Area</label>
         <select id="pkArea" class="tq-select"></select>
       </div>
       <div class="tq-form-group" style="margin-bottom:0;">
@@ -24,10 +24,20 @@
         <input id="pkDate" type="date" class="tq-input">
       </div>
       <div class="tq-form-group" style="margin-bottom:0;">
+        <label class="tq-label" for="pkPeriod">Travel Period</label>
+        <select id="pkPeriod" class="tq-select">
+          <option value="all_day" selected>All Day (08:00 - 21:00)</option>
+          <option value="morning">Morning (06:00 - 11:00)</option>
+          <option value="afternoon">Afternoon (12:00 - 16:00)</option>
+          <option value="evening">Evening (17:00 - 22:00)</option>
+          <option value="custom">Custom Time Range</option>
+        </select>
+      </div>
+      <div class="tq-form-group" style="margin-bottom:0;">
         <label class="tq-label" for="pkStart">Earliest Departure</label>
         <select id="pkStart" class="tq-select">
           {% for h in range(24) %}
-            <option value="{{ h }}" {% if h == 6 %}selected{% endif %}>{{ "%02d:00"|format(h) }}</option>
+            <option value="{{ h }}" {% if h == 8 %}selected{% endif %}>{{ "%02d:00"|format(h) }}</option>
           {% endfor %}
         </select>
       </div>
@@ -35,11 +45,11 @@
         <label class="tq-label" for="pkEnd">Latest Departure</label>
         <select id="pkEnd" class="tq-select">
           {% for h in range(24) %}
-            <option value="{{ h }}" {% if h == 22 %}selected{% endif %}>{{ "%02d:00"|format(h) }}</option>
+            <option value="{{ h }}" {% if h == 21 %}selected{% endif %}>{{ "%02d:00"|format(h) }}</option>
           {% endfor %}
         </select>
       </div>
-      <button type="submit" class="tq-btn tq-btn-primary">Analyze Peak Hours</button>
+      <button type="submit" class="tq-btn tq-btn-primary">Find Best Time</button>
     </form>
   </div>
 
@@ -80,24 +90,29 @@
 
   async function runAnalysis() {
     const cityId = TraffiQ.getSelectedCity();
+    const period = document.getElementById('pkPeriod').value;
+    const payload = {
+      city_id: cityId,
+      area_name: pkArea.value,
+      date: document.getElementById('pkDate').value,
+      period,
+    };
+    if (period === 'custom') {
+      payload.start_hour = parseInt(document.getElementById('pkStart').value, 10);
+      payload.end_hour = parseInt(document.getElementById('pkEnd').value, 10);
+    }
     const res = await TraffiQ.apiFetch('/api/predict/best-time', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        city_id: cityId,
-        area_name: pkArea.value,
-        date: document.getElementById('pkDate').value,
-        start_hour: parseInt(document.getElementById('pkStart').value, 10),
-        end_hour: parseInt(document.getElementById('pkEnd').value, 10),
-      }),
+      body: JSON.stringify(payload),
     });
     document.getElementById('pkMetricLabel').textContent = res.metric_label;
-    document.getElementById('pkNote').textContent = res.granularity_note;
+    document.getElementById('pkNote').innerHTML = `<strong>Recommendation Summary:</strong> ${TraffiQ.escapeHtml(res.recommendation_reason || res.granularity_note)}`;
     document.getElementById('pkKpis').innerHTML = `
-      <div class="tq-kpi"><div class="tq-kpi-label">Recommended Window</div><div class="tq-kpi-value" style="color:#33865B;">${TraffiQ.escapeHtml(res.recommended_departure_window)}</div></div>
+      <div class="tq-kpi"><div class="tq-kpi-label">Best Departure Window</div><div class="tq-kpi-value" style="color:#29956A;">${TraffiQ.escapeHtml(res.recommended_departure_window)}</div>${res.alternative_departure_window ? `<div class="tq-kpi-note">Backup: ${TraffiQ.escapeHtml(res.alternative_departure_window)}</div>` : ''}</div>
       <div class="tq-kpi"><div class="tq-kpi-label">Morning Peak</div><div class="tq-kpi-value">${res.morning_peak.label} (${res.morning_peak.score}%)</div></div>
       <div class="tq-kpi"><div class="tq-kpi-label">Evening Peak</div><div class="tq-kpi-value">${res.evening_peak.label} (${res.evening_peak.score}%)</div></div>
-      <div class="tq-kpi"><div class="tq-kpi-label">Lowest Slot in Range</div><div class="tq-kpi-value">${res.lowest_period.label} (${res.lowest_period.score}%)</div></div>
+      <div class="tq-kpi"><div class="tq-kpi-label">Clearest Selected Hour</div><div class="tq-kpi-value">${res.lowest_period.label} (${res.lowest_period.score}%)</div></div>
     `;
     const hrs = res.hourly || [];
     TraffiQCharts.renderBarOrLine('pkChart', hrs.map(h => h.label), hrs.map(h => h.score), {
@@ -110,12 +125,25 @@
         <td><strong>${h.label}</strong></td>
         <td>${TraffiQ.badgeHtml(h.category)}</td>
         <td>${h.score}%</td>
-        <td>${h.predicted_speed_kmph ? h.predicted_speed_kmph + ' km/h' : '-'}</td>
+        <td>${h.hourly_jam_share_pct !== null && h.hourly_jam_share_pct !== undefined ? h.hourly_jam_share_pct + '% jam' : (h.predicted_speed_kmph ? h.predicted_speed_kmph + ' km/h' : '-')}</td>
       </tr>
     `).join('');
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    const periodMap = { all_day: [8, 21], morning: [6, 11], afternoon: [12, 16], evening: [17, 22] };
+    const pkPeriod = document.getElementById('pkPeriod');
+    const pkStart = document.getElementById('pkStart');
+    const pkEnd = document.getElementById('pkEnd');
+    pkPeriod.addEventListener('change', () => {
+      const bounds = periodMap[pkPeriod.value];
+      if (bounds) {
+        pkStart.value = String(bounds[0]);
+        pkEnd.value = String(bounds[1]);
+      }
+      runAnalysis();
+    });
+    [pkStart, pkEnd].forEach(el => el.addEventListener('change', () => { pkPeriod.value = 'custom'; }));
     loadCityAreas();
     document.getElementById('pkForm').addEventListener('submit', (e) => { e.preventDefault(); runAnalysis(); });
     window.addEventListener('traffiq:city-changed', loadCityAreas);

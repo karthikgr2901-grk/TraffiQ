@@ -1,21 +1,23 @@
-"""HTML Page routes serving all 17 required TraffiQ pages."""
+"""HTML Page routes serving TraffiQ's streamlined Bengaluru public interface and Administrator Portal."""
 from __future__ import annotations
 
 from flask import Blueprint, redirect, render_template, session, url_for
 
 from app.security import get_csrf_token
 from app.services.admin_service import has_admin_account
-from app.services.city_service import list_cities
+from app.services.city_service import get_city
 
 
 pages_bp = Blueprint("pages", __name__)
 
 
 def _common_ctx(active_page: str, page_title: str) -> dict:
+    bengaluru = get_city("bengaluru") or {"id": "bengaluru", "name": "Bengaluru", "region": "Karnataka"}
     return {
         "active_page": active_page,
         "page_title": page_title,
-        "cities": list_cities(),
+        "city": bengaluru,
+        "cities": [bengaluru],
         "csrf_token": get_csrf_token(),
         "is_admin": bool(session.get("admin_user_id")),
         "admin_username": session.get("admin_username"),
@@ -64,22 +66,22 @@ def traffic_news():
 
 @pages_bp.get("/analytics")
 def analytics():
-    return render_template("analytics.html", **_common_ctx("analytics", "Traffic Analytics"))
+    return redirect(url_for("pages.overview"))
 
 
 @pages_bp.get("/advisor")
 def advisor():
-    return render_template("advisor.html", **_common_ctx("advisor", "AI Traffic Advisor"))
+    return redirect(url_for("pages.overview"))
 
 
 @pages_bp.get("/management")
 def management():
-    return render_template("management.html", **_common_ctx("management", "Traffic Management Dashboard"))
+    return redirect(url_for("pages.overview"))
 
 
 @pages_bp.get("/models")
 def models_info():
-    return render_template("models_info.html", **_common_ctx("models", "Data & Model Information"))
+    return redirect(url_for("pages.about"))
 
 
 @pages_bp.get("/about")

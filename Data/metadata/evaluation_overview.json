@@ -82,17 +82,18 @@
       "city_id": "bengaluru",
       "models": {
         "bengaluru_daily": {
-          "active_version": "v1.0.0",
+          "active_version": "v1.1.0",
           "available_versions": [
-            "v1.0.0"
+            "v1.0.0",
+            "v1.1.0"
           ],
           "metadata": {
             "city_id": "bengaluru",
             "model_key": "bengaluru_daily",
             "model_name": "RoadMeanBaseline",
-            "version": "v1.0.0",
+            "version": "v1.1.0",
             "dataset_version": "Banglore_traffic_Dataset_v1",
-            "training_date": "2026-11-29T10:05:15.711873+00:00",
+            "training_date": "2026-11-30T05:26:31.847189+00:00",
             "training_period": "2022-01-01 to 2023-10-30",
             "validation_period": "2023-10-30 to 2024-03-18",
             "test_period": "2024-03-18 to 2024-08-09",
@@ -204,21 +205,42 @@
               },
               "RandomForestRegressor": {
                 "val": {
-                  "mae": 15.8366,
-                  "rmse": 20.142,
-                  "mse": 405.7005,
-                  "r2": 0.2355,
+                  "mae": 15.8398,
+                  "rmse": 20.1398,
+                  "mse": 405.611,
+                  "r2": 0.2357,
                   "wape_pct": 19.43
                 },
                 "test": {
-                  "mae": 16.1171,
-                  "rmse": 20.6399,
-                  "mse": 426.0057,
-                  "r2": 0.2521,
-                  "wape_pct": 20.04
+                  "mae": 16.1202,
+                  "rmse": 20.6372,
+                  "mse": 425.894,
+                  "r2": 0.2523,
+                  "wape_pct": 20.05
                 },
                 "best_params": {
-                  "mdl__n_estimators": 60,
+                  "mdl__n_estimators": 80,
+                  "mdl__min_samples_leaf": 30,
+                  "mdl__max_depth": 6
+                }
+              },
+              "ExtraTreesRegressor": {
+                "val": {
+                  "mae": 15.8229,
+                  "rmse": 20.1336,
+                  "mse": 405.3598,
+                  "r2": 0.2362,
+                  "wape_pct": 19.41
+                },
+                "test": {
+                  "mae": 16.1252,
+                  "rmse": 20.7052,
+                  "mse": 428.7059,
+                  "r2": 0.2473,
+                  "wape_pct": 20.05
+                },
+                "best_params": {
+                  "mdl__n_estimators": 80,
                   "mdl__min_samples_leaf": 30,
                   "mdl__max_depth": 6
                 }
@@ -345,6 +367,66 @@
                   ]
                 }
               },
+              "ExtraTreesClassifier": {
+                "val": {
+                  "accuracy": 0.6007,
+                  "balanced_accuracy": 0.5341,
+                  "macro_f1": 0.5186,
+                  "high_precision": 0.8302,
+                  "high_recall": 0.6624,
+                  "labels": [
+                    "LOW",
+                    "NEUTRAL",
+                    "HIGH"
+                  ],
+                  "confusion_matrix": [
+                    [
+                      70,
+                      67,
+                      52
+                    ],
+                    [
+                      63,
+                      168,
+                      64
+                    ],
+                    [
+                      38,
+                      251,
+                      567
+                    ]
+                  ]
+                },
+                "test": {
+                  "accuracy": 0.5861,
+                  "balanced_accuracy": 0.4996,
+                  "macro_f1": 0.4919,
+                  "high_precision": 0.8212,
+                  "high_recall": 0.684,
+                  "labels": [
+                    "LOW",
+                    "NEUTRAL",
+                    "HIGH"
+                  ],
+                  "confusion_matrix": [
+                    [
+                      62,
+                      87,
+                      53
+                    ],
+                    [
+                      84,
+                      159,
+                      70
+                    ],
+                    [
+                      34,
+                      227,
+                      565
+                    ]
+                  ]
+                }
+              },
               "GradientBoostingClassifier": {
                 "val": {
                   "accuracy": 0.6545,
@@ -466,7 +548,87 @@
                 }
               }
             },
-            "selected_classifier": "RandomForestClassifier",
+            "selected_classifier": "ExtraTreesClassifier",
+            "best_ml_regressor": "ExtraTreesRegressor",
+            "holiday_ablation": {
+              "best_ml_with_holidays": {
+                "model_name": "ExtraTreesRegressor",
+                "val": {
+                  "mae": 15.8229,
+                  "rmse": 20.1336,
+                  "mse": 405.3598,
+                  "r2": 0.2362,
+                  "wape_pct": 19.41
+                },
+                "test": {
+                  "mae": 16.1252,
+                  "rmse": 20.7052,
+                  "mse": 428.7059,
+                  "r2": 0.2473,
+                  "wape_pct": 20.05
+                },
+                "test_holiday_slice": {
+                  "mae": 13.744,
+                  "rmse": 17.3372,
+                  "mse": 300.5783,
+                  "r2": 0.3831,
+                  "wape_pct": 16.59
+                },
+                "test_long_weekend_slice": {
+                  "mae": 16.5406,
+                  "rmse": 21.4979,
+                  "mse": 462.1593,
+                  "r2": 0.2253,
+                  "wape_pct": 21.07
+                }
+              },
+              "ridge_without_holidays": {
+                "val": {
+                  "mae": 15.9066,
+                  "rmse": 20.2039,
+                  "mse": 408.1991,
+                  "r2": 0.2308,
+                  "wape_pct": 19.52
+                },
+                "test": {
+                  "mae": 16.061,
+                  "rmse": 20.6264,
+                  "mse": 425.4488,
+                  "r2": 0.2531,
+                  "wape_pct": 19.97
+                },
+                "test_holiday_slice": {
+                  "mae": 13.5801,
+                  "rmse": 17.1247,
+                  "mse": 293.2564,
+                  "r2": 0.3981,
+                  "wape_pct": 16.39
+                }
+              },
+              "extratrees_without_holidays": {
+                "val": {
+                  "mae": 15.8397,
+                  "rmse": 20.1402,
+                  "mse": 405.6282,
+                  "r2": 0.2356,
+                  "wape_pct": 19.43
+                },
+                "test": {
+                  "mae": 16.1386,
+                  "rmse": 20.7111,
+                  "mse": 428.9496,
+                  "r2": 0.2469,
+                  "wape_pct": 20.07
+                },
+                "test_holiday_slice": {
+                  "mae": 13.7568,
+                  "rmse": 17.3651,
+                  "mse": 301.5479,
+                  "r2": 0.3811,
+                  "wape_pct": 16.61
+                }
+              }
+            },
             "volume_model_metrics": {
               "val": {
                 "mae": 8459.6153,
@@ -707,17 +869,18 @@
           }
         },
         "bengaluru_hourly_junctions": {
-          "active_version": "v1.0.0",
+          "active_version": "v1.1.0",
           "available_versions": [
-            "v1.0.0"
+            "v1.0.0",
+            "v1.1.0"
           ],
           "metadata": {
             "city_id": "bengaluru",
             "model_key": "bengaluru_hourly_junctions",
-            "model_name": "RandomForestRegressor",
-            "version": "v1.0.0",
+            "model_name": "HistGradientBoostingRegressor",
+            "version": "v1.1.0",
             "dataset_version": "bengaluru_hotspots_v1",
-            "training_date": "2026-11-29T10:05:23.110605+00:00",
+            "training_date": "2026-11-30T05:27:32.813780+00:00",
             "split_sizes": {
               "train": 65520,
               "val": 14112,
@@ -729,6 +892,8 @@
               "police_station",
               "lat",
               "lon",
+              "dist_cbd_km",
+              "angle_cbd",
               "day_of_week",
               "hour",
               "is_weekend",
@@ -758,68 +923,100 @@
               },
               "Ridge": {
                 "val": {
-                  "mae": 9.1026,
-                  "rmse": 15.4329,
-                  "mse": 238.1758,
-                  "r2": 0.1603,
-                  "wape_pct": 117.93
+                  "mae": 9.0886,
+                  "rmse": 15.414,
+                  "mse": 237.592,
+                  "r2": 0.1623,
+                  "wape_pct": 117.75
                 },
                 "test": {
-                  "mae": 8.5017,
-                  "rmse": 14.0118,
-                  "mse": 196.3295,
-                  "r2": 0.1707,
-                  "wape_pct": 124.5
+                  "mae": 8.5162,
+                  "rmse": 14.0483,
+                  "mse": 197.3551,
+                  "r2": 0.1664,
+                  "wape_pct": 124.72
+                }
+              },
+              "GradientBoostingRegressor": {
+                "val": {
+                  "mae": 8.1164,
+                  "rmse": 14.783,
+                  "mse": 218.5361,
+                  "r2": 0.2295,
+                  "wape_pct": 105.16
+                },
+                "test": {
+                  "mae": 7.495,
+                  "rmse": 13.2418,
+                  "mse": 175.345,
+                  "r2": 0.2594,
+                  "wape_pct": 109.76
                 }
               },
               "HistGradientBoostingRegressor": {
                 "val": {
-                  "mae": 8.31,
-                  "rmse": 16.0058,
-                  "mse": 256.1846,
-                  "r2": 0.0968,
-                  "wape_pct": 107.67
+                  "mae": 8.0678,
+                  "rmse": 15.1626,
+                  "mse": 229.9033,
+                  "r2": 0.1894,
+                  "wape_pct": 104.53
                 },
                 "test": {
-                  "mae": 7.6938,
-                  "rmse": 13.9349,
-                  "mse": 194.1827,
-                  "r2": 0.1798,
-                  "wape_pct": 112.67
+                  "mae": 7.5327,
+                  "rmse": 13.4638,
+                  "mse": 181.2751,
+                  "r2": 0.2343,
+                  "wape_pct": 110.31
                 }
               },
               "RandomForestRegressor": {
                 "val": {
-                  "mae": 8.0305,
-                  "rmse": 15.4847,
-                  "mse": 239.7761,
-                  "r2": 0.1546,
-                  "wape_pct": 104.04
+                  "mae": 8.1018,
+                  "rmse": 15.4265,
+                  "mse": 237.9757,
+                  "r2": 0.161,
+                  "wape_pct": 104.97
                 },
                 "test": {
-                  "mae": 7.179,
-                  "rmse": 13.3548,
-                  "mse": 178.3495,
-                  "r2": 0.2467,
-                  "wape_pct": 105.13
+                  "mae": 7.1521,
+                  "rmse": 13.1701,
+                  "mse": 173.4528,
+                  "r2": 0.2674,
+                  "wape_pct": 104.74
+                }
+              },
+              "ExtraTreesRegressor": {
+                "val": {
+                  "mae": 8.527,
+                  "rmse": 16.3824,
+                  "mse": 268.3838,
+                  "r2": 0.0537,
+                  "wape_pct": 110.48
+                },
+                "test": {
+                  "mae": 7.1154,
+                  "rmse": 13.4924,
+                  "mse": 182.0457,
+                  "r2": 0.2311,
+                  "wape_pct": 104.2
                 }
               }
             },
             "evaluation_metrics": {
-              "mae": 7.179,
-              "rmse": 13.3548,
-              "mse": 178.3495,
-              "r2": 0.2467,
-              "wape_pct": 105.13
+              "mae": 7.5327,
+              "rmse": 13.4638,
+              "mse": 181.2751,
+              "r2": 0.2343,
+              "wape_pct": 110.31
             },
             "validation_metrics": {
-              "mae": 8.0305,
-              "rmse": 15.4847,
-              "mse": 239.7761,
-              "r2": 0.1546,
-              "wape_pct": 104.04
+              "mae": 8.0678,
+              "rmse": 15.1626,
+              "mse": 229.9033,
+              "r2": 0.1894,
+              "wape_pct": 104.53
             },
-            "prediction_interval_p80": 11.65,
+            "prediction_interval_p80": 11.46,
             "forecast_horizon": "Hour-of-week junction congestion profile (0-167)",
             "known_limitations": [
               "Models recurring weekly jam-share patterns from BTP junction profiles; does not contain specific calendar dates or holiday observations."
