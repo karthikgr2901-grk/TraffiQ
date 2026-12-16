@@ -4,7 +4,9 @@ from __future__ import annotations
 import io
 import tempfile
 import unittest
+from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from app import create_app
 
@@ -70,6 +72,11 @@ class TestAdminSecurityAndWorkflows(unittest.TestCase):
         )
         self.assertEqual(ok_login.status_code, 200)
 
+        ist = ZoneInfo("Asia/Kolkata")
+        now_ist = datetime.now(ist)
+        inc_start = (now_ist - timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M")
+        inc_end = (now_ist + timedelta(days=5)).strftime("%Y-%m-%dT%H:%M")
+
         # Create & publish a Road Closure incident in Indiranagar
         inc_resp = self.client.post(
             "/api/admin/incidents",
@@ -84,8 +91,8 @@ class TestAdminSecurityAndWorkflows(unittest.TestCase):
                 "longitude": 77.6407,
                 "severity": "HIGH",
                 "status": "active",
-                "start_datetime": "2026-11-29T06:00",
-                "end_datetime": "2026-12-31T22:00",
+                "start_datetime": inc_start,
+                "end_datetime": inc_end,
                 "description": "Temporary lane closure for structural maintenance.",
                 "source_name": "Bengaluru Traffic Police",
             },
@@ -97,7 +104,7 @@ class TestAdminSecurityAndWorkflows(unittest.TestCase):
         self.assertTrue(any(i["id"] == inc_id for i in active_list))
 
         adv = self.client.post("/api/advisor", json={
-            "city_id": "bengaluru", "area_name": "Indiranagar", "date": "2026-11-30", "hour": 9
+            "city_id": "bengaluru", "area_name": "Indiranagar", "date": now_ist.strftime("%Y-%m-%d"), "hour": 9
         }).get_json()
         self.assertIn("R04", adv["rules_triggered"])
 
@@ -142,9 +149,15 @@ class TestAdminSecurityAndWorkflows(unittest.TestCase):
         self.assertEqual(self.client.get("/api/admin/me").status_code, 401)
 
     def test_news_image_upload_validation_and_automatic_expiry_cleanup(self):
-        from datetime import datetime, timezone
         from PIL import Image
         from app.services.incident_service import cleanup_expired_news, list_incidents
+
+        ist = ZoneInfo("Asia/Kolkata")
+        base_day = (datetime.now(ist) + timedelta(days=2)).date()
+        start_ist = datetime.combine(base_day, time(10, 0), tzinfo=ist)
+        end_ist = datetime.combine(base_day, time(12, 0), tzinfo=ist)
+        start_str = start_ist.strftime("%Y-%m-%dT%H:%M")
+        end_str = end_ist.strftime("%Y-%m-%dT%H:%M")
 
         csrf = self._csrf()
         # Sign in as existing admin1 (created in previous test or create if run standalone)
@@ -171,8 +184,8 @@ class TestAdminSecurityAndWorkflows(unittest.TestCase):
                 "affected_area": "Hebbal",
                 "description": "Test",
                 "severity": "MEDIUM",
-                "start_datetime": "2026-11-29T10:00",
-                "end_datetime": "2026-11-30T10:00",
+                "start_datetime": start_str,
+                "end_datetime": end_str,
                 "image": (io.BytesIO(b"#!/bin/sh\necho hack\n"), "exploit.png"),
             },
             content_type="multipart/form-data",
@@ -186,7 +199,7 @@ class TestAdminSecurityAndWorkflows(unittest.TestCase):
             json={
                 "city_id": "bengaluru", "title": "Invalid Dates", "category": "Road Construction",
                 "affected_area": "Hebbal", "description": "Test", "severity": "MEDIUM",
-                "start_datetime": "2026-11-30T12:00", "end_datetime": "2026-11-30T10:00",
+                "start_datetime": end_str, "end_datetime": start_str,
             },
         )
         self.assertEqual(bad_dt.status_code, 400)
@@ -207,8 +220,8 @@ class TestAdminSecurityAndWorkflows(unittest.TestCase):
                 "affected_road": "Hebbal Flyover",
                 "description": "Scheduled 2-hour inspection.",
                 "severity": "MEDIUM",
-                "start_datetime": "2026-12-01T10:00",
-                "end_datetime": "2026-12-01T12:00",
+                "start_datetime": start_str,
+                "end_datetime": end_str,
                 "source_name": "BTP Advisory",
                 "source_url": "https://btp.gov.in/",
                 "recommended_alt_route": "Use Outer Ring Road service lane",
@@ -224,18 +237,18 @@ class TestAdminSecurityAndWorkflows(unittest.TestCase):
         self.assertTrue(img_disk.exists())
 
         with self.app.app_context():
-            # 1) Before start (09:00 IST = 03:30 UTC): scheduled, not active
-            before = list_incidents(city_id="bengaluru", status="active", now_dt=datetime(2026, 12, 1, 3, 30, tzinfo=timezone.utc))
+            # 1) Before start (09:00 IST): scheduled, not active
+            before = list_incidents(city_id="bengaluru", status="active", now_dt=(start_ist - timedelta(hours=1)).astimezone(timezone.utc))
             self.assertFalse(any(i["id"] == inc["id"] for i in before))
 
-            # 2) During active window (11:00 IST = 05:30 UTC): visible as active
-            during = list_incidents(city_id="bengaluru", status="active", now_dt=datetime(2026, 12, 1, 5, 30, tzinfo=timezone.utc))
+            # 2) During active window (11:00 IST): visible as active
+            during = list_incidents(city_id="bengaluru", status="active", now_dt=(start_ist + timedelta(hours=1)).astimezone(timezone.utc))
             self.assertTrue(any(i["id"] == inc["id"] for i in during))
 
-            # 3) At expiry (12:00 IST = 06:30 UTC): excluded & cleaned up from DB + orphaned image deleted
-            res_clean = cleanup_expired_news(now_dt=datetime(2026, 12, 1, 6, 30, tzinfo=timezone.utc))
+            # 3) At expiry (12:00 IST): excluded & cleaned up from DB + orphaned image deleted
+            res_clean = cleanup_expired_news(now_dt=end_ist.astimezone(timezone.utc))
             self.assertGreaterEqual(res_clean["deleted_expired_count"], 1)
-            after = list_incidents(city_id="bengaluru", include_non_public=True, now_dt=datetime(2026, 12, 1, 6, 30, tzinfo=timezone.utc))
+            after = list_incidents(city_id="bengaluru", include_non_public=True, now_dt=end_ist.astimezone(timezone.utc))
             self.assertFalse(any(i["id"] == inc["id"] for i in after))
             self.assertFalse(img_disk.exists())
 

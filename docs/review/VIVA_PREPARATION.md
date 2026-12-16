@@ -1,42 +1,24 @@
-# TraffiQ — Viva Preparation Q&A
+# TraffiQ — Review 3 Viva Preparation Q&A
 
 1. **What is the objective of TraffiQ?**  
-   TraffiQ unifies historical traffic ML prediction, regional holiday calendars, integrated route planning (OSRM + BMRCL Namma Metro + BMTC), verified traffic news, and symbolic AI reasoning in one map-first platform.
+   TraffiQ unifies historical Bengaluru traffic prediction, Karnataka DPAR holiday & festival calendars, multimodal route planning (OSRM + BMRCL Namma Metro + BMTC), verified traffic news, and symbolic AI reasoning in one Liquid Glass web platform.
 2. **Which AI algorithms are implemented?**  
-   Supervised regression/classification (`RoadMeanBaseline`, `Ridge`, `RandomForest`, `GradientBoosting`, `HistGradientBoosting`), unsupervised `KMeans` hotspot clustering (`k=2`, Silhouette `0.4711`), local graph search (`BFS`, `Dijkstra`, `A*`), and symbolic `ForwardChainingEngine` + `BackwardChainingEngine`.
-3. **Why was `RoadMeanBaseline` selected for Bengaluru daily congestion over `RandomForest`?**  
-   On the chronological validation split (`2023-10-30`–`2024-03-18`), `RoadMeanBaseline` achieved lower MAE (`15.7562` vs `15.8366`) and test MAE (`16.0641`, R² `0.2533`) because within-road day-to-day noise in the Kaggle CSV is high; selecting it avoids overfitting.
-4. **What is the prediction target?**  
-   Bengaluru daily model predicts daily `Congestion Level` (`0–100%`) and `Traffic Volume`; Bengaluru hourly model predicts BTP junction `jam_share_pct`; Chennai/Delhi/Hyderabad/Mumbai/Pune models predict hourly corridor `speed_kmph`.
-5. **How was the dataset preprocessed?**  
-   Via `ml/preprocessing.py`: string standardization, date parsing, duplicate checking, physical bound validation (preserving genuine peaks), invalid GeoJSON segment filtering (7 in Delhi, 5 in Pune), and verified coordinate mapping.
-6. **What is data leakage, and how did you prevent it?**  
-   Using simultaneous or future targets at inference time causes leakage. We excluded `Average Speed`, `Travel Time Index`, `Road Capacity Utilization`, and `Environmental Impact` (`r > 0.999` with volume) from `feature_schema`, and fit imputers/encoders strictly on training splits.
-7. **Why use chronological splitting instead of random splitting?**  
-   Random splitting leaks future traffic observations into past training folds; chronological splitting (`70/15/15`) tests generalization forward in time (`2024-03-18` to `2024-08-09`).
-8. **How are holiday effects handled?**  
-   Verified Karnataka DPAR 2026 notifications and `python-holidays` calendars supply `is_holiday`, `is_pre_holiday`, `is_post_holiday`, and `is_long_weekend` flags. Where historical data is insufficient to prove a festival multiplier, Rule `R13` presents holiday context qualitatively without inventing fake percentages.
-9. **How is knowledge represented?**  
-   In `app/ai/facts.py` and `app/ai/knowledge_base.py` using structured fact dataclasses (`TrafficPredictionFact`, `ActiveIncidentFact`, `HolidayFact`, `MetroConnectionFact`), entity types, and semantic relation triples `(Subject, Predicate, Object)`.
-10. **What is a knowledge base?**  
-    A structured store of domain entities, relationships, and grounded working-memory facts separate from imperative control flow, consumed by our inference engine.
-11. **How does forward chaining work?**  
-    `ForwardChainingEngine` starts from initial facts in `TrafficKnowledgeBase`, iteratively evaluates production rules `R01`–`R13`, fires satisfied rules (tracking `fired_rule_ids` to prevent loops), asserts derived facts, and resolves conflicts by rule priority (`1` highest).
-12. **Which inference rules are implemented?**  
-    14 rules (`R01`–`R13` + `R04B`) covering road closure overrides (`R12`, `R04`), safety advisories (`R04B`), transit disruptions (`R10`), high-traffic warnings (`R01`), route/metro/departure recommendations (`R02`, `R03`, `R05`, `R08`), calendar rules (`R06`, `R07`, `R13`), low-traffic guidance (`R09`), and unsupported-data guards (`R11`).
-13. **How does Dijkstra's Algorithm work?**  
-    Maintains a min-priority queue of stations ordered by cumulative track distance (`km`), guaranteeing optimal minimum-cost paths over non-negative edge weights (`app/ai/search_algorithms.py`).
-14. **How does A\* Search work?**  
-    Orders the frontier by `f(n) = g(n) + h(n)`, where `g(n)` is cumulative track distance and `h(n)` is the admissible Haversine straight-line distance to the destination station, matching Dijkstra's optimal cost with fewer expanded nodes.
-15. **How are metro stations represented?**  
-    As nodes (`lat`, `lon`, `lines`) and bidirectional weighted edges (`cost` in km, `line`, `line_colour`) in `TransportGraph` built from `Data/transit/bmrcl_metro_network.json` (88 operational stations across Purple, Green, Yellow, Pink Phase 1).
-16. **How are AI components integrated?**  
-    A prediction query triggers ML inference -> `TrafficKnowledgeBase` grounding (with calendar, active non-expired incidents, and transit availability) -> `ForwardChainingEngine` + `BackwardChainingEngine` -> explainable JSON trace rendered in `/` and `/advisor`.
-17. **How is model accuracy evaluated?**  
-    Using held-out test MAE, RMSE, MSE, R², WAPE for regression, and Accuracy, Balanced Accuracy, Macro F1, HIGH Precision/Recall, and Confusion Matrices for classification — never training accuracy.
-18. **What are the current limitations?**  
-    Bengaluru CSV ends in August 2024 and is daily-only; GeoJSON speed files lack calendar dates; live metro/bus departure timetables and motorcycle routing profiles are unavailable without live GTFS/Valhalla feeds.
-19. **How is TraffiQ different from a conventional navigation website?**  
-    It combines multi-city predictive ML models, symbolic forward/backward-chaining reasoning, transparent uncertainty/limitations, holiday-aware calendar intelligence, and local graph search algorithms rather than acting as a black-box turn-by-turn clone.
-20. **What are the expected future improvements?**  
-    Integrating live BMRCL/BMTC GTFS-Realtime feeds, streaming traffic telemetry for continuous model retraining, and a dedicated Valhalla motorcycle costing profile.
+   Supervised regression & calibration (`HierarchicalGroupBaseline` [`AreaRoadWeekdayMonthBaseline`], `Ridge`, `HistGradientBoostingRegressor` with mean/median/quantile CQR losses, `TwoPartCensoredRegressor`, `CalibratedClassifierCV(HistGradientBoostingClassifier, method="isotonic")`, `IsotonicRegression` TTI curve, `ExtraTreesClassifier`, `RandomForestRegressor`), unsupervised `KMeans` hotspot clustering (`k=2`, Silhouette `0.4711`), informed & uninformed graph search (`BFS`, `Dijkstra`, `A*`), and symbolic `ForwardChainingEngine` + `BackwardChainingEngine` (`14` rules).
+3. **Why did `AreaRoadWeekdayMonthBaseline` ship in `v2.0.0` instead of `HistGradientBoosting_Median`?**  
+   In `Data/Banglore_traffic_Dataset.csv` (`8,936` rows), `43.48%` of congestion scores hit the exact `100.0` right-censored ceiling. Under a paired date-clustered bootstrap (`B=1,000`, `131` holdout dates), `HistGradientBoosting_Median` reduced MAE (`14.2782` vs `15.9500`) only by aggressively pinning medians at `100.0`, which **worsened Holdout RMSE from `20.7112` to `21.8490` (`+1.1378`, 95% CI `[+0.6944, +1.5825]`)**. Expected-value ML models (`Ridge` `16.1414`, `TwoPartCensored_HGB` `16.1762`, `HGB_Mean` `16.2061`) did not beat the empirical shrinkage baseline significantly, so the statistical ship gate (`ship_ml=False`) selected `AreaRoadWeekdayMonthBaseline`.
+4. **Is PCA used in TraffiQ?**  
+   No (`PCA` and `TruncatedSVD` are zero occurrences). Numerical features use `StandardScaler` instead so every feature remains directly human-interpretable (`area_name`, `road_name`, `day_of_week`, cyclicals, holidays) for additive explainability (`<=4` reasons reconciling to `expected_value`).
+5. **What is Split-Conformalized Quantile Regression (CQR) and why add it in `v2.0.0`?**  
+   Instead of a fixed residual margin (`±23.35` spanning LOW to HIGH), `v2.0.0` trains `HistGradientBoostingRegressor(loss="quantile")` at `q=0.15/0.50/0.85` calibrated with conformal residuals on a chronological calibration slice (`nominal=80%`, `conformal_pad=0.0`), achieving **`84.65%` empirical holdout coverage** (`mean width = 38.01` pts) tailored per corridor & date.
+6. **How is high-congestion probability calibrated?**  
+   A `HistGradientBoostingClassifier` predicting `congestion >= 85.0` calibrated with `CalibratedClassifierCV(method="isotonic", cv=3/4)` achieves a holdout **Brier score of `0.1857`**, well-aligned across all 10 probability reliability bins.
+7. **How is the 24-hour diurnal curve generated without hourly ground-truth dates?**  
+   Daily predictions (`v2.0.0`) are fused with the spatially grouped `v1.1.0` `HistGradientBoostingRegressor` trained on `558` BTP junctions (`k=5` Inverse Distance Weighting) via a circularly smoothed log-odds curve solved by 32-step bisection so `mean(hourly[0..23]) == daily_baseline`. It is explicitly labelled `"profile-based estimate"`.
+8. **How do you prevent data leakage and temporal look-ahead?**  
+   Contemporaneous outcome columns (`Average Speed`, `Travel Time Index`, `Road Capacity Utilization`, `Environmental Impact`) are excluded from `feature_schema`, evaluation uses 4-fold expanding chronological CV + an untouched 4-month holdout (`2024-04-01`..`2024-08-09`), and hourly BTP models split spatially via `GroupShuffleSplit(groups=junction_id)`.
+9. **How is knowledge represented & reasoned over (`app/ai/`)?**  
+   `TrafficKnowledgeBase` stores typed fact dataclasses (`TrafficPredictionFact`, `ActiveIncidentFact`, `HolidayFact`, `MetroConnectionFact`) and semantic triples. `ForwardChainingEngine` fires `14` priority-ordered rules (`R01`–`R13`, including `R04B`) with loop prevention, while `BackwardChainingEngine` verifies goal conditions (`is_suitable_alternative_available`, `is_route_safe_from_closures`).
+10. **How do Dijkstra and A\* work in BMRCL Namma Metro routing?**  
+    Dijkstra minimizes cumulative travel time (distance/speed + `0.5 min` dwell + `4.0 min` interchange penalty). A\* adds an admissible lower-bound heuristic `haversine_km(u, goal) / 80.0 * 60.0` (`max train speed = 80 km/h`), guaranteeing **identical optimal cost to Dijkstra** (verified by unit test) while expanding fewer nodes.
+11. **What are the documented limitations?**  
+    The Kaggle Bengaluru CSV ends `2024-08-09` (surfacing a `Data Confidence: Low` notice for 2026+ dates) and is `43.48%` right-censored at `100.0`; BTP 168-hour profiles reflect typical weekly cycles rather than event-specific hourly disruptions; unquantified stadium/expo events show `"Context (impact not quantified)"`; and motorcycle routing under OSRM is marked `unsupported`.

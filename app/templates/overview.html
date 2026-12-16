@@ -198,11 +198,13 @@
         TraffiQ.apiFetch('/api/analytics/summary?city_id=bengaluru'),
         TraffiQ.apiFetch('/api/map/incidents?city_id=bengaluru'),
       ]);
-      const o = sum.overall || {};
+      const st = sum.statistics || {};
+      const meanCong = st.congestion_level && st.congestion_level.mean != null ? st.congestion_level.mean : '—';
+      const meanSpd = st.avg_speed_kmph && st.avg_speed_kmph.mean != null ? st.avg_speed_kmph.mean : '—';
       statsEl.innerHTML = `
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <div><div style="color:var(--tq-text-muted);font-size:11px;">Dataset Mean</div><strong class="tabular">${o.mean_congestion}%</strong></div>
-          <div><div style="color:var(--tq-text-muted);font-size:11px;">Avg Speed</div><strong class="tabular">${o.mean_speed_kmph} km/h</strong></div>
+          <div><div style="color:var(--tq-text-muted);font-size:11px;">Dataset Mean</div><strong class="tabular">${meanCong}%</strong></div>
+          <div><div style="color:var(--tq-text-muted);font-size:11px;">Avg Speed</div><strong class="tabular">${meanSpd} km/h</strong></div>
           <div><div style="color:var(--tq-text-muted);font-size:11px;">Training End</div><strong>Aug 2024</strong></div>
           <div><div style="color:var(--tq-text-muted);font-size:11px;">High Regime</div><strong class="tabular">&ge;85%</strong></div>
         </div>`;
@@ -433,13 +435,13 @@
       selectedRoad = e.target.value;
       loadUnifiedForecast();
     });
-    document.getElementById('ovDateInput').addEventListener('change', async () => {
-      await refreshMapMarkers();
-      await loadUnifiedForecast();
+    document.getElementById('ovDateInput').addEventListener('change', () => {
+      refreshMapMarkers();
+      loadUnifiedForecast();
     });
-    document.getElementById('ovHourSelect').addEventListener('change', async () => {
-      await refreshMapMarkers();
-      await loadUnifiedForecast();
+    document.getElementById('ovHourSelect').addEventListener('change', () => {
+      refreshMapMarkers();
+      loadUnifiedForecast();
     });
 
     document.getElementById('ovLocateBtn').addEventListener('click', async () => {

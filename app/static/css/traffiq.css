@@ -55,6 +55,7 @@ html, body {
   font-family: var(--tq-font);
   font-size: 14px;
   line-height: 1.5;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -86,13 +87,13 @@ a:hover { text-decoration: underline; }
   backdrop-filter: var(--tq-blur);
   -webkit-backdrop-filter: var(--tq-blur);
   color: #EFF4F6;
-  height: 56px;
+  min-height: 56px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 18px;
+  padding: 6px 18px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-  gap: 14px;
+  gap: 12px;
   position: sticky;
   top: 0;
   z-index: 1100;
@@ -123,8 +124,9 @@ a:hover { text-decoration: underline; }
   display: flex;
   align-items: center;
   gap: 8px;
-  flex: 1;
-  max-width: 680px;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 640px;
 }
 
 .tq-city-pill {
@@ -716,6 +718,19 @@ a:hover { text-decoration: underline; }
 }
 
 /* ---------- Calendar Grid ---------- */
+.tq-cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.tq-cal-weekdays > div {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--tq-text-muted);
+  padding: 4px 0;
+}
 .tq-cal-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -772,6 +787,16 @@ a:hover { text-decoration: underline; }
 
 /* ---------- Responsive Breakpoints ---------- */
 @media (max-width: 1140px) {
+  .tq-brand-sub { display: none; }
+  .tq-topbar {
+    flex-wrap: wrap;
+    padding: 8px 14px;
+    gap: 8px;
+  }
+  .tq-top-controls {
+    flex: 1 1 260px;
+    max-width: none;
+  }
   .tq-workspace {
     height: auto;
     overflow: visible;

@@ -1,11 +1,11 @@
 # TraffiQ Software Testing Report
 
 ## 1. Automated Backend, ML, Security & Template Verification
-Command executed:
+Command executed (`2026-12-16`):
 ```powershell
 python -m unittest discover -s tests -v
 ```
-Result: **44 passed, 0 failed** (`30.506s`, re-verified after final edits).
+Result: **58 passed, 0 failed** (`27.088s`, zero errors). See [docs/review/TESTING_REPORT.md](review/TESTING_REPORT.md) for the full 13-suite Phase 1–5 + Core + Journey Planner breakdown.
 
 ### Test Coverage Breakdown
 - `tests/test_journey_planner_v2.py` (6 test methods / >= 8 Namma Metro scenarios):

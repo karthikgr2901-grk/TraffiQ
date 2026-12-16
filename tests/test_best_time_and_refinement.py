@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
@@ -86,10 +86,11 @@ class TestBestTimeAndRefinement(unittest.TestCase):
         self.assertEqual(wf["predicted_score"], h14["score"])
 
     def test_incident_updates_invalidate_cache_and_adjust_prediction(self):
+        target_day = (datetime.now(IST) + timedelta(days=3)).strftime("%Y-%m-%d")
         with self.app.app_context():
-            before = predict_for_city_location("bengaluru", "Hebbal", date_str="2026-12-05", hour=10)
+            before = predict_for_city_location("bengaluru", "Hebbal", date_str=target_day, hour=10)
             self.assertFalse(before["incident_adjusted"])
-            bt_before = get_hourly_profile_and_best_time("bengaluru", "Hebbal", date_str="2026-12-05", period="all_day")
+            bt_before = get_hourly_profile_and_best_time("bengaluru", "Hebbal", date_str=target_day, period="all_day")
 
             create_incident({
                 "city_id": "bengaluru",
@@ -100,15 +101,15 @@ class TestBestTimeAndRefinement(unittest.TestCase):
                 "affected_road": "Bellary Road",
                 "severity": "HIGH",
                 "status": "active",
-                "start_datetime": "2026-12-05T08:00:00",
-                "end_datetime": "2026-12-05T18:00:00",
+                "start_datetime": f"{target_day}T08:00:00",
+                "end_datetime": f"{target_day}T18:00:00",
                 "source_name": "BTP",
             }, admin_id=1, admin_username="btadmin")
 
-            after = predict_for_city_location("bengaluru", "Hebbal", date_str="2026-12-05", hour=10)
+            after = predict_for_city_location("bengaluru", "Hebbal", date_str=target_day, hour=10)
             self.assertTrue(after["incident_adjusted"])
             self.assertGreater(after["predicted_congestion_level"], before["predicted_congestion_level"])
-            bt_after = get_hourly_profile_and_best_time("bengaluru", "Hebbal", date_str="2026-12-05", period="all_day")
+            bt_after = get_hourly_profile_and_best_time("bengaluru", "Hebbal", date_str=target_day, period="all_day")
             self.assertEqual(bt_after["relevant_incidents_count"], 1)
             self.assertGreater(bt_after["hourly"][10]["score"], bt_before["hourly"][10]["score"])
 

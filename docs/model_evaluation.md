@@ -1,8 +1,34 @@
 # TraffiQ Machine Learning Model Evaluation Report
 
-All models were trained with `ml/train.py` using leak-free feature sets (excluding simultaneous targets such as `Average Speed`, `Travel Time Index`, `Road Capacity Utilization`, and `Environmental Impact`). Historical versions `v1.0.0`, `v1.1.0`, and active `v1.2.0` artifacts are preserved under `ml/artifacts/bengaluru/`.
+All models were trained with leak-free feature sets (excluding simultaneous outcomes such as `Average Speed`, `Travel Time Index`, `Road Capacity Utilization`, and `Environmental Impact`). Historical versions `v1.0.0`, `v1.1.0`, `v1.2.0`, and active **`v2.0.0`** artifacts are preserved under `ml/artifacts/bengaluru/`.
 
-## 1. Bengaluru Daily Model Comparison (`bengaluru_daily`, `v1.2.0` Active)
+## 0. Active Bengaluru Daily Model (`v2.0.0` — Walk-Forward, CQR & Ship-Gate Evaluation)
+- **Dataset & Thresholds (`ml/train_v2.py`, `ml/config.py`)**: `8,936` daily rows (`2022-01-01`–`2024-08-09`, `43.48%` right-censored at `100.0`). Thresholds calibrated to quantiles: `LOW < 60.0`, `NEUTRAL 60.0–84.9`, `HIGH >= 85.0`.
+- **Chronological Protocol**: 4 expanding walk-forward CV folds (`2023-01`..`2024-03`) + untouched holdout (`2024-04-01`–`2024-08-09`, `1,225` rows, `131` dates) + paired date-clustered bootstrap ship gate (`B=1,000`). Inference latency: `4.674 ms` per `1,225` holdout rows (`0.0038 ms/row`).
+
+| Candidate / Baseline (`v2.0.0`) | 4-Fold CV MAE (±std) | Holdout MAE | Holdout RMSE | Holdout Band Acc | Holdout Macro F1 |
+|---|---:|---:|---:|---:|---:|
+| **`AreaRoadWeekdayMonthBaseline` (Shipped, `smoothing=8.0`)** | `16.1497 ± 0.4287` | `15.9500` | `20.7112` | `0.5600` | `0.4769` |
+| `AreaRoadWeekdayBaseline` | `16.1692 ± 0.3821` | `16.0264` | `20.6487` | `0.5600` | **0.4828** |
+| `Ridge (alpha=15.0)` | `16.0816 ± 0.4851` | `16.1414` | **20.5776** | `0.5657` | `0.4823` |
+| `TwoPartCensored_HGB` | `16.2754 ± 0.5784` | `16.1762` | `20.5871` | `0.5600` | `0.4809` |
+| `HistGradientBoosting_Mean` | `16.2127 ± 0.4664` | `16.2061` | `20.6011` | `0.5527` | `0.4654` |
+| `HistGradientBoosting_Median` (Rejected by RMSE Ship Gate) | **14.4781 ± 0.4269** | **14.2782** | `21.8490` | **0.5918** | `0.4805` |
+| `GlobalMeanBaseline` | `20.0238 ± 0.4442` | `20.1930` | `23.8143` | `0.2008` | `0.1115` |
+
+- **Uncertainty, Calibration & Ship Decision**:
+  - **Paired Bootstrap (`B=1,000`)**: `HistGradientBoosting_Median` lowered MAE (`-1.6718`, CI `[-2.1399, -1.2319]`) by pinning median predictions to the `100.0` ceiling, degrading RMSE by `+1.1378` (`21.8490` vs `20.7112`, CI `[+0.6944, +1.5825]`). Expected-value ML candidates did not beat baseline, so `AreaRoadWeekdayMonthBaseline` shipped (`ship_ml=False`).
+  - **80% Split-CQR Quantiles (`0.15 / 0.50 / 0.85`)**: `84.65%` empirical holdout coverage (`conformal_pad=0.0`, mean interval width `38.01` pts, pinball losses `q10=4.7454`, `q50=7.1478`, `q90=1.9548`).
+  - **Isotonic `P(HIGH >= 85.0)` Classifier**: Holdout **Brier score `0.1857`**.
+  - **Holdout Subgroup MAE**: Best in `Koramangala` (`9.08`), `M.G. Road` (`11.97`), and `holiday` (`13.25`), higher in `Hebbal` (`20.52`), `Whitefield` (`20.43`), and `unsaturated < 99.5` (`18.52` vs `12.74` for `saturated >= 99.5`).
+
+![v2.0.0 Walk-Forward CV & Holdout Benchmark](review/charts/v2_cv_and_holdout_comparison.png)
+![v2.0.0 Calibration Reliability & Subgroup MAE](review/charts/v2_calibration_and_subgroups.png)
+![3-Band Confusion Matrix & K-Means Clustering](review/charts/v2_confusion_matrix_and_clustering.png)
+
+---
+
+## 1. Historical Benchmark Archive (`bengaluru_daily`, `v1.2.0`)
 - **Dataset Split (Chronological)**: Train `6,255` (`2022-01-01`–`2023-10-30`), Validation `1,340` (`2023-10-30`–`2024-03-18`), Test `1,341` (`2024-03-18`–`2024-08-09`).
 - **Expanded Feature Schema (`26` features)**: Adds `season`, `festival_category`, `week_of_year`, `is_working_day`, `is_pre_festival_window` (`1–3d` prior), `is_post_festival_window` (`1–3d` after), `days_until_next_holiday`, `days_since_prev_holiday`, `consecutive_off_days`, and `is_first_working_day_after_holiday`.
 - **Target**: Daily `Congestion Level` (`0–100%`) and `Traffic Volume` (`vehicles/day`).
