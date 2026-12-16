@@ -1,30 +1,43 @@
 # TraffiQ Machine Learning Model Evaluation Report
 
-All models were trained with leak-free feature sets (excluding simultaneous outcomes such as `Average Speed`, `Travel Time Index`, `Road Capacity Utilization`, and `Environmental Impact`). Historical versions `v1.0.0`, `v1.1.0`, `v1.2.0`, and active **`v2.0.0`** artifacts are preserved under `ml/artifacts/bengaluru/`.
+All models were trained with leak-free feature sets (excluding simultaneous outcomes such as `Average Speed`, `Travel Time Index`, `Road Capacity Utilization`, and `Environmental Impact`). Historical versions `v1.0.0`, `v1.1.0`, `v1.2.0`, `v2.0.0`, and active **`v2.1.0`** artifacts are preserved under `ml/artifacts/bengaluru/`.
 
-## 0. Active Bengaluru Daily Model (`v2.0.0` — Walk-Forward, CQR & Ship-Gate Evaluation)
-- **Dataset & Thresholds (`ml/train_v2.py`, `ml/config.py`)**: `8,936` daily rows (`2022-01-01`–`2024-08-09`, `43.48%` right-censored at `100.0`). Thresholds calibrated to quantiles: `LOW < 60.0`, `NEUTRAL 60.0–84.9`, `HIGH >= 85.0`.
-- **Chronological Protocol**: 4 expanding walk-forward CV folds (`2023-01`..`2024-03`) + untouched holdout (`2024-04-01`–`2024-08-09`, `1,225` rows, `131` dates) + paired date-clustered bootstrap ship gate (`B=1,000`). Inference latency: `4.674 ms` per `1,225` holdout rows (`0.0038 ms/row`).
+## 0. Active Bengaluru Daily Model (`v2.1.0` — Tuned Shrinkage, Multi-Model Ablation & Ship Gate)
+- **Dataset & Thresholds (`ml/train_v2.py`, `ml/config.py`)**: `8,936` daily rows (`2022-01-01`–`2024-08-09`, `43.48%` right-censored at exact `100.0`). Thresholds calibrated to quantiles: `LOW < 60.0`, `MODERATE (NEUTRAL) 60.0–84.9`, `HIGH >= 85.0`.
+- **Chronological Protocol**: 4 expanding walk-forward CV folds (`2023-01`..`2024-03`) + untouched holdout (`2024-04-01`–`2024-08-09`, `1,225` rows, `131` unique dates) + paired date-clustered bootstrap ship gate (`B=1,000`). Batch inference latency: **`3.069 ms`** per `1,225` holdout rows (`0.0025 ms/row`).
 
-| Candidate / Baseline (`v2.0.0`) | 4-Fold CV MAE (±std) | Holdout MAE | Holdout RMSE | Holdout Band Acc | Holdout Macro F1 |
+| Candidate / Baseline (`v2.1.0`) | 4-Fold CV MAE (±std) | Holdout MAE | Holdout RMSE | Holdout Band Acc | Holdout Macro F1 |
 |---|---:|---:|---:|---:|---:|
-| **`AreaRoadWeekdayMonthBaseline` (Shipped, `smoothing=8.0`)** | `16.1497 ± 0.4287` | `15.9500` | `20.7112` | `0.5600` | `0.4769` |
-| `AreaRoadWeekdayBaseline` | `16.1692 ± 0.3821` | `16.0264` | `20.6487` | `0.5600` | **0.4828** |
-| `Ridge (alpha=15.0)` | `16.0816 ± 0.4851` | `16.1414` | **20.5776** | `0.5657` | `0.4823` |
-| `TwoPartCensored_HGB` | `16.2754 ± 0.5784` | `16.1762` | `20.5871` | `0.5600` | `0.4809` |
+| **`AreaRoadWeekdayMonthBaseline` (Shipped, `smoothing=24.0`)** | `16.0793 ± 0.3667` | `15.9307` | `20.5729` | `0.5649` | `0.4856` |
+| `AreaRoadWeekdayBaseline` | `16.1692 ± 0.3821` | `16.0264` | `20.6487` | `0.5600` | `0.4828` |
+| `Ridge (alpha=15.0)` | `16.0816 ± 0.4851` | `16.1414` | `20.5776` | `0.5657` | `0.4823` |
+| `RandomForestRegressor` | `16.1618 ± 0.3829` | `16.0439` | **`20.5083`** | `0.5682` | **`0.4887`** |
+| `ExtraTreesRegressor` | `16.1756 ± 0.3411` | `16.0585` | `20.6173` | `0.5665` | `0.4871` |
 | `HistGradientBoosting_Mean` | `16.2127 ± 0.4664` | `16.2061` | `20.6011` | `0.5527` | `0.4654` |
-| `HistGradientBoosting_Median` (Rejected by RMSE Ship Gate) | **14.4781 ± 0.4269** | **14.2782** | `21.8490` | **0.5918** | `0.4805` |
+| `HistGradientBoosting_Median` (Rejected by RMSE Ship Gate) | **`14.4781 ± 0.4269`** | **`14.2782`** | `21.8490` | **`0.5918`** | `0.4805` |
+| `TwoPartCensored_HGB` | `16.2754 ± 0.5784` | `16.1762` | `20.5871` | `0.5600` | `0.4809` |
 | `GlobalMeanBaseline` | `20.0238 ± 0.4442` | `20.1930` | `23.8143` | `0.2008` | `0.1115` |
 
-- **Uncertainty, Calibration & Ship Decision**:
-  - **Paired Bootstrap (`B=1,000`)**: `HistGradientBoosting_Median` lowered MAE (`-1.6718`, CI `[-2.1399, -1.2319]`) by pinning median predictions to the `100.0` ceiling, degrading RMSE by `+1.1378` (`21.8490` vs `20.7112`, CI `[+0.6944, +1.5825]`). Expected-value ML candidates did not beat baseline, so `AreaRoadWeekdayMonthBaseline` shipped (`ship_ml=False`).
-  - **80% Split-CQR Quantiles (`0.15 / 0.50 / 0.85`)**: `84.65%` empirical holdout coverage (`conformal_pad=0.0`, mean interval width `38.01` pts, pinball losses `q10=4.7454`, `q50=7.1478`, `q90=1.9548`).
-  - **Isotonic `P(HIGH >= 85.0)` Classifier**: Holdout **Brier score `0.1857`**.
-  - **Holdout Subgroup MAE**: Best in `Koramangala` (`9.08`), `M.G. Road` (`11.97`), and `holiday` (`13.25`), higher in `Hebbal` (`20.52`), `Whitefield` (`20.43`), and `unsaturated < 99.5` (`18.52` vs `12.74` for `saturated >= 99.5`).
+### Feature-Set Ablation Experiments (`v2.1.0` Holdout)
+| Feature Set Experiment | `Ridge` MAE | `HGB` MAE | `RandomForest` MAE | `ExtraTrees` MAE |
+|---|---:|---:|---:|---:|
+| **Exp A — Location & Day of Week** | **15.9606** | **16.0074** | **16.0167** | 16.0228 |
+| **Exp B — Exp A + Karnataka Calendar / Festivals** | 16.1512 | 16.1950 | 16.0228 | **15.9951** |
+| **Exp C — Exp B + Historical Weather & Roadwork** | 16.1414 | 16.2061 | 16.0439 | 16.0540 |
+| **Simpler Location Baselines** (`AreaMean` / `AreaWeekday`) | — | — | `15.9287` / `15.9099` | (`RMSE 20.4064` / `20.4173`) |
 
-![v2.0.0 Walk-Forward CV & Holdout Benchmark](review/charts/v2_cv_and_holdout_comparison.png)
-![v2.0.0 Calibration Reliability & Subgroup MAE](review/charts/v2_calibration_and_subgroups.png)
+- **Uncertainty, Calibration & Ship Decision (`v2.1.0`)**:
+  - **Paired Bootstrap (`B=1,000`)**: `HistGradientBoosting_Median` lowered MAE (`-1.6526`, 95% CI `[-2.0739, -1.2516]`) solely by pinning ceiling-saturated corridors to `100.0`, degrading RMSE by `+1.2761` (`21.8490` vs `20.5729`, CI `[+0.8978, +1.6453]`). Expected-value ML candidates did not beat baseline, so `AreaRoadWeekdayMonthBaseline(smoothing=24.0)` shipped (`ship_ml=False`).
+  - **Kaggle Weather & Roadwork Residual Audit (`N=8,936`)**: Within-corridor demeaned residuals showed near-zero effects (`Rain` `-0.751 pp`, `Fog` `+0.762 pp`, `Overcast` `-0.387 pp`, `Windy` `+0.960 pp`, `has_roadwork=1` `-0.709 pp`), confirming Exp C's finding. Live Open-Meteo forecasts are surfaced as qualitative advisories without synthetic congestion inflation.
+  - **80% Split-CQR Quantiles (`0.15 / 0.50 / 0.85`)**: `84.65%` holdout empirical coverage (`conformal_pad=0.0`, mean interval width `38.01` pts, pinball losses `q10=4.7454`, `q50=7.1478`, `q90=1.9548`).
+  - **Isotonic `P(HIGH >= 85.0)` Classifier**: Holdout **Brier score `0.1857`**.
+  - **Holdout Subgroup MAE**: Best in `Koramangala` (`9.225`), `M.G. Road` (`11.959`), and `holiday` (`13.231`), higher in `Hebbal` (`20.405`), `Whitefield` (`20.308`), `Jayanagar` (`20.180`), and `unsaturated < 99.5` (`18.371` vs `12.875` for `saturated >= 99.5`).
+
+![v2.1.0 Walk-Forward CV & Holdout Benchmark](review/charts/v2_cv_and_holdout_comparison.png)
+![v2.1.0 Calibration Reliability & Subgroup MAE](review/charts/v2_calibration_and_subgroups.png)
 ![3-Band Confusion Matrix & K-Means Clustering](review/charts/v2_confusion_matrix_and_clustering.png)
+
+*Earlier Milestone (`v2.0.0`, `smoothing=8.0`)*: Holdout MAE `15.9500`, RMSE `20.7112`, latency `4.674 ms`. Retraining `v2.1.0` improved both holdout MAE (`15.9307`) and RMSE (`20.5729`).
 
 ---
 
@@ -61,7 +74,7 @@ All models were trained with leak-free feature sets (excluding simultaneous outc
 | `ExtraTreesRegressor` (without holidays) | `15.8814` | `16.1263` | `13.8485` | `0.3798` |
 | `Ridge` (without holidays) | `15.9096` | `16.0638` | `13.8790` | `0.3847` |
 
-*Interpretation*: Within each `(area_name, road_name)` series in `Banglore_traffic_Dataset.csv`, historical daily variance (`std ≈ 15–24`) exceeds calendar regime shifts, so `RoadMeanBaseline` achieves the lowest overall validation MAE (`15.7562`) while `HistGradientBoostingRegressor` is the best parametric ML regressor (`Val MAE = 15.8375`, `Holiday R² = 0.3919`). At runtime (`ml/inference.py`), daily area baselines are fused with per-area normalized BTP 168-hour junction curves (`Approach B`) plus verified Karnataka DPAR holiday / pre-festival / post-festival rules so hourly forecasts and calendar cells reflect real morning/evening/midnight diurnal shape.
+*Interpretation*: Within each `(area_name, road_name)` series in `Banglore_traffic_Dataset.csv`, historical daily variance (`std ≈ 15–24`) exceeds calendar regime shifts, so `RoadMeanBaseline` achieved the lowest validation MAE in `v1.2.0` (`15.7562`), while `AreaRoadWeekdayMonthBaseline(smoothing=24.0)` achieved the cleanest overall holdout MAE (`15.9307`) and RMSE (`20.5729`) in `v2.1.0`. At runtime (`ml/inference.py`), daily corridor baselines are anchored on active daytime hours (`08:00–21:00`) via normalized BTP 168-hour junction curves (`Approach B`) plus verified Karnataka DPAR holiday / pre-festival / post-festival rules.
 
 ### Classification Evaluation (`LOW < 50%`, `NEUTRAL 50%–79%`, `HIGH >= 80%`)
 | Classifier (`v1.2.0`) | Val Macro F1 | Test Macro F1 | Test HIGH Recall |
@@ -96,7 +109,7 @@ At area-level runtime inference (`ml/inference.py`), `k=5` inverse-distance weig
 - **Audit Weaknesses Identified Before Modification**:
   1. Raw Kaggle `Congestion Level` hits a `100.0%` saturation cap in `43.46%` of rows (Hebbal mean `80.09%`, median `90.8%`).
   2. Kaggle CSV has daily granularity only, whereas BTP 558-junction GeoJSON lacks calendar dates and weather.
-  3. The area-wide multiplier `_compute_unified_hour_score` inflates baseline predictions by up to `1.236x` (`80.14 * 1.236 = 99.06%` on Hebbal at `18:00`), saturating high-mean zones near `100%`.
+  3. An uncalibrated multiplier could inflate high-mean zones (`80.14 * 1.236 = 99.06%` on Hebbal at `18:00`) near `100%`.
 - **Chronological Evaluation (Train `6,255` `2022-01-01`–`2023-10-30`, Val `1,340`, Test `1,341` `2024-03-18`–`2024-08-09`)**:
 
 | Model (`Journey Congestion Audit`) | Val MAE | Val RMSE | Val MAPE | Test MAE | Test RMSE | Test MAPE |
@@ -106,7 +119,7 @@ At area-level runtime inference (`ml/inference.py`), `k=5` inverse-distance weig
 | `CurrentProduction_RoadMean_v1_2_0` | **`15.7562`** | **`20.1111`** | **`27.83%`** | `16.0641` | `20.6234` | `30.48%` |
 | `Candidate_HistGradientBoosting` | `15.8911` | `20.1574` | `28.08%` | `16.1523` | `20.6099` | `30.66%` |
 
-- **Honest Result**: On the held-out chronological test set, neither tuned ML model (`Ridge`, `HistGradientBoosting`) nor `RoadMean_v1_2_0` beat the simple `SimpleBaseline_Zone_DayType` (`MAE 16.0025`, `RMSE 20.5335`, `MAPE 30.31%`). Therefore the Smart Journey Planner uses `SimpleBaseline_Zone_DayType` fused with dampened BTP `Zone + Hour + DayType` diurnal adjustment (`ml/journey_congestion.py`), polygon + `12 km` cutoff zone mapping (`ml/config.py`), `1 decimal` clamped (`0–100`) output (`Hebbal 18:00` = `85.9% HIGH` instead of saturated `99.06%`), and congestion-adjusted OSRM car time ranges.
+- **Honest Result**: On the held-out chronological test set, neither tuned ML model (`Ridge`, `HistGradientBoosting`) nor `RoadMean_v1_2_0` beat `SimpleBaseline_Zone_DayType` (`MAE 16.0025`, `RMSE 20.5335`, `MAPE 30.31%`). Therefore the Smart Journey Planner uses `SimpleBaseline_Zone_DayType` fused with dampened BTP `Zone + Hour + DayType` diurnal adjustment (`ml/journey_congestion.py`), polygon + `12 km` cutoff zone mapping (`ml/config.py`), `1 decimal` clamped (`0–100`) output (`Hebbal 18:00` = `85.9% HIGH` instead of saturated `99.06%`), and congestion-adjusted car time ranges.
 
 ## 5. Documented Limitations & Historical Data Age
 - The Bengaluru Kaggle CSV covers `2022-01-01` to `2024-08-09`. Forecasts for `2026` dates are **recurring historical-pattern estimates** rather than validated `2026` sensor observations.

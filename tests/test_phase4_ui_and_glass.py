@@ -21,7 +21,7 @@ class TestPhase4UiAndGlass(unittest.TestCase):
         cls.tmp_dir.cleanup()
 
     def test_current_traffic_completely_removed_and_single_gps_control(self):
-        for route in ["/", "/map", "/prediction", "/peak-hours", "/calendar"]:
+        for route in ["/", "/map", "/peak-hours", "/calendar"]:
             html = self.client.get(route).get_data(as_text=True)
             self.assertNotIn("Current Traffic", html, f"'Current Traffic' leaked into {route}")
             self.assertNotIn("ovToggleTraffic", html)
@@ -30,7 +30,11 @@ class TestPhase4UiAndGlass(unittest.TestCase):
         home_html = self.client.get("/").get_data(as_text=True)
         self.assertNotIn("ovUseLocInlineBtn", home_html)
         self.assertNotIn("Peaks Today", home_html)
+        self.assertNotIn("Full Forecast &amp; What-If", home_html)
+        self.assertNotIn("OSRM + TTI", home_html)
         self.assertIn("ovLocateBtn", home_html)
+        self.assertIn("ovRunBtn", home_html)
+        self.assertIn("Run Prediction", home_html)
         self.assertIn("ovRoadSelect", home_html)
         self.assertIn("invalidateSize", home_html)
         self.assertIn("nextFullIstDateAndHour", home_html)
@@ -43,22 +47,23 @@ class TestPhase4UiAndGlass(unittest.TestCase):
         self.assertNotIn("googleTrafficSupported", js_map)
 
     def test_forecast_peak_calendar_12h_and_auto_controls(self):
-        pr_html = self.client.get("/prediction").get_data(as_text=True)
-        self.assertIn("/api/forecast", pr_html)
-        self.assertIn('value="Auto" selected>Auto (Open-Meteo', pr_html)
-        self.assertIn('value="Auto" selected>Auto (Verified Works)', pr_html)
-        self.assertIn("Aug 2024", pr_html)
-        self.assertIn("renderHourlyForecast", pr_html)
+        # /prediction redirects cleanly (Traffic Forecast tab removed)
+        pr_redir = self.client.get("/prediction")
+        self.assertEqual(pr_redir.status_code, 302)
 
         pk_html = self.client.get("/peak-hours").get_data(as_text=True)
-        self.assertIn("recommended_departure_window_12h", pk_html)
-        self.assertIn("avoid_window", pk_html)
-        self.assertIn("Aug 2024", pk_html)
+        self.assertIn("/api/peak-hours/upcoming", pk_html)
+        self.assertIn("Peak Hours &amp; Calendar", pk_html)
+        self.assertNotIn(">Traffic Forecast<", pk_html)
+
+        up_resp = self.client.get("/api/peak-hours/upcoming?area=Koramangala&days=7")
+        self.assertEqual(up_resp.status_code, 200)
+        up_json = up_resp.get_json()
+        self.assertGreater(len(up_json["upcoming_blocks"]), 0)
 
         cal_html = self.client.get("/calendar").get_data(as_text=True)
-        self.assertIn("12-Month", cal_html)
-        self.assertIn("DPAR 2026 / 2027", cal_html)
-        self.assertIn("Aug 2024", cal_html)
+        self.assertIn("Interactive Traffic Calendar", cal_html)
+        self.assertNotIn(">Traffic Forecast<", cal_html)
 
     def test_liquid_glass_css_fallbacks_and_journey_untouched(self):
         css_resp = self.client.get("/static/css/traffiq.css")

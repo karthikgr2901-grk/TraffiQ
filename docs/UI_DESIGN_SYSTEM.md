@@ -1,22 +1,29 @@
 # TraffiQ Brand Identity & Liquid Glass UI Design System
 
 ## 1. Modern Vector Logo Suite (`app/static/icons/`)
-- **Concept**: Geometric uppercase **Q** fused with an ascending urban mobility curve and teal/emerald navigation endpoint (`#142B38`, `#247A97`, `#29956A`).
-- **Variants**:
-  - `traffiq-logo-light.svg`: Horizontal dark-header wordmark (`#F0F7FA` + `#53B3CF` accent)
-  - `traffiq-logo-dark.svg`: Horizontal light-background wordmark (`#142B38` + `#247A97` accent)
-  - `traffiq-mark.svg`: Standalone vector icon mark
-  - `favicon.svg`: `36×36` rounded-square app favicon
+- **Concept**: Geometric uppercase **Q** fused with a green -> amber -> red congestion gauge arc, ascending pulse arrow, and forward dash (`#102838`, `#247EA0`, `#249B8F`).
+- **Assets**: `logo-mark.svg`, `logo-full.svg`, `favicon.svg` (plus preserved compatibility assets `traffiq-logo-light.svg`, `traffiq-logo-dark.svg`, `traffiq-mark.svg`). Tagline: *"Smart Traffic. Smarter Decisions."*
 
-## 2. Liquid Glass Material Tokens (`app/static/css/traffiq.css`)
-- `--glass-surface: rgba(239, 248, 252, 0.52)` (panels, floating drawers)
-- `--glass-surface-strong: rgba(244, 249, 252, 0.78)` (text-dense cards, forms, legends)
-- `--glass-dark: rgba(20, 43, 56, 0.78)` (sticky navigation bar & floating map toolbar)
-- `--glass-border: rgba(255, 255, 255, 0.58)` & `--glass-highlight: rgba(255, 255, 255, 0.74)`
-- `--glass-blur: 20px` with `@supports not (backdrop-filter: blur(1px))` solid accessible fallbacks
+---
 
-## 3. Colour & Typography System
-- **Palette**: Primary Deep Navy `#142B38`, Secondary Teal `#247A97`, Muted Slate `#536D7A`, Glass White `#F0F7FA`, Canvas Background `#DCE9EE`, Primary Text `#142A35`, Secondary Text `#526875`.
-- **Semantic Traffic Badges**: `LOW` `#29956A` (Green), `NEUTRAL` `#D69B32` (Amber), `HIGH` `#C94C4C` (Red), `UNKNOWN` `#8B9BA5` (Grey).
-- **Typography**: `IBM Plex Sans` with `font-variant-numeric: tabular-nums` on all scores, times, and distances.
-- **High-DPI Rendering**: Vector SVG icons & logos, `object-fit: contain` full-aspect advisory images with full-screen lightbox zoom/pan (`news.html`), and `devicePixelRatio >= 2` Chart.js canvas rendering (`traffiq-charts.js`).
+## 2. Simplified 5-Tab Information Architecture
+- **1. Control Map (`/`, `/map`)**: Streamlined decision workspace (`Area`, `Road or area` incl. `"Entire area"`, `Date`, full-width `Travel time` dropdown, `Run Prediction`, `Use My Location`, 5 concise Liquid Glass decision cards, integrated 24-hour pattern chart, and `Open Journey Planner` / `Expand Map` controls). Dedicated `/prediction` route cleanly redirects (`302`) to `/peak-hours` (eliminating tab duplication).
+- **2. Peak Hours & Calendar (`/peak-hours`, `/calendar`)**: Unified upcoming traffic schedule (`Today`, `Tomorrow`, `Next 7 Days`, `Next 14 Days`) plus mode-consistent Monthly Traffic Calendar with animated glass day drawer.
+- **3. Journey Planner (`/journey`)**: Mode-specific road routing + BMRCL Namma Metro + BMTC guidance with commuter-friendly copy (prominent `"OSRM"` clutter removed, full attribution preserved).
+- **4. Alerts & Feeds (`/news`, `/feed`)**: Uncropped news images (`object-fit: contain`), zoom/pan full-screen `#nwLightbox`, and 5 canonical Bengaluru agencies.
+- **5. About TraffiQ (`/about`)**: Methodology transparency, verified data sources, AI architecture overview, and legal attributions.
+
+---
+
+## 3. Liquid Glass Material Tokens & Micro-Interactions (`app/static/css/traffiq.css`)
+- **Surface Hierarchy**:
+  - `--glass-dark`: `rgba(16, 40, 56, 0.84)` (header navbar & floating map bar)
+  - `--glass-surface`: `rgba(241, 248, 252, 0.62)` (`backdrop-filter: blur(20px) saturate(155%)`)
+  - `--glass-surface-strong`: `rgba(247, 251, 253, 0.84)` (decision cards, selectors, legends)
+  - Fallbacks via `@supports not (backdrop-filter: blur(1px))` and `@media (prefers-reduced-transparency: reduce)`.
+- **Palette & Semantic Congestion Badges**:
+  - Accent Teal/Navy `#102838`, `#247EA0`, `#249B8F`
+  - `LOW < 60%`: `#27966B` | `MODERATE (NEUTRAL) 60–84.9%`: `#D69B32` | `HIGH >= 85%`: `#D75656`
+- **Constrained 3D Glass Micro-Interactions (`traffiq-core.js` + `traffiq.css`)**:
+  - `.tq-tilt-card` applies subtle GPU `perspective(820px) rotateX/Y` tilt + radial specular highlight strictly inside `@media (hover: hover) and (prefers-reduced-motion: no-preference)`.
+  - `.tq-cal-drawer-anim` animates the Calendar day-detail drawer smoothly; tabular numbers (`font-variant-numeric: tabular-nums`) keep all congestion scores & times aligned.

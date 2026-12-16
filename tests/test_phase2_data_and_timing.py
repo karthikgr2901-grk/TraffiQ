@@ -102,15 +102,14 @@ class TestPhase2DataAndTiming(unittest.TestCase):
             self.assertEqual(w_om["mode"], "auto_open_meteo")
             self.assertIn("Open-Meteo", w_om["attribution"])
 
-        # Offline fallback returns deterministic climatology without raising
+        # Offline / beyond-16d fallback returns explicit unavailable (never masquerading climatology as a daily forecast)
         with patch("app.providers.weather_provider.http_get_json", return_value=(False, None, "offline")):
-            from app.providers.weather_provider import _OM_CACHE
-            _OM_CACHE["fetched_at"] = 0.0
-            _OM_CACHE["failed_until"] = 0.0
-            _OM_CACHE["hourly"] = {}
+            from app.providers.weather_provider import clear_weather_cache
+            clear_weather_cache()
             w_cl = resolve_weather(date(2027, 8, 15), 9, "Auto")
-            self.assertEqual(w_cl["weather"], "Rain")
-            self.assertEqual(w_cl["mode"], "auto_climatology")
+            self.assertEqual(w_cl["mode"], "unavailable")
+            self.assertFalse(w_cl["available"])
+            self.assertIn("unavailable", w_cl["display_condition"].lower())
 
     def test_additive_reasons_reconcile_and_period_edge_hint(self):
         with self.app.app_context():

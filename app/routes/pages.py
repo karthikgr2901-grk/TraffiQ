@@ -36,7 +36,7 @@ def traffic_map():
 
 @pages_bp.get("/prediction")
 def prediction():
-    return render_template("prediction.html", **_common_ctx("prediction", "Traffic Prediction"))
+    return redirect(url_for("pages.peak_hours"))
 
 
 @pages_bp.get("/journey")

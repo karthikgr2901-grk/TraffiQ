@@ -86,12 +86,18 @@ class TestPhase1ContractAndModel(unittest.TestCase):
         jp = predict_zone_congestion_for_journey(12.8452, 77.6602, "2026-12-02", "14:00", preferred_zone="Electronic City")
         self.assertEqual(jp["predicted_score"], expected_val)
 
-        # Hourly curve mean matches daily baseline closely (< 1.5 pts) & overnight hours are NOT a flat plateau
+        # Daytime hours (08:00..21:00) anchor cleanly to daily baseline (< 1.5 pts) & overnight hours are NOT a flat plateau
         hourly_vals = [h["expected_value"] for h in fc["hourly"]]
-        mean_hr = sum(hourly_vals) / 24.0
-        self.assertLess(abs(mean_hr - fc["daily_baseline_congestion"]), 1.5)
+        mean_day_hr = sum(hourly_vals[8:22]) / 14.0
+        self.assertLess(abs(mean_day_hr - fc["daily_baseline_congestion"]), 1.5)
         overnight = hourly_vals[1:6]
         self.assertGreaterEqual(len(set(overnight)), 3, f"Overnight curve plateaued unexpectedly: {overnight}")
+
+        # Koramangala midnight (12:00 AM - 1:00 AM) must reflect genuine LOW BTP off-peak and NOT recommend 8 AM as Best Time
+        fc_kora_0 = self.client.get("/api/forecast?area=Koramangala&date=2026-12-17&hour=0").get_json()
+        self.assertEqual(fc_kora_0["prediction"]["band"], "LOW")
+        self.assertLess(fc_kora_0["prediction"]["expected_value"], CONGESTION_THRESHOLDS["LOW_MAX"])
+        self.assertNotIn("8:00 AM - 10:00 AM", fc_kora_0["best_window"]["label"])
 
         # Heteroscedastic CQR intervals differ across low vs high congestion zones (never constant +/-23.35)
         fc_kora = self.client.get("/api/forecast?area=Koramangala&date=2026-12-02&hour=14").get_json()

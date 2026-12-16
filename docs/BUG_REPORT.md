@@ -150,3 +150,21 @@ Scope: Inspection of existing `D:\TraffiQ 1` backend, ML pipelines, provider int
 - **Actual Behaviour**: Separate rows for BTP/BMRCL/BMTC websites and X accounts rendered redundant agency cards.
 - **Fix Applied**: Deduplicated `feed_sources` to 5 canonical Bengaluru organizations (`Bengaluru Traffic Police (BTP)`, `Bengaluru City Police (BCP)`, `BMRCL (Namma Metro)`, `BMTC (Bengaluru Metropolitan Transport Corp)`, `Bangalore Development Authority (BDA)`) with grouped Website + X links and seeded 4 curated advisory items in `feed_items`.
 - **Status**: Resolved & Verified.
+
+
+---
+
+## BUG-13: Koramangala Midnight (`12:00 AM - 1:00 AM`) `93.5% HIGH`, Paradoxical `8:00 AM - 10:00 AM` Best Time & Hardcoded Context Deltas
+- **Affected Files**: `ml/inference.py`, `app/providers/weather_provider.py`, `app/services/prediction_service.py`, `app/services/calendar_service.py`
+- **Steps to Reproduce**:
+  1. Select `Koramangala`, date `2026-12-18`, time `12:00 AM - 1:00 AM` (`hour=0`) via `/api/forecast`.
+  2. Observe previous behaviour returning `~93.5% HIGH` at midnight while recommending `8:00 AM - 10:00 AM` (`~98.5%`) as Best Time.
+- **Root Cause**:
+  1. In Kaggle daily data, `75.95%` of `Koramangala` rows hit `100.0` saturation (`daily mean = 93.99%`), whereas BTP `558`-junction `168-hour` hourly telemetry measures only `0.79%–0.87%` jam share from `00:00–05:00` vs `9.76%–25.36%` during peak daytime rush. `_build_smoothed_logit_24h_curve()` forced `mean(hourly[0..23]) == daily_baseline`, mathematically pinning midnight to `~93.5%`.
+  2. `/api/forecast` defaulted `period="daytime"` (`08:00–21:00`) even when the user requested `00:00 AM`, causing daytime morning slots (`~98.5%`) to be surfaced as "best" for a midnight trip.
+  3. `_operational_context_deltas()` applied hardcoded numeric boosts (`+3.0` Rain, `+2.0` Fog, `+3.5` Roadwork) unsupported by historical data (`Rain -0.751 pp`), and `weather_provider.py` returned monthly climatology beyond 16 days without marking forecast unavailable.
+- **Implemented Correction**:
+  1. Anchored `_build_smoothed_logit_24h_curve()` bisection mean over **active daytime hours (`08:00–21:00`)** with calibrated steepness (`beta=1.25, eps=0.25`) and removed arbitrary `dow==6`/holiday multipliers. Koramangala `00:00` now predicts **`~32.4–44.8% LOW`** while retaining `09:00` (`~93.0% HIGH`) and `18:00` (`~97.0% HIGH`).
+  2. Added practical `"around_selected"` Best Time window (`[hour-3 .. hour+5]`) as `/api/forecast` default (`midnight 00:00` suggests `3:00 AM - 5:00 AM`) plus explicit `all_high` warning when every slot in a period is saturated `HIGH`.
+  3. Zeroed unfounded numeric context boosts (`+0.0` weather/unmeasured roadwork) and integrated verified 16-day Open-Meteo area forecasts with explicit `Weather forecast unavailable` beyond horizon.
+- **Actual Test Result**: Verified in `tests/test_best_time_and_refinement.py::test_koramangala_midnight_low_and_all_high_honest_best_time`, `test_temporal_hours_electronic_city_varies_not_flat_low`, and live API assertions (`60 / 60` unit tests passing).

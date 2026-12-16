@@ -30,6 +30,7 @@ from app.services.incident_service import list_incidents
 from app.services.prediction_service import (
     get_hourly_profile_and_best_time,
     get_unified_forecast,
+    get_upcoming_peak_hours,
     predict_for_city_location,
 )
 from ml.inference import list_city_models
@@ -327,7 +328,7 @@ def unified_forecast():
     hour = payload.get("hour")
     weather = payload.get("weather") or "Auto"
     roadwork = payload.get("roadwork") or "Auto"
-    period = payload.get("period") or "daytime"
+    period = payload.get("period") or "around_selected"
     try:
         res = get_unified_forecast(
             city_id=city_id,
@@ -410,6 +411,20 @@ def predict_hourly_or_best():
         )
         return jsonify(res)
     except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+
+@api_public.get("/peak-hours/upcoming")
+def upcoming_peak_hours():
+    area = str(request.args.get("area") or request.args.get("area_name") or "Koramangala").strip()
+    raw_days = request.args.get("days", "7")
+    raw_offset = request.args.get("offset", "0")
+    tfilter = str(request.args.get("time_filter") or "all").strip().lower()
+    try:
+        days_n = int(raw_days)
+        off_n = int(raw_offset)
+        return jsonify(get_upcoming_peak_hours(area_name=area, days=days_n, start_offset=off_n, time_filter=tfilter))
+    except (TypeError, ValueError) as exc:
         return jsonify({"error": str(exc)}), 400
 
 

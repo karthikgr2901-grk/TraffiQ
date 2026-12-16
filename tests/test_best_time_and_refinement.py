@@ -136,16 +136,31 @@ class TestBestTimeAndRefinement(unittest.TestCase):
             }).get_json()
             scores[hr] = p["predicted_congestion_level"]
             cats[hr] = p["category"]
+        # Daytime-anchored BTP profile produces calm night/early morning and clear rush uplift
         self.assertEqual(cats[3], "LOW")
-        self.assertEqual(cats[9], "NEUTRAL")
         self.assertEqual(cats[18], "NEUTRAL")
-        self.assertGreater(scores[18], scores[3] + 15.0)
+        self.assertGreater(scores[9], scores[3] + 30.0)
+        self.assertGreater(scores[18], scores[9])
+        self.assertGreater(scores[18], scores[3] + 50.0)
+
+        # Higher-volume tech corridor (Whitefield) hits NEUTRAL by 9 AM and 6 PM while staying LOW at 3 AM
+        wf_3 = self.client.post("/api/predict", json={
+            "city_id": "bengaluru", "area_name": "Whitefield", "date": "2026-12-02", "hour": 3
+        }).get_json()
+        wf_9 = self.client.post("/api/predict", json={
+            "city_id": "bengaluru", "area_name": "Whitefield", "date": "2026-12-02", "hour": 9
+        }).get_json()
+        wf_18 = self.client.post("/api/predict", json={
+            "city_id": "bengaluru", "area_name": "Whitefield", "date": "2026-12-02", "hour": 18
+        }).get_json()
+        self.assertEqual(wf_3["category"], "LOW")
+        self.assertEqual(wf_9["category"], "NEUTRAL")
+        self.assertEqual(wf_18["category"], "NEUTRAL")
 
     def test_calendar_festival_pre_post_long_weekend_and_modes(self):
-        cal_hr = self.client.get("/api/calendar/month?city_id=bengaluru&area_name=Electronic%20City&year=2026&month=12&hour=9&mode=hour").get_json()
+        cal_hr = self.client.get("/api/calendar/month?city_id=bengaluru&area_name=Electronic%20City&year=2026&month=12&hour=18&mode=hour").get_json()
         cats = {d["category"] for d in cal_hr["days"]}
         self.assertIn("NEUTRAL", cats)
-        self.assertIn("LOW", cats)
         xmas_pre = next(d for d in cal_hr["days"] if d["date"] == "2026-12-23")
         xmas = next(d for d in cal_hr["days"] if d["date"] == "2026-12-25")
         xmas_post = next(d for d in cal_hr["days"] if d["date"] == "2026-12-26")
@@ -154,9 +169,11 @@ class TestBestTimeAndRefinement(unittest.TestCase):
         self.assertTrue(xmas["is_long_weekend"])
         self.assertTrue(xmas_post["is_post_festival_window"])
 
-        cal_daily = self.client.get("/api/calendar/month?city_id=bengaluru&area_name=Electronic%20City&year=2026&month=12&mode=daily").get_json()
-        self.assertEqual(cal_daily["mode"], "daily")
-        self.assertEqual(len(cal_daily["days"]), 31)
+        for cal_mode in ("morning", "evening", "daily"):
+            cm = self.client.get(f"/api/calendar/month?city_id=bengaluru&area_name=Electronic%20City&year=2026&month=12&mode={cal_mode}").get_json()
+            self.assertEqual(cm["mode"], cal_mode)
+            self.assertEqual(len(cm["days"]), 31)
+            self.assertIn("weather", cm["days"][0])
 
     def test_travel_periods_include_full_day_and_night_with_inbounds_backup(self):
         for pkey, valid_hrs in [("full_day", set(range(24))), ("night", {22, 23, 0, 1, 2, 3, 4, 5}), ("afternoon", {12, 13, 14, 15, 16})]:
@@ -223,6 +240,38 @@ class TestBestTimeAndRefinement(unittest.TestCase):
                     res = fetch_road_routes(12.9716, 77.5946, 12.9352, 77.6245, mode="car")
                     self.assertEqual(res["status"], "unavailable")
             self.app.config["GOOGLE_MAPS_SERVER_KEY"] = ""
+
+    def test_koramangala_midnight_low_and_all_high_honest_best_time(self):
+        fc_mid = self.client.get("/api/forecast?city_id=bengaluru&area_name=Koramangala&date=2026-12-18&hour=0").get_json()
+        self.assertEqual(fc_mid["prediction"]["band"], "LOW")
+        self.assertLess(fc_mid["prediction"]["expected_value"], 50.0)
+        bw = fc_mid["best_window"]
+        self.assertFalse(bw["all_high"])
+        # Practical +/-4h around midnight must never suggest daytime 8 AM rush when midnight was chosen
+        self.assertNotIn("8:00 AM", bw["label"])
+        self.assertLessEqual(bw["mean_score"], fc_mid["prediction"]["expected_value"] + 0.5)
+
+        fc_day = self.client.get("/api/forecast?city_id=bengaluru&area_name=Koramangala&date=2026-12-18&hour=9&period=daytime").get_json()
+        self.assertEqual(fc_day["prediction"]["band"], "HIGH")
+        self.assertTrue(fc_day["best_window"]["all_high"])
+        self.assertIn("Heavy traffic is expected throughout your selected travel period", fc_day["best_window"]["notice"])
+
+    def test_upcoming_peak_hours_grouped_and_weather_horizon(self):
+        up7 = self.client.get("/api/peak-hours/upcoming?city_id=bengaluru&area_name=Koramangala&range=7d").get_json()
+        self.assertEqual(up7["area"], "Koramangala")
+        self.assertGreaterEqual(len(up7["days"]), 7)
+        for day in up7["days"]:
+            self.assertIn("blocks", day)
+            self.assertIn("best_departure", day)
+            self.assertIn("weather_available", day)
+            self.assertTrue(len(day["blocks"]) >= 1)
+            self.assertIn("time_window", day["blocks"][0])
+            self.assertIn("period_title", day["blocks"][0])
+
+        far = self.client.get("/api/forecast?city_id=bengaluru&area_name=Indiranagar&date=2027-06-15&hour=18").get_json()
+        self.assertFalse(far["weather"]["available"])
+        self.assertIn("Weather forecast unavailable", far["weather"]["condition"])
+        self.assertIn("unavailable beyond the 16-day forecast horizon", far["inputs"]["weather_summary"])
 
 
 if __name__ == "__main__":

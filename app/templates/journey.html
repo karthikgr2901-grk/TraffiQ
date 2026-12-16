@@ -85,9 +85,9 @@
         <label class="tq-label" for="jpMode">Transport Mode</label>
         <select id="jpMode" class="tq-select" style="width:100%;">
           <option value="compare_all">Compare All Supported</option>
-          <option value="car">Car (OSRM driving)</option>
-          <option value="walking">Walking (OSRM foot)</option>
-          <option value="cycling">Cycling (OSRM bicycle)</option>
+          <option value="car">Car (Road route)</option>
+          <option value="walking">Walking (Pedestrian route)</option>
+          <option value="cycling">Cycling (Bike route)</option>
           <option value="metro">Namma Metro (BMRCL)</option>
           <option value="bus">Public Bus (BMTC — Guidance only)</option>
           <option value="motorcycle">Motorcycle / Scooter (Unsupported)</option>
@@ -708,7 +708,7 @@
                     <td class="tabular">${TraffiQ.escapeHtml(o.duration_display || (o.mode === 'bus' ? 'Guidance only' : 'N/A'))}</td>
                     <td class="tabular">${o.transfers || 0} xfer / ${Number(o.walk_distance_km || 0).toFixed(1)} km walk</td>
                     <td>${(o.incident_warnings || []).length ? TraffiQ.badgeHtml('HIGH') + ' ' + o.incident_warnings.map(w => TraffiQ.escapeHtml(w.title)).join(', ') : '<span style="color:#526875;">No data</span>'}</td>
-                    <td style="font-size:11px;color:#4A5D68;">${TraffiQ.escapeHtml(o.data_source || 'Verified dataset')}</td>
+                    <td style="font-size:11px;color:#4A5D68;">${TraffiQ.escapeHtml((o.data_source || 'Verified dataset').replace(/OpenStreetMap \(FOSSGIS OSRM [^)]+\)/i, 'Road route (OpenStreetMap)').replace(/OSRM [a-z]+/i, 'Road route'))}</td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -777,6 +777,33 @@
     });
 
     restoreState();
+
+    // Optional deep-link pre-fill from Control Map / Peak Hours / Calendar
+    const qParams = new URLSearchParams(window.location.search);
+    const toAreaParam = qParams.get('to_area');
+    const dateParam = qParams.get('date');
+    const timeParam = qParams.get('time');
+    if (dateParam) document.getElementById('jpDate').value = dateParam;
+    if (timeParam) document.getElementById('jpTime').value = timeParam;
+    if (toAreaParam) {
+      try {
+        const gRes = await TraffiQ.apiFetch(`/api/geocode/autocomplete?city_id=bengaluru&q=${encodeURIComponent(toAreaParam)}&limit=4`);
+        const hit = (gRes.results || []).find((r) => r.area_name && r.area_name.toLowerCase() === toAreaParam.toLowerCase()) || (gRes.results || [])[0];
+        if (hit) {
+          destState = {
+            label: hit.label || hit.primary_name || toAreaParam,
+            area: hit.area_name || toAreaParam,
+            lat: hit.lat,
+            lon: hit.lon,
+            manual: true,
+          };
+          destInput.value = destState.label;
+          renderFieldMeta('dest', destState);
+          saveState();
+        }
+      } catch (_e) {}
+    }
+
     syncEndpointsOnMap();
     await initJourneyCity();
 

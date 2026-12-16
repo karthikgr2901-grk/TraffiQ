@@ -22,21 +22,21 @@ class TestCorePagesAndAPIs(unittest.TestCase):
 
     def test_all_public_pages_render_200(self):
         routes = [
-            "/", "/map", "/prediction", "/journey", "/peak-hours",
+            "/", "/map", "/journey", "/peak-hours",
             "/calendar", "/feed", "/news", "/about", "/admin/login", "/privacy", "/terms",
         ]
         for r in routes:
             resp = self.client.get(r)
             self.assertEqual(resp.status_code, 200, f"Page {r} failed with {resp.status_code}")
 
-        # Removed standalone AI/Analytics/Models pages cleanly redirect
-        for removed in ["/analytics", "/advisor", "/management", "/models"]:
+        # Removed standalone AI/Analytics/Models/Forecast pages cleanly redirect
+        for removed in ["/analytics", "/advisor", "/management", "/models", "/prediction"]:
             resp_rm = self.client.get(removed)
             self.assertEqual(resp_rm.status_code, 302, f"Removed page {removed} expected 302, got {resp_rm.status_code}")
 
         # Verify 5-tab Bengaluru-only navigation on home page
         home_html = self.client.get("/").get_data(as_text=True)
-        for label in ["Control Map", "Forecast &amp; Calendar", "Journey Planner", "Alerts &amp; Feeds", "About TraffiQ"]:
+        for label in ["Control Map", "Peak Hours &amp; Calendar", "Journey Planner", "Alerts &amp; Feeds", "About TraffiQ"]:
             self.assertIn(label, home_html)
         self.assertIn("Bengaluru, Karnataka", home_html)
         self.assertNotIn("AI &amp; Analytics", home_html)
@@ -61,7 +61,7 @@ class TestCorePagesAndAPIs(unittest.TestCase):
             ra.close()
 
         pages = [
-            "/", "/map", "/prediction", "/journey", "/peak-hours",
+            "/", "/map", "/journey", "/peak-hours",
             "/calendar", "/feed", "/news", "/about", "/admin/login", "/privacy", "/terms",
         ]
         for p in pages:

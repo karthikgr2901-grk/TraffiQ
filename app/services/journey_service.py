@@ -261,8 +261,8 @@ def plan_smart_journey(
         "preferred_mode": preferred_mode,
         "preference": preference,
         "scoring_formula": (
-            "Car durations adjust OSRM free-flow time by departure-hour Zone+DayType congestion estimates (shown as min–max ranges). "
-            "Namma Metro durations combine OSRM foot access walks, time-of-day BMRCL headway waits, segment run+dwell times, and interchange penalties. "
+            "Car durations adjust free-flow road time by departure-hour Zone+DayType congestion estimates (shown as min–max ranges). "
+            "Namma Metro durations combine pedestrian access walks, time-of-day BMRCL headway waits, segment run+dwell times, and interchange penalties. "
             "BMTC bus shows stop sequences only ('Guidance only') without invented schedules or fares."
         ),
         "mode_status": mode_status,

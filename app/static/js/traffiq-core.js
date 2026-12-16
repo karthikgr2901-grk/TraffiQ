@@ -303,7 +303,43 @@ window.TraffiQ = (function () {
     }
   }
 
-  document.addEventListener('DOMContentLoaded', initGlobalControls);
+  function initLiquidGlassInteractions() {
+    const canHover = window.matchMedia && window.matchMedia('(hover: hover)').matches;
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!canHover || reduceMotion) return;
+
+    let rafId = null;
+    document.addEventListener('mousemove', (e) => {
+      const card = e.target.closest('.tq-tilt-card');
+      if (!card) return;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        const rect = card.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+        const ry = ((px - 0.5) * 4.4).toFixed(2);
+        const rx = ((0.5 - py) * 3.6).toFixed(2);
+        card.style.setProperty('--rx', `${rx}deg`);
+        card.style.setProperty('--ry', `${ry}deg`);
+        card.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`);
+        card.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`);
+      });
+    });
+
+    document.addEventListener('mouseout', (e) => {
+      const card = e.target.closest('.tq-tilt-card');
+      if (card && (!e.relatedTarget || !card.contains(e.relatedTarget))) {
+        card.style.setProperty('--rx', '0deg');
+        card.style.setProperty('--ry', '0deg');
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    initGlobalControls();
+    initLiquidGlassInteractions();
+  });
 
   return {
     escapeHtml,

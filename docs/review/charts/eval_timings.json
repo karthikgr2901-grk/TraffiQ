@@ -1,8 +1,8 @@
 {
-  "model_version": "v2.0.0",
-  "bengaluru_daily_test_batch_ms": 4.674,
-  "bengaluru_daily_per_row_ms": 0.0038,
+  "model_version": "v2.1.0",
+  "bengaluru_daily_test_batch_ms": 3.069,
+  "bengaluru_daily_per_row_ms": 0.0025,
   "test_rows": 1225,
-  "residual_mean": -0.103,
-  "residual_std": 19.201
+  "residual_mean": -0.097,
+  "residual_std": 19.724
 }

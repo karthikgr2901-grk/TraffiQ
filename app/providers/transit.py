@@ -339,7 +339,7 @@ def search_bmrcl_metro_route(
             "status": "unsupported",
             "mode": "metro",
             "journeys": [],
-            "suggested_alternative": "Car (FOSSGIS OSRM driving)",
+            "suggested_alternative": "Car (road route)",
             "error": (
                 f"Unsupported for this trip: nearest operational station to {far_side} exceeds the "
                 f"{max_walk_km:.1f} km walking access limit. Try Car or Cycling instead."
@@ -380,7 +380,7 @@ def search_bmrcl_metro_route(
                 "status": "unsupported",
                 "mode": "metro",
                 "journeys": [],
-                "suggested_alternative": "Walking (OSRM foot)",
+                "suggested_alternative": "Walking (foot route)",
                 "error": f"Origin and destination are both closest to {near_src[0]['name']} Metro station; walking directly is shorter.",
             }
         return {"status": "no_route", "mode": "metro", "journeys": [], "error": "No metro path found between nearby stations."}
@@ -429,7 +429,7 @@ def search_bmrcl_metro_route(
             "mode": "metro",
             "journeys": [],
             "next_first_train": svc["next_first_train"],
-            "suggested_alternative": "Car (FOSSGIS OSRM driving)",
+            "suggested_alternative": "Car (road route)",
             "error": svc["error"],
         }
 
@@ -446,7 +446,7 @@ def search_bmrcl_metro_route(
             "status": "unsupported",
             "mode": "metro",
             "journeys": [],
-            "suggested_alternative": "Car (FOSSGIS OSRM driving)",
+            "suggested_alternative": "Car (road route)",
             "error": f"Unsupported for this trip: {bad_leg} by footpath (exceeds {max_walk_km:.1f} km limit). Use Car or Cycling instead.",
         }
 

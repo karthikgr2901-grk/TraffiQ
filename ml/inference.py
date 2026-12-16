@@ -184,45 +184,42 @@ def _build_smoothed_logit_24h_curve(
     daily_baseline: float,
     jam_map: dict[int, float] | None,
     cal: dict[str, Any],
-    beta: float = 0.36,
+    beta: float = 1.25,
+    eps: float = 0.25,
 ) -> dict[int, float]:
-    """Build 24h congestion curve in logit space constrained so mean(0..23) matches daily_baseline."""
-    daily_clamped = float(np.clip(daily_baseline, 2.0, 99.0))
+    """Build 24h congestion curve in logit space anchored on active daytime hours (08:00..21:00).
+
+    Kaggle daily congestion targets measure corridor daytime bottlenecks (heavily saturated near 100.0
+    in dense areas such as Koramangala), whereas BTP 168-hour telemetry captures overnight vs peak
+    intensity ratios (~0.8% jam share at 00:00 vs ~25% at 18:00 in Koramangala). Anchoring the
+    08:00..21:00 active-commuting mean to ``daily_baseline`` prevents 12:00 AM–5:00 AM from being
+    artificially dragged into HIGH bottlenecks while preserving each corridor's true BTP midnight vs
+    morning vs evening shape.
+    """
+    daily_clamped = float(np.clip(daily_baseline, 5.0, 98.5))
     if not jam_map:
         return {h: daily_clamped for h in range(24)}
 
-    # Circular gentle kernel smoothing preserves morning vs midday peaks while avoiding flat overnight plateaus
-    sm_jam = []
+    sm_jam: list[float] = []
     for h in range(24):
         j_prev = float(jam_map.get((h - 1) % 24, 0.5))
         j_curr = float(jam_map.get(h, 0.5))
         j_next = float(jam_map.get((h + 1) % 24, 0.5))
-        smoothed = 0.08 * max(0.0, j_prev) + 0.84 * max(0.0, j_curr) + 0.08 * max(0.0, j_next)
-        # Mild smooth circadian modulation over overnight low-sensor hours (00:00..05:00) prevents zero-gradient plateau
-        circadian_floor = 0.06 * math.cos(2.0 * math.pi * (h - 16) / 24.0) if (h < 6 or h >= 22) else 0.0
-        raw_z = math.log((smoothed + 0.35) / 100.0) + circadian_floor
-        if cal.get("is_holiday") or cal.get("day_of_week") == 6:
-            if 6 <= h <= 11:
-                raw_z -= 0.24
-            elif 12 <= h <= 16:
-                raw_z -= 0.08
-        elif cal.get("day_of_week") == 5:
-            if 6 <= h <= 10:
-                raw_z -= 0.14
-            elif 17 <= h <= 21:
-                raw_z += 0.08
-        sm_jam.append(raw_z)
+        smoothed = 0.10 * max(0.0, j_prev) + 0.80 * max(0.0, j_curr) + 0.10 * max(0.0, j_next)
+        # Mild smooth cosine gradient across zero-sensor night hours avoids artificial flat integer ties
+        overnight_grad = 0.04 * math.cos(2.0 * math.pi * (h - 16) / 24.0) if (h < 6 or h >= 22) else 0.0
+        sm_jam.append(math.log((smoothed + eps) / 100.0) + overnight_grad)
 
-    mean_z = sum(sm_jam) / 24.0
-    offsets = [beta * (rz - mean_z) for rz in sm_jam]
+    daytime_anchor = sum(sm_jam[h] for h in range(8, 22)) / 14.0
+    offsets = [beta * (rz - daytime_anchor) for rz in sm_jam]
 
     target_p = daily_clamped / 100.0
     base_logit = _logit(target_p)
     lo, hi = -4.0, 4.0
     for _ in range(32):
         mid = 0.5 * (lo + hi)
-        avg_p = sum(_sigmoid(base_logit + mid + off) for off in offsets) / 24.0
-        if avg_p < target_p:
+        avg_day = sum(_sigmoid(base_logit + mid + offsets[h]) for h in range(8, 22)) / 14.0
+        if avg_day < target_p:
             lo = mid
         else:
             hi = mid
@@ -433,11 +430,8 @@ def _lookup_corridor_baseline_and_n(
 
 
 def _operational_context_deltas(weather: str, roadwork: str) -> tuple[float, float]:
-    w = str(weather or "Clear").strip().lower()
-    rw = str(roadwork or "No").strip().lower()
-    w_adj = 3.0 if w == "rain" else (2.0 if w == "fog" else 0.0)
-    rw_adj = 3.5 if rw == "yes" else 0.0
-    return w_adj, rw_adj
+    """Historical Kaggle weather/roadwork attributes yield zero holdout gain; surface as advisories only."""
+    return 0.0, 0.0
 
 
 def predict_bengaluru_area(

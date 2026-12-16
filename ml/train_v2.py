@@ -13,7 +13,12 @@ import pandas as pd
 from sklearn.base import BaseEstimator, RegressorMixin
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.compose import ColumnTransformer
-from sklearn.ensemble import HistGradientBoostingClassifier, HistGradientBoostingRegressor
+from sklearn.ensemble import (
+    ExtraTreesRegressor,
+    HistGradientBoostingClassifier,
+    HistGradientBoostingRegressor,
+    RandomForestRegressor,
+)
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import Ridge
 from sklearn.metrics import (
@@ -216,10 +221,77 @@ def _make_features_v2(raw_df: pd.DataFrame) -> tuple[pd.DataFrame, list[str], li
     return df, cat_cols, num_cols, cat_cols + num_cols
 
 
+def _run_ablation_experiments(
+    cv_pool: pd.DataFrame,
+    holdout_df: pd.DataFrame,
+    y_pool: np.ndarray,
+    y_hold: np.ndarray,
+) -> dict[str, Any]:
+    """Compare Experiment A (Location), B (+Calendar), and C (+Historical Weather & Roadwork) on untouched holdout."""
+    exp_a_cats = ["area_name", "road_name"]
+    exp_a_nums = ["day_of_week", "month", "sin_dow", "cos_dow", "sin_month", "cos_month"]
+
+    exp_b_cats = ["area_name", "road_name", "season", "festival_category"]
+    exp_b_nums = [
+        "day_of_week", "day_of_month", "month", "week_of_year",
+        "is_weekend", "is_working_day",
+        "sin_dow", "cos_dow", "sin_month", "cos_month", "sin_doy", "cos_doy",
+        "is_holiday", "is_pre_holiday", "is_post_holiday",
+        "is_pre_festival_window", "is_post_festival_window",
+        "days_until_next_holiday", "days_since_prev_holiday",
+        "is_long_weekend", "consecutive_off_days", "is_first_working_day_after_holiday", "bridge_day",
+    ]
+    exp_c_cats = exp_b_cats + ["weather"]
+    exp_c_nums = exp_b_nums + ["has_roadwork"]
+
+    def make_pre_sub(c_cols, n_cols):
+        return ColumnTransformer([
+            ("cat", OneHotEncoder(handle_unknown="ignore", sparse_output=False), c_cols),
+            ("num", Pipeline([("imp", SimpleImputer(strategy="median")), ("scl", StandardScaler())]), n_cols),
+        ])
+
+    out: dict[str, Any] = {}
+    for exp_key, c_cols, n_cols in [
+        ("ExpA_LocationAndDOW", exp_a_cats, exp_a_nums),
+        ("ExpB_PlusCalendar", exp_b_cats, exp_b_nums),
+        ("ExpC_PlusWeatherAndRoadwork", exp_c_cats, exp_c_nums),
+    ]:
+        fcols = c_cols + n_cols
+        out[exp_key] = {}
+        for mname, factory in [
+            ("Ridge", lambda cc=c_cols, nn=n_cols: Pipeline([("pre", make_pre_sub(cc, nn)), ("mdl", Ridge(alpha=15.0))])),
+            ("HistGradientBoosting", lambda cc=c_cols, nn=n_cols: Pipeline([
+                ("pre", make_pre_sub(cc, nn)),
+                ("mdl", HistGradientBoostingRegressor(max_iter=110, learning_rate=0.05, max_depth=4, min_samples_leaf=35, random_state=RANDOM_SEED)),
+            ])),
+            ("RandomForest", lambda cc=c_cols, nn=n_cols: Pipeline([
+                ("pre", make_pre_sub(cc, nn)),
+                ("mdl", RandomForestRegressor(n_estimators=120, max_depth=6, min_samples_leaf=30, random_state=RANDOM_SEED, n_jobs=-1)),
+            ])),
+            ("ExtraTrees", lambda cc=c_cols, nn=n_cols: Pipeline([
+                ("pre", make_pre_sub(cc, nn)),
+                ("mdl", ExtraTreesRegressor(n_estimators=120, max_depth=6, min_samples_leaf=30, random_state=RANDOM_SEED, n_jobs=-1)),
+            ])),
+        ]:
+            fitted = factory().fit(cv_pool[fcols], y_pool)
+            out[exp_key][mname] = _eval_point_and_bands(y_hold, fitted.predict(holdout_df[fcols]))
+    out["Baselines"] = {}
+    for bname, bmdl, bcols in [
+        ("GlobalMeanBaseline", GlobalMeanRegressor(), ["area_name"]),
+        ("AreaMeanBaseline", GroupMeanRegressor(["area_name"]), ["area_name"]),
+        ("AreaWeekdayBaseline", GroupMeanRegressor(["area_name", "day_of_week"]), ["area_name", "day_of_week"]),
+        ("SeasonalProfileBaseline", GroupMeanRegressor(["area_name", "road_name", "season"]), ["area_name", "road_name", "season"]),
+    ]:
+        bm = bmdl.fit(cv_pool[bcols], y_pool)
+        out["Baselines"][bname] = _eval_point_and_bands(y_hold, bm.predict(holdout_df[bcols]))
+
+    return out
+
+
 def train_bengaluru_v2(
     processed_csv: Path,
     artifacts_root: Path,
-    version: str = "v2.0.0",
+    version: str = "v2.1.0",
 ) -> dict[str, Any]:
     """Run 4-fold expanding walk-forward + holdout evaluation, conformal intervals, ship gate & model card."""
     raw = pd.read_csv(processed_csv)
@@ -237,7 +309,7 @@ def train_bengaluru_v2(
         return {
             "GlobalMeanBaseline": lambda: GlobalMeanRegressor(),
             "AreaRoadWeekdayBaseline": lambda: GroupMeanRegressor(["area_name", "road_name", "day_of_week"]),
-            "AreaRoadWeekdayMonthBaseline": lambda: HierarchicalGroupBaseline(smoothing=8.0),
+            "AreaRoadWeekdayMonthBaseline": lambda: HierarchicalGroupBaseline(smoothing=24.0),
             "Ridge": lambda: Pipeline([("pre", make_pre()), ("mdl", Ridge(alpha=15.0))]),
             "HistGradientBoosting_Mean": lambda: Pipeline([
                 ("pre", make_pre()),
@@ -250,6 +322,14 @@ def train_bengaluru_v2(
                 ("mdl", HistGradientBoostingRegressor(
                     loss="absolute_error", max_iter=110, learning_rate=0.05, max_depth=4, min_samples_leaf=35, random_state=RANDOM_SEED
                 )),
+            ]),
+            "RandomForest": lambda: Pipeline([
+                ("pre", make_pre()),
+                ("mdl", RandomForestRegressor(n_estimators=120, max_depth=6, min_samples_leaf=30, random_state=RANDOM_SEED, n_jobs=-1)),
+            ]),
+            "ExtraTrees": lambda: Pipeline([
+                ("pre", make_pre()),
+                ("mdl", ExtraTreesRegressor(n_estimators=120, max_depth=6, min_samples_leaf=30, random_state=RANDOM_SEED, n_jobs=-1)),
             ]),
             "TwoPartCensored_HGB": lambda: TwoPartCensoredRegressor(make_pre),
         }
@@ -309,6 +389,7 @@ def train_bengaluru_v2(
 
     baseline_names = ["GlobalMeanBaseline", "AreaRoadWeekdayBaseline", "AreaRoadWeekdayMonthBaseline"]
     ml_names = [n for n in cv_summary if n not in baseline_names]
+    ablation_exps = _run_ablation_experiments(cv_pool, holdout_df, y_pool, y_hold)
     strongest_baseline_name = min(baseline_names, key=lambda n: cv_summary[n]["cv_mae_mean"])
     best_ml_name = min(ml_names, key=lambda n: cv_summary[n]["cv_mae_mean"])
 
@@ -464,6 +545,7 @@ def train_bengaluru_v2(
             "calibration_bins": cal_bins,
         },
         "subgroup_errors_holdout": subgroups,
+        "experiment_ablation": ablation_exps,
     }
 
     ver_dir = artifacts_root / "bengaluru" / version
@@ -515,7 +597,8 @@ def train_bengaluru_v2(
         "known_limitations": [
             "Training dataset ends 2024-08-09; forecasts further ahead carry Low data confidence beyond 6 months.",
             "Kaggle target exhibits 43.48% right-censoring at 100.0; intervals reflect heteroscedastic CQR quantiles clipped at [0, 100].",
-            "Hourly 00:00–23:00 breakdown uses normalized BTP 168-hour junction jam-share curves constrained to match the daily forecast.",
+            "Hourly 00:00–23:00 estimates anchor active daytime hours (08:00–21:00) via normalized BTP 168-hour junction profiles rather than constraining midnight to daytime bottlenecks.",
+            "Historical Kaggle weather conditions (Clear/Rain/Fog/Overcast/Windy) showed zero predictive improvement in Experiment C, so live weather forecasts are surfaced as advisories without hardcoded congestion inflation.",
         ],
     }
 
@@ -576,7 +659,7 @@ if __name__ == "__main__":
     res = train_bengaluru_v2(
         processed_csv=root / "Data" / "processed" / "bengaluru" / "bengaluru_daily_clean.csv",
         artifacts_root=root / "ml" / "artifacts",
-        version="v2.0.0",
+        version="v2.1.0",
     )
     print(json.dumps({
         "ship_decision": res["ship_decision"],

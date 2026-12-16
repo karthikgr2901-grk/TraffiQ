@@ -4,95 +4,85 @@
 <div class="tq-page">
   <div class="tq-page-header">
     <div>
-      <h1 class="tq-page-title">Peak Hours &amp; Best Time to Travel</h1>
-      <p class="tq-page-subtitle">Hourly 12h IST departure optimizer bounded cleanly to your chosen travel period with 80% confidence ranges.</p>
+      <h1 class="tq-page-title">Peak Hours &amp; Upcoming Traffic Intelligence</h1>
+      <p class="tq-page-subtitle">See when traffic is expected to be heavy, spot upcoming rain or holiday surges, and find better times to leave.</p>
     </div>
-    <nav class="tq-seg-tabs" aria-label="Forecast Views">
-      <a class="tq-seg-tab" href="{{ url_for('pages.prediction') }}">Traffic Forecast</a>
+    <nav class="tq-seg-tabs" aria-label="Peak Hours and Calendar Views">
       <a class="tq-seg-tab active" href="{{ url_for('pages.peak_hours') }}">Peak Hours</a>
       <a class="tq-seg-tab" href="{{ url_for('pages.traffic_calendar') }}">Traffic Calendar</a>
     </nav>
   </div>
 
-  <div class="tq-notice tq-notice-info" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-    <span id="pkGranularityNote">Model trained on data through Aug 2024 · Profile-based estimate combining daily road forecast and BTP 168-hour junction curve.</span>
-    <span class="tq-conf-pill stale">IST 12-Hour Schedule</span>
-  </div>
-
-  <div class="tq-split-main">
-    <section class="tq-section">
-      <div class="tq-section-title">Departure Optimizer Settings</div>
-      <form id="pkForm">
-        <div class="tq-form-group">
+  <!-- Filter Controls -->
+  <section class="tq-section" style="margin-bottom:16px;">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;">
+      <div class="tq-grid-3" style="flex:1;min-width:260px;">
+        <div class="tq-form-group" style="margin:0;">
           <label class="tq-label" for="pkArea">Bengaluru Area</label>
           <select id="pkArea" class="tq-select"></select>
         </div>
-        <div class="tq-form-group">
-          <label class="tq-label" for="pkDate">Travel Date (IST)</label>
-          <input type="date" id="pkDate" class="tq-input" required>
-        </div>
-        <div class="tq-form-group">
-          <label class="tq-label" for="pkPeriod">Preferred Travel Period</label>
-          <select id="pkPeriod" class="tq-select">
-            <option value="daytime" selected>Daytime Window (8:00 AM – 9:00 PM)</option>
-            <option value="morning">Morning (6:00 AM – 11:00 AM)</option>
-            <option value="afternoon">Afternoon (12:00 PM – 4:00 PM)</option>
-            <option value="evening">Evening (5:00 PM – 10:00 PM)</option>
-            <option value="night">Night (10:00 PM – 5:00 AM)</option>
-            <option value="full_day">Full Day (12:00 AM – 12:00 AM)</option>
-            <option value="custom">Custom Hour Range</option>
+        <div class="tq-form-group" style="margin:0;">
+          <label class="tq-label" for="pkRange">Upcoming Date Range</label>
+          <select id="pkRange" class="tq-select">
+            <option value="today">Today</option>
+            <option value="tomorrow">Tomorrow</option>
+            <option value="7d" selected>Next 7 Days</option>
+            <option value="14d">Next 14 Days</option>
           </select>
         </div>
-        <div class="tq-form-grid-2" id="pkCustomBounds" style="display:none;">
-          <div class="tq-form-group">
-            <label class="tq-label" for="pkStart">Start Hour</label>
-            <select id="pkStart" class="tq-select"></select>
-          </div>
-          <div class="tq-form-group">
-            <label class="tq-label" for="pkEnd">End Hour</label>
-            <select id="pkEnd" class="tq-select"></select>
-          </div>
-        </div>
-        <button type="submit" class="tq-btn tq-btn-primary" style="width:100%;">Find Best Window</button>
-      </form>
-      <div id="pkEdgeHintBox" style="margin-top:10px;"></div>
-    </section>
-
-    <section style="display:flex;flex-direction:column;gap:14px;">
-      <div class="tq-kpi-row">
-        <div class="tq-kpi" style="border-left:4px solid var(--tq-low);">
-          <div class="tq-kpi-label">Best Departure Window</div>
-          <div class="tq-kpi-value" id="pkBestWin" style="font-size:17px;">--</div>
-          <div class="tq-kpi-note" id="pkBestBackup"></div>
-        </div>
-        <div class="tq-kpi" style="border-left:4px solid var(--tq-high);">
-          <div class="tq-kpi-label">Avoid Peak Window</div>
-          <div class="tq-kpi-value" id="pkAvoidWin" style="font-size:17px;">--</div>
-          <div class="tq-kpi-note" id="pkAvoidSub"></div>
-        </div>
-        <div class="tq-kpi">
-          <div class="tq-kpi-label">Morning Peak</div>
-          <div class="tq-kpi-value" id="pkMornPeak">--</div>
-          <div class="tq-kpi-note" id="pkMornSub">6:00 AM – 11:00 AM</div>
-        </div>
-        <div class="tq-kpi">
-          <div class="tq-kpi-label">Evening Peak</div>
-          <div class="tq-kpi-value" id="pkEvePeak">--</div>
-          <div class="tq-kpi-note" id="pkEveSub">4:00 PM – 9:00 PM</div>
+        <div class="tq-form-group" style="margin:0;">
+          <label class="tq-label" for="pkTimeFilter">Time of Day Filter</label>
+          <select id="pkTimeFilter" class="tq-select">
+            <option value="all" selected>All Day</option>
+            <option value="morning">Morning (6 AM – 12 PM)</option>
+            <option value="afternoon">Afternoon (12 PM – 5 PM)</option>
+            <option value="evening">Evening (5 PM – 10 PM)</option>
+          </select>
         </div>
       </div>
+      <button type="button" id="pkRefreshBtn" class="tq-btn tq-btn-primary">Update Peak Hours</button>
+    </div>
+    <div id="pkMetaNote" style="font-size:12px;color:var(--tq-text-muted);margin-top:8px;">
+      Showing expected heavy commute windows and weather-aware travel advice in Asia/Kolkata (IST).
+    </div>
+  </section>
 
-      <div class="tq-section">
-        <div class="tq-section-title">
-          <span id="pkChartTitle">24-Hour Congestion Profile</span>
-          <span class="tq-conf-pill" style="font-size:10.5px;">80% CQR Band</span>
-        </div>
-        <div id="pkHourlyChart" style="height:220px;"></div>
-        <div id="pkHourlyTable" style="margin-top:6px;"></div>
-        <p id="pkReason" style="font-size:13px;color:var(--tq-text);margin:12px 0 0;"></p>
-      </div>
-    </section>
+  <!-- Quick Summary KPI Cards (3D Tilt-Enabled) -->
+  <div class="tq-kpi-row" style="margin-bottom:16px;">
+    <div class="tq-kpi tq-tilt-card" style="border-left:4px solid var(--tq-low);">
+      <div class="tq-kpi-label">Next Recommended Window</div>
+      <div class="tq-kpi-value" id="pkBestWin" style="font-size:17px;">--</div>
+      <div class="tq-kpi-note" id="pkBestNote">Calculated from hourly pattern</div>
+    </div>
+    <div class="tq-kpi tq-tilt-card" style="border-left:4px solid var(--tq-high);">
+      <div class="tq-kpi-label">Busiest Upcoming Period</div>
+      <div class="tq-kpi-value" id="pkAvoidWin" style="font-size:17px;">--</div>
+      <div class="tq-kpi-note" id="pkAvoidSub">Plan ahead or choose alternative transport</div>
+    </div>
+    <div class="tq-kpi tq-tilt-card" style="border-left:4px solid var(--tq-primary);">
+      <div class="tq-kpi-label">Weather &amp; Holiday Outlook</div>
+      <div class="tq-kpi-value" id="pkWeatherStat" style="font-size:16px;">--</div>
+      <div class="tq-kpi-note" id="pkWeatherSub">Short-range forecast horizon</div>
+    </div>
   </div>
+
+  <!-- Upcoming Chronological Congestion List -->
+  <section style="margin-bottom:18px;">
+    <div class="tq-section-title" style="padding:0 4px;">
+      <span id="pkListTitle">Upcoming Traffic Windows</span>
+      <span id="pkAttrNote" style="font-size:11px;font-weight:400;text-transform:none;"></span>
+    </div>
+    <div id="pkUpcomingList" style="display:grid;grid-template-columns:repeat(auto-fill, minmax(320px, 1fr));gap:14px;">
+      <div class="tq-peak-card"><div class="tq-skeleton" style="width:60%;"></div><div class="tq-skeleton" style="width:90%;"></div></div>
+    </div>
+  </section>
+
+  <!-- Optional Visual Day Curve -->
+  <details class="tq-section tq-table-fallback">
+    <summary id="pkChartTitle">View Detailed 24-Hour Curve &amp; Accessible Schedule</summary>
+    <div id="pkHourlyChart" style="height:210px;margin-top:10px;"></div>
+    <div id="pkHourlyTable" style="margin-top:6px;"></div>
+  </details>
 </div>
 {% endblock %}
 
@@ -102,74 +92,111 @@
 (function () {
   const IST_DEF = TraffiQ.nextFullIstDateAndHour();
 
-  async function initSelectors() {
-    document.getElementById('pkDate').value = IST_DEF.date;
-    TraffiQ.populateHourSelect12h(document.getElementById('pkStart'), 8, false);
-    TraffiQ.populateHourSelect12h(document.getElementById('pkEnd'), 21, false);
-
+  async function initAreas() {
     const res = await TraffiQ.apiFetch('/api/cities/bengaluru/locations?limit=120');
     const areas = [...new Set((res.locations || []).map((l) => l.name))];
     const areaSel = document.getElementById('pkArea');
     areaSel.innerHTML = areas.map((a) => `<option value="${TraffiQ.escapeHtml(a)}">${TraffiQ.escapeHtml(a)}</option>`).join('');
-    if (areas.includes('Whitefield')) areaSel.value = 'Whitefield';
+    if (areas.includes('Koramangala')) areaSel.value = 'Koramangala';
   }
 
-  async function runOptimization() {
-    const area = document.getElementById('pkArea').value;
-    const dt = document.getElementById('pkDate').value;
-    const period = document.getElementById('pkPeriod').value;
-    const payload = { city_id: 'bengaluru', area_name: area, date: dt, period };
-    if (period === 'custom') {
-      payload.start_hour = parseInt(document.getElementById('pkStart').value, 10);
-      payload.end_hour = parseInt(document.getElementById('pkEnd').value, 10);
+  function renderUpcoming(data, area) {
+    const blocks = data.upcoming_blocks || [];
+    const listEl = document.getElementById('pkUpcomingList');
+    document.getElementById('pkListTitle').textContent = `Upcoming Traffic Windows — ${area}`;
+    document.getElementById('pkAttrNote').textContent = data.weather_attribution || '';
+
+    const firstDay = (data.days || [])[0] || {};
+    document.getElementById('pkBestWin').textContent = firstDay.best_departure || '--';
+    document.getElementById('pkBestNote').textContent = firstDay.date_friendly ? `${firstDay.date_friendly} (${firstDay.best_band === 'LOW' ? 'Smooth' : 'Lighter'} window)` : '';
+
+    const highBlk = blocks.find((b) => b.band === 'HIGH') || blocks[0];
+    document.getElementById('pkAvoidWin').textContent = highBlk ? `${highBlk.date_friendly}: ${highBlk.time_window}` : '--';
+    document.getElementById('pkAvoidSub').textContent = highBlk ? (highBlk.period_title || '') : '';
+
+    const anyRain = blocks.some((b) => b.rain_expected);
+    const anyWeather = blocks.some((b) => b.weather_available);
+    document.getElementById('pkWeatherStat').textContent = !anyWeather ? 'Forecast Unavailable' : (anyRain ? 'Rain Expected' : 'Generally Dry');
+    document.getElementById('pkWeatherSub').textContent = anyWeather ? (anyRain ? 'Allow extra buffer on wet corridors' : 'Open-Meteo upcoming outlook') : 'Beyond live weather horizon';
+
+    if (!blocks.length) {
+      listEl.innerHTML = '<div class="tq-notice">No upcoming windows matched your filters.</div>';
+      return;
     }
 
-    const res = await TraffiQ.apiFetch('/api/predict/best-time', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    }, 'pk-best');
+    listEl.innerHTML = blocks.map((b) => {
+      const barCol = b.band === 'HIGH' ? 'var(--tq-high)' : (b.band === 'NEUTRAL' ? 'var(--tq-neutral)' : 'var(--tq-low)');
+      const wCls = !b.weather_available ? 'tq-weather-pill unavail' : (b.rain_expected ? 'tq-weather-pill rain' : 'tq-weather-pill');
+      const hrStr = `${String(b.start_hour || 9).padStart(2, '0')}:00`;
+      const mapUrl = `/?area=${encodeURIComponent(area)}&date=${encodeURIComponent(b.date)}&hour=${encodeURIComponent(b.start_hour || 9)}`;
+      const jpUrl = `/journey?to_area=${encodeURIComponent(area)}&date=${encodeURIComponent(b.date)}&time=${encodeURIComponent(hrStr)}`;
+      const alertsHtml = (b.alerts || []).map((a) => `<div style="font-size:11.5px;color:#842121;">⚠ ${TraffiQ.escapeHtml(a.title)}</div>`).join('');
+      const evHtml = (b.events || []).length ? `<div style="font-size:11.5px;color:var(--tq-primary);">★ ${TraffiQ.escapeHtml(b.events.join(', '))}</div>` : '';
 
-    document.getElementById('pkBestWin').textContent = res.recommended_departure_window_12h || res.recommended_departure_window;
-    document.getElementById('pkBestBackup').textContent = res.alternative_departure_window_12h
-      ? `Backup in period: ${res.alternative_departure_window_12h}` : `Lowest 2-hr window (${res.period})`;
+      return `
+        <article class="tq-peak-card tq-tilt-card" style="border-left:4px solid ${barCol};">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div>
+              <div style="font-size:12px;font-weight:600;color:var(--tq-primary);">${TraffiQ.escapeHtml(b.date_friendly)} (${TraffiQ.escapeHtml(b.date_label)})</div>
+              <div style="font-size:15px;font-weight:700;color:var(--tq-text);margin-top:2px;">${TraffiQ.escapeHtml(b.period_title)}</div>
+              <div style="font-size:13px;font-weight:600;color:var(--tq-text-muted);" class="tabular">${TraffiQ.escapeHtml(b.time_window)}</div>
+            </div>
+            ${TraffiQ.badgeHtml(b.band)}
+          </div>
+          <div style="font-size:12.5px;color:var(--tq-text);line-height:1.45;">${TraffiQ.escapeHtml(b.summary)}</div>
+          <div style="font-size:12.5px;background:rgba(41,149,106,0.09);padding:7px 9px;border-radius:9px;">
+            <strong style="color:var(--tq-low);">Suggested departure:</strong> <span class="tabular">${TraffiQ.escapeHtml(b.suggested_departure)}</span>
+          </div>
+          <div><span class="${wCls}">${b.rain_expected ? '🌧' : (b.weather_available ? '☀' : '☁')} ${TraffiQ.escapeHtml(b.weather_note || 'Weather unavailable')}</span></div>
+          ${b.calendar_note ? `<div style="font-size:11.5px;color:#794E0C;">📅 ${TraffiQ.escapeHtml(b.calendar_note)}</div>` : ''}
+          ${evHtml}
+          ${alertsHtml}
+          <div style="display:flex;gap:8px;margin-top:auto;padding-top:4px;">
+            <a href="${mapUrl}" class="tq-btn tq-btn-secondary tq-btn-sm" style="flex:1;">View on Map</a>
+            <a href="${jpUrl}" class="tq-btn tq-btn-primary tq-btn-sm" style="flex:1;">Plan Journey</a>
+          </div>
+        </article>`;
+    }).join('');
+  }
 
-    const av = res.avoid_window || {};
-    document.getElementById('pkAvoidWin').textContent = av.label || '--';
-    document.getElementById('pkAvoidSub').textContent = av.mean_score ? `Peak avg ~${av.mean_score}%` : '';
+  async function loadPeakData() {
+    const btn = document.getElementById('pkRefreshBtn');
+    const area = document.getElementById('pkArea').value || 'Koramangala';
+    const rng = document.getElementById('pkRange').value;
+    const tfilter = document.getElementById('pkTimeFilter').value;
+    const days = rng === 'today' ? 1 : (rng === 'tomorrow' ? 1 : (rng === '14d' ? 14 : 7));
+    const offset = rng === 'tomorrow' ? 1 : 0;
 
-    document.getElementById('pkMornPeak').textContent = res.morning_peak.label_12h || TraffiQ.formatHour12h(res.morning_peak.hour);
-    document.getElementById('pkMornSub').textContent = `Peak estimate: ${res.morning_peak.score}%`;
-    document.getElementById('pkEvePeak').textContent = res.evening_peak.label_12h || TraffiQ.formatHour12h(res.evening_peak.hour);
-    document.getElementById('pkEveSub').textContent = `Peak estimate: ${res.evening_peak.score}%`;
-
-    document.getElementById('pkChartTitle').textContent = `24-Hour Congestion Profile — ${res.date_label || TraffiQ.formatShortIstDay(dt)} (${area})`;
-    document.getElementById('pkReason').textContent = res.recommendation_reason;
-
-    const hintEl = document.getElementById('pkEdgeHintBox');
-    if (res.edge_hint) {
-      hintEl.innerHTML = `<div class="tq-notice tq-notice-warn" style="font-size:12px;">${TraffiQ.escapeHtml(res.edge_hint)}</div>`;
-    } else {
-      hintEl.innerHTML = '';
+    btn.disabled = true;
+    btn.innerHTML = '<span class="tq-inline-spinner" aria-hidden="true"></span> Loading…';
+    try {
+      const qs = new URLSearchParams({ area, days: String(days), offset: String(offset), time_filter: tfilter });
+      const [upData, fcData] = await Promise.all([
+        TraffiQ.apiFetch(`/api/peak-hours/upcoming?${qs.toString()}`, {}, 'pk-upcoming'),
+        TraffiQ.apiFetch(`/api/forecast?area=${encodeURIComponent(area)}&date=${encodeURIComponent(IST_DEF.date)}&hour=${IST_DEF.hour}`, {}, 'pk-curve'),
+      ]);
+      renderUpcoming(upData, area);
+      TraffiQCharts.renderHourlyForecast('pkHourlyChart', fcData.hourly, {
+        selectedHour: fcData.best_window ? fcData.best_window.start_hour : IST_DEF.hour,
+        tableContainerId: 'pkHourlyTable',
+      });
+    } catch (err) {
+      if (!err.isAborted) {
+        document.getElementById('pkUpcomingList').innerHTML = `<div class="tq-notice tq-notice-error">${TraffiQ.escapeHtml(err.message)}</div>`;
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Update Peak Hours';
     }
-
-    TraffiQCharts.renderHourlyForecast('pkHourlyChart', res.hourly, {
-      selectedHour: res.lowest_period ? res.lowest_period.hour : null,
-      tableContainerId: 'pkHourlyTable',
-    });
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
-    await initSelectors();
-    document.getElementById('pkPeriod').addEventListener('change', (e) => {
-      document.getElementById('pkCustomBounds').style.display = e.target.value === 'custom' ? 'grid' : 'none';
-      runOptimization();
+    await initAreas();
+    ['pkArea', 'pkRange', 'pkTimeFilter'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', loadPeakData);
     });
-    ['pkArea', 'pkDate', 'pkStart', 'pkEnd'].forEach((id) => {
-      document.getElementById(id).addEventListener('change', runOptimization);
-    });
-    document.getElementById('pkForm').addEventListener('submit', (e) => { e.preventDefault(); runOptimization(); });
-    await runOptimization();
+    document.getElementById('pkRefreshBtn').addEventListener('click', loadPeakData);
+    await loadPeakData();
   });
 })();
 </script>

@@ -119,8 +119,10 @@ def run() -> dict:
     fig.savefig(OUT_DIR / "multi_city_model_r2.png")
     plt.close(fig)
 
-    # Chart 5 (Review 3): v2.0.0 Walk-Forward CV & Holdout Model Comparison
-    v2_metrics_path = BASE_DIR / "ml" / "artifacts" / "bengaluru" / "v2.0.0" / "metrics.json"
+    # Chart 5 (Review 3): v2.x Walk-Forward CV & Holdout Model Comparison
+    v2_metrics_path = BASE_DIR / "ml" / "artifacts" / "bengaluru" / version / "metrics.json"
+    if not v2_metrics_path.exists():
+        v2_metrics_path = BASE_DIR / "ml" / "artifacts" / "bengaluru" / "v2.0.0" / "metrics.json"
     if v2_metrics_path.exists():
         m2 = json.loads(v2_metrics_path.read_text(encoding="utf-8"))
         cv_map = m2.get("walk_forward_cv", {})

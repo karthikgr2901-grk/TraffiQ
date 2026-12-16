@@ -41,7 +41,8 @@ class TestPhase5FailureAndA11y(unittest.TestCase):
             rf = self.client.get("/api/forecast?area=Whitefield&date=2026-12-01&hour=9&weather=Auto&roadwork=Auto")
             self.assertEqual(rf.status_code, 200)
             jf = rf.get_json()
-            self.assertEqual(jf["inputs"]["weather_mode"], "auto_climatology")
+            self.assertEqual(jf["inputs"]["weather_mode"], "unavailable")
+            self.assertFalse(jf["weather"]["available"])
 
         with patch("app.providers.routing.http_get_json", return_value=(False, None, "timeout")):
             rr = self.client.get("/api/routes/alternatives?area=Whitefield&date=2026-12-01&hour=9")
@@ -51,7 +52,7 @@ class TestPhase5FailureAndA11y(unittest.TestCase):
             self.assertEqual(jr["options"], [])
 
     def test_accessibility_labels_landmarks_and_compile_clean(self):
-        for route in ["/", "/map", "/prediction", "/peak-hours", "/calendar", "/journey"]:
+        for route in ["/", "/map", "/peak-hours", "/calendar", "/journey"]:
             resp = self.client.get(route)
             self.assertEqual(resp.status_code, 200)
             html = resp.get_data(as_text=True)
