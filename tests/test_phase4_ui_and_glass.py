@@ -53,7 +53,7 @@ class TestPhase4UiAndGlass(unittest.TestCase):
 
         pk_html = self.client.get("/peak-hours").get_data(as_text=True)
         self.assertIn("/api/peak-hours/upcoming", pk_html)
-        self.assertIn("Peak Hours &amp; Calendar", pk_html)
+        self.assertIn("Traffic Insights &amp; Calendar", pk_html)
         self.assertNotIn(">Traffic Forecast<", pk_html)
 
         up_resp = self.client.get("/api/peak-hours/upcoming?area=Koramangala&days=7")
@@ -62,7 +62,7 @@ class TestPhase4UiAndGlass(unittest.TestCase):
         self.assertGreater(len(up_json["upcoming_blocks"]), 0)
 
         cal_html = self.client.get("/calendar").get_data(as_text=True)
-        self.assertIn("Interactive Traffic Calendar", cal_html)
+        self.assertIn("Intelligent Traffic Calendar", cal_html)
         self.assertNotIn(">Traffic Forecast<", cal_html)
 
     def test_liquid_glass_css_fallbacks_and_journey_untouched(self):

@@ -78,7 +78,12 @@ def find_matching_events(
         dist = _haversine_km(z_lat, z_lon, float(ev["lat"]), float(ev["lng"]))
         radius = float(ev.get("radius_km") or 4.0)
         area_hinted = area_name in (ev.get("area_hints") or [])
+        road_overlap = bool(
+            road_name
+            and (road_name.lower() in str(ev.get("venue") or "").lower() or road_name.lower() in str(ev.get("title") or "").lower())
+        )
         if dist <= radius or (area_hinted and dist <= radius * 1.35):
+            is_corridor_match = (dist <= 2.5) or road_overlap
             q_imp = bool(ev.get("quantified_impact", False))
             matches.append({
                 "id": ev["id"],
@@ -87,9 +92,11 @@ def find_matching_events(
                 "venue": ev.get("venue"),
                 "distance_km": round(dist, 2),
                 "radius_km": radius,
+                "relevance_scope": "corridor" if is_corridor_match else "nearby",
+                "relevance_label": "Confirmed on corridor" if is_corridor_match else f"Nearby corridor (~{round(dist, 1)} km away)",
                 "confidence": ev.get("confidence", "Moderate"),
                 "quantified_impact": q_imp,
-                "is_roadwork": bool(ev.get("is_roadwork", False)),
+                "is_roadwork": bool(ev.get("is_roadwork", False)) and is_corridor_match,
                 "badge": ev["category"] if q_imp else "Context (impact not quantified)",
                 "source_name": ev.get("source_name"),
                 "source_url": ev.get("source_url"),
@@ -97,3 +104,43 @@ def find_matching_events(
                 "notes": ev.get("notes"),
             })
     return matches
+
+
+def load_month_verified_events(area_name: str, year: int, month: int) -> list[dict[str, Any]]:
+    """Return curated verified Bengaluru events active during a calendar month, tagged with relevance scope."""
+    month_start = datetime(year, month, 1, 0, 0, tzinfo=IST_TZ)
+    next_y, next_m = (year + 1, 1) if month == 12 else (year, month + 1)
+    month_end = datetime(next_y, next_m, 1, 0, 0, tzinfo=IST_TZ)
+    pt = _resolve_zone_point(area_name, None)
+    items: list[dict[str, Any]] = []
+    for ev in load_verified_bengaluru_events():
+        try:
+            ev_s = datetime.fromisoformat(str(ev["start_ist"]))
+            ev_e = datetime.fromisoformat(str(ev["end_ist"]))
+            if ev_s.tzinfo is None:
+                ev_s = ev_s.replace(tzinfo=IST_TZ)
+            if ev_e.tzinfo is None:
+                ev_e = ev_e.replace(tzinfo=IST_TZ)
+        except Exception:
+            continue
+        if ev_e < month_start or ev_s >= month_end:
+            continue
+        dist = round(_haversine_km(pt[0], pt[1], float(ev["lat"]), float(ev["lng"])), 2) if pt else None
+        radius = float(ev.get("radius_km") or 4.0)
+        area_hinted = area_name in (ev.get("area_hints") or [])
+        relevant = bool(dist is not None and (dist <= radius or (area_hinted and dist <= radius * 1.35)))
+        scope = "corridor" if (dist is not None and dist <= 2.5) else ("nearby" if relevant else "citywide")
+        items.append({
+            "id": ev["id"],
+            "title": ev["title"],
+            "category": ev["category"],
+            "venue": ev.get("venue"),
+            "start_date": ev_s.date().isoformat(),
+            "end_date": ev_e.date().isoformat(),
+            "distance_km": dist,
+            "relevance_scope": scope,
+            "source_name": ev.get("source_name"),
+            "source_url": ev.get("source_url"),
+            "notes": ev.get("notes"),
+        })
+    return sorted(items, key=lambda x: x["start_date"])

@@ -67,7 +67,7 @@
 
   <nav class="tq-subnav" aria-label="Primary Navigation">
     <a class="tq-nav-item {% if active_page in ['overview', 'map'] %}active{% endif %}" href="{{ url_for('pages.overview') }}">Control Map</a>
-    <a class="tq-nav-item {% if active_page in ['prediction', 'peak_hours', 'calendar'] %}active{% endif %}" href="{{ url_for('pages.peak_hours') }}">Peak Hours &amp; Calendar</a>
+    <a class="tq-nav-item {% if active_page in ['prediction', 'peak_hours', 'calendar'] %}active{% endif %}" href="{{ url_for('pages.peak_hours') }}">Traffic Insights &amp; Calendar</a>
     <a class="tq-nav-item {% if active_page == 'journey' %}active{% endif %}" href="{{ url_for('pages.journey') }}">Journey Planner</a>
     <a class="tq-nav-item {% if active_page in ['news', 'feed'] %}active{% endif %}" href="{{ url_for('pages.traffic_news') }}">Alerts &amp; Feeds</a>
     <a class="tq-nav-item {% if active_page in ['about', 'privacy', 'terms'] %}active{% endif %}" href="{{ url_for('pages.about') }}">About TraffiQ</a>

@@ -5,32 +5,29 @@
 cd "D:\TraffiQ 1"
 python run.py
 ```
-Open `http://127.0.0.1:5000` in your browser (all 5 simplified public tabs run cleanly on OpenStreetMap + Leaflet + FOSSGIS routing + 16-day Open-Meteo weather, with optional Google Maps JS + Routes v2 via `.env`).
+Open `http://127.0.0.1:5000` in your browser (all 5 simplified tabs run on OpenStreetMap + Leaflet + FOSSGIS routing + 16-day Open-Meteo weather + verified Bengaluru transit datasets).
 
 ---
 
-## 2. Step-by-Step Live Walkthrough Across All 5 Simplified Tabs
+## 2. Live Walkthrough Across All 5 Simplified Tabs
 
 1. **Tab 1 — Control Map (`/`)**:
-   - Observe the refined Liquid Glass interface with 5 top tabs (`Control Map`, `Peak Hours & Calendar`, `Journey Planner`, `Alerts & Feeds`, `About TraffiQ`) and Gauge-Q SVG branding.
-   - Select **Koramangala**, set time to **12:00 AM - 1:00 AM** (`hour=0`), click **Run Prediction**: confirms midnight predicts `~32–45% LOW` (fixing the old `93.5% HIGH` ceiling bias) and recommends nearby early-morning hours cleanly via `around_selected`.
-   - Switch to **9:00 AM - 10:00 AM** or **Electronic City** / **Use My Location** to observe the 5 concise decision cards (`Congestion Verdict + 80% Range`, `Best Time + Warning`, `Upcoming Weather`, `Why Traffic Is Expected`, `Active Advisories & Route Link`), interactive 24-hour chart, and `Expand Map`.
+   - Observe the 5-tab top navigation (`Control Map`, `Traffic Insights & Calendar`, `Journey Planner`, `Alerts & Feeds`, `About TraffiQ`) and Gauge-Q SVG branding.
+   - Select **Koramangala**, `12:00 AM - 1:00 AM`, and click **Run Prediction** to show `LOW` congestion (`~37%`), contrasting with morning/evening peak rush (`~90–96% HIGH`).
 
-2. **Tab 2 — Peak Hours & Calendar (`/peak-hours`, `/calendar`)**:
-   - **Upcoming Peak Hours (`/peak-hours`)**: Toggle across **Today**, **Tomorrow**, **Next 7 Days**, and **Next 14 Days** + time filters to see grouped rush-hour schedules (`Morning commute`, `Evening commute`, `Daytime heavy traffic`), weather rain pills, and direct **View on Map** / **Plan Journey** links.
-   - **Traffic Calendar (`/calendar`)**: Navigate months across **2026 / 2027**, switch modes (`At selected travel time`, `Morning`, `Evening`, `Daily baseline`), verify weather badges appear inside the 16-day Open-Meteo horizon (and `"Unavailable"` beyond), and click any festival/event date to open the animated glass detail drawer.
+2. **Tab 2 — Traffic Insights & Calendar (`/peak-hours`, `/calendar`)**:
+   - **Traffic Insights (`/peak-hours`)**: Shows grouped multi-day insight cards (`Whitefield`, `Koramangala`, `Electronic City`), distinct contributing factors (BTP junction peaks, weekday/holiday regime, Open-Meteo rain advisories, direct corridor alerts vs nearby notices), and **Find Alternative Route** / **Explore Metro** actions.
+   - **Traffic Calendar (`/calendar`)**: Defaults to **`Daily Travel Outlook`** (with explicit **`Morning`**, **`Afternoon`**, **`Evening`**, and **`At Selected Travel Time`** modes + **`Eve Mod` / `Peak HIGH`** warnings), interactive 3D glass tiles, clickable **`Upcoming Events, Holidays & Advisories`** panel, and Morning/Afternoon/Evening breakdown tiles.
 
-3. **Tab 3 — Smart Journey Planner (`/journey`)**:
-   - Type `Heb` in **Origin** and `Yesh` in **Destination** (or click **Find Alternative Route** from Control Map / Calendar) and compare **Car**, **Walking**, **Cycling**, **Namma Metro (BMRCL)**, and **BMTC Bus**.
-   - Show distinct mode-specific geometries, congestion-adjusted Car duration range (`"min–max"`), real curved OSM Namma Metro alignment with **A\*** optimality matching **Dijkstra**, and `"Unsupported"` handling for `Motorcycle`.
+3. **Tab 3 — Smart Journey Planner & Transport Network Map (`/journey`)**:
+   - Open the top-right floating **`Transport Network Layers`** glass panel to toggle:
+     - **Operational Metro** (Purple `#7E3F98`, Green `#00A651`, Yellow `#D4A017`, Pink Elevated `#D81B60` solid tracks & interchange pins)
+     - **Upcoming Metro** (Pink Underground, Blue Phase 2A/2B, Phase 3 Orange — dashed/dotted, strictly marked `"Not available for current journeys"`)
+     - **Railways (SWR)** (`SBC`, `YPR`, `SMVB`, `BNC`, `KJM`, `YNK` + connecting corridors)
+     - **Suburban Rail (K-RIDE BSRP)** (`Sampige`, `Mallige`, `Parijaata`, `Kanaka` — `"0 km operational"`)
+     - **Major Bus Stations (`[BUS]`) & Railway Stations (`[CODE]`)**
+   - Expand **`Explore Bengaluru Transport Hubs`** to search hubs, fly on the map, or set Origin / Destination directly, then plan `Indiranagar -> Electronic City` (`Compare All Supported`) to verify Car, Walking, Cycling, Namma Metro (`A* == Dijkstra`), and BMTC Bus guidance.
 
-4. **Tab 4 — Alerts & Feeds (`/news`, `/feed`)**:
-   - Click any incident image to open `#nwLightbox` with full-aspect zoom/pan and review the 5 deduplicated official Bengaluru agencies (`BTP`, `BCP`, `BMRCL`, `BMTC`, `BDA`).
+4. **Tab 4 — Alerts & Feeds (`/news`, `/feed`)**: Full-aspect news viewer `#nwLightbox` + 5 verified Bengaluru authorities.
 
-5. **Tab 5 — About TraffiQ & Admin Portal (`/about`, `/admin/login`)**:
-   - Show transparent dataset coverage (`2022–2024`, `43.48%` ceiling censoring), Open-Meteo 16-day weather bounds, AI methodology, and Privacy & Terms.
-
----
-
-## 3. Automated Testing Proof
-Run `python -m unittest discover -s tests -v` (**`60 / 60 OK`**) alongside `docs/review/charts/` (`v2_cv_and_holdout_comparison.png`, `v2_calibration_and_subgroups.png`, `v2_confusion_matrix_and_clustering.png`).
+5. **Tab 5 — About TraffiQ & Admin (`/about`, `/admin/login`)**: Dataset limitations, Model Card `v2.1.0`, AI architecture, and legal attributions.

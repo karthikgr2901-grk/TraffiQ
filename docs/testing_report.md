@@ -5,7 +5,7 @@ Command executed (`2026-12-17`):
 ```powershell
 python -m unittest discover -s tests -v
 ```
-Result: **60 passed, 0 failed** (`21.505s`, zero errors). See [docs/review/TESTING_REPORT.md](review/TESTING_REPORT.md) for the full 13-suite Phase 1–5 + Core + Journey Planner breakdown.
+Result: **63 passed, 0 failed** (`24.818s`, zero errors across 14 test suites + `node --check` 6/6 JS scripts clean). See [docs/review/TESTING_REPORT.md](review/TESTING_REPORT.md) for full details.
 
 ### Test Coverage Breakdown
 - `tests/test_journey_planner_v2.py` (6 test methods / >= 8 Namma Metro scenarios):

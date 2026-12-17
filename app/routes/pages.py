@@ -46,7 +46,7 @@ def journey():
 
 @pages_bp.get("/peak-hours")
 def peak_hours():
-    return render_template("peak_hours.html", **_common_ctx("peak_hours", "Peak Hours & Best Time"))
+    return render_template("peak_hours.html", **_common_ctx("peak_hours", "Traffic Insights"))
 
 
 @pages_bp.get("/calendar")

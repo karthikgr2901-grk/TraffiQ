@@ -265,6 +265,91 @@ def map_transport():
     return jsonify({"city_id": city_id, "available": True, "stations": []})
 
 
+@api_public.get("/map/transport-layers")
+def map_transport_layers():
+    """Return operational metro, upcoming metro, railway corridors, suburban rail, and bus/rail hubs cleanly separated."""
+    import json
+    from pathlib import Path
+
+    layers_path = Path(DATA_DIR) / "transit" / "bengaluru_transport_layers.json"
+    ext_data = json.loads(layers_path.read_text(encoding="utf-8")) if layers_path.exists() else {}
+
+    net = load_bmrcl_network()
+    op_lines = []
+    op_stations = []
+    if net:
+        st_map = net.get("stations") or {}
+        track_segs = net.get("track_segments") or {}
+        for line_name, lmeta in (net.get("lines") or {}).items():
+            line_stn_names = lmeta.get("stations") or []
+            # Reconstruct ordered track polyline coordinates [lon, lat] across real OSM segments
+            stitched: list[list[float]] = []
+            for i in range(len(line_stn_names) - 1):
+                s_a, s_b = line_stn_names[i], line_stn_names[i + 1]
+                seg = track_segs.get(f"{line_name}|{s_a}->{s_b}")
+                if seg:
+                    stitched.extend(seg if not stitched else seg[1:])
+                elif s_a in st_map and s_b in st_map:
+                    if not stitched:
+                        stitched.append([st_map[s_a]["lon"], st_map[s_a]["lat"]])
+                    stitched.append([st_map[s_b]["lon"], st_map[s_b]["lat"]])
+            op_lines.append({
+                "name": f"{line_name} Line",
+                "line_key": line_name,
+                "colour": lmeta.get("colour"),
+                "station_count": lmeta.get("station_count"),
+                "status": "Operational (BMRCL)",
+                "coordinates": stitched,
+            })
+        for st in st_map.values():
+            if st.get("lat") is not None and st.get("lon") is not None:
+                raw_lines = st.get("lines") or []
+                lines_names = [ln["line"] if isinstance(ln, dict) else str(ln) for ln in raw_lines]
+                first_col = (
+                    raw_lines[0].get("colour")
+                    if raw_lines and isinstance(raw_lines[0], dict)
+                    else (net.get("lines", {}).get(lines_names[0], {}).get("colour") if lines_names else "#247EA0")
+                )
+                op_stations.append({
+                    "name": st["name"],
+                    "lines": lines_names,
+                    "is_interchange": bool(st.get("is_interchange") or len(lines_names) > 1),
+                    "colour": first_col or "#247EA0",
+                    "status": "Operational",
+                    "lat": st["lat"],
+                    "lon": st["lon"],
+                })
+
+    return jsonify({
+        "city_id": "bengaluru",
+        "metadata": ext_data.get("metadata", {}),
+        "operational_metro": {
+            "routable": True,
+            "lines": op_lines,
+            "stations": op_stations,
+        },
+        "upcoming_metro": {
+            "routable": False,
+            "notice": "Not available for current journeys.",
+            "corridors": (ext_data.get("upcoming_metro") or {}).get("corridors", []),
+            "stations": (ext_data.get("upcoming_metro") or {}).get("stations", []),
+        },
+        "railways": {
+            "routable": False,
+            "notice": "Conventional SWR railway corridors (informational only; not routable).",
+            "corridors": (ext_data.get("railways") or {}).get("corridors", []),
+            "stations": (ext_data.get("railways") or {}).get("stations", []),
+        },
+        "suburban_rail": {
+            "routable": False,
+            "notice": "K-RIDE BSRP corridors (0 km operational — not available for current journeys).",
+            "corridors": (ext_data.get("suburban_rail") or {}).get("corridors", []),
+        },
+        "bus_stations": ext_data.get("bus_stations", []),
+        "railway_stations": (ext_data.get("railways") or {}).get("stations", []),
+    })
+
+
 @api_public.get("/corridors")
 def list_corridors_meta():
     from app.services.corridor_routing_service import load_bengaluru_corridors
@@ -420,10 +505,19 @@ def upcoming_peak_hours():
     raw_days = request.args.get("days", "7")
     raw_offset = request.args.get("offset", "0")
     tfilter = str(request.args.get("time_filter") or "all").strip().lower()
+    bfilter = str(request.args.get("band_filter") or "all").strip().upper()
+    efilter = str(request.args.get("event_filter") or "all").strip().lower()
     try:
         days_n = int(raw_days)
         off_n = int(raw_offset)
-        return jsonify(get_upcoming_peak_hours(area_name=area, days=days_n, start_offset=off_n, time_filter=tfilter))
+        return jsonify(get_upcoming_peak_hours(
+            area_name=area,
+            days=days_n,
+            start_offset=off_n,
+            time_filter=tfilter,
+            band_filter=bfilter,
+            event_filter=efilter,
+        ))
     except (TypeError, ValueError) as exc:
         return jsonify({"error": str(exc)}), 400
 
@@ -437,7 +531,7 @@ def calendar_month():
     year = int(request.args.get("year", ist_today.year))
     month = int(request.args.get("month", ist_today.month))
     hour = int(request.args.get("hour", 9))
-    mode = str(request.args.get("mode") or "hour").lower()
+    mode = str(request.args.get("mode") or "daily_outlook").lower()
     if not area_name:
         locs = get_city_locations(city_id, limit=1)
         area_name = locs[0]["name"] if locs else ""

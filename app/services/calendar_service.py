@@ -1,4 +1,4 @@
-"""Holiday-aware monthly Traffic Calendar service with batch ML inference, caching, and Open-Meteo horizon integration."""
+"""Holiday-aware 5-mode Traffic Calendar service with Daily Travel Outlook, weather horizon, and Upcoming Events feed."""
 from __future__ import annotations
 
 import calendar
@@ -6,7 +6,7 @@ from datetime import date
 from typing import Any
 
 from app.db import get_db
-from app.providers.events_provider import find_matching_events
+from app.providers.events_provider import find_matching_events, load_month_verified_events
 from app.providers.holidays_provider import get_date_calendar_context, get_verified_holidays_for_year
 from app.providers.weather_provider import get_weather_range_map
 from app.services.prediction_service import (
@@ -16,7 +16,7 @@ from app.services.prediction_service import (
     get_db_holiday_map,
     predict_for_city_location,
 )
-from app.utils.time_ist import format_hour_bucket_12h, now_ist
+from app.utils.time_ist import format_hour_12h, format_hour_bucket_12h, now_ist
 from ml.config import assess_data_confidence
 from ml.inference import load_model_bundle, predict_bengaluru_calendar_month_batch
 from ml.preprocessing import BENGALURU_AREA_COORDS, classify_congestion_from_score
@@ -28,9 +28,9 @@ def get_monthly_traffic_calendar(
     year: int,
     month: int,
     hour: int = 9,
-    mode: str = "hour",
+    mode: str = "daily_outlook",
 ) -> dict[str, Any]:
-    """Build a monthly calendar grid with consistent per-cell prediction mode, weather horizon, and keyed caching."""
+    """Build a monthly calendar supporting Daily Travel Outlook (default), Morning, Afternoon, Evening, and Selected Hour."""
     db = get_db()
     city = db.execute("SELECT * FROM cities WHERE id = ?", (city_id,)).fetchone()
     if not city:
@@ -39,22 +39,25 @@ def get_monthly_traffic_calendar(
     if not (1 <= month <= 12) or not (2000 <= year <= 2035):
         raise ValueError("Invalid year or month.")
 
-    req_mode = str(mode or "hour").strip().lower()
+    req_mode = str(mode or "daily_outlook").strip().lower()
     if req_mode in {"at_hour", "selected_time", "hour"}:
         cal_mode = "hour"
         eval_hour = max(0, min(23, int(hour)))
     elif req_mode == "morning":
         cal_mode = "morning"
         eval_hour = 9
+    elif req_mode == "afternoon":
+        cal_mode = "afternoon"
+        eval_hour = 14
     elif req_mode == "evening":
         cal_mode = "evening"
         eval_hour = 18
     elif req_mode == "daily":
         cal_mode = "daily"
-        eval_hour = max(0, min(23, int(hour)))
+        eval_hour = 9
     else:
-        cal_mode = "hour"
-        eval_hour = max(0, min(23, int(hour)))
+        cal_mode = "daily_outlook"
+        eval_hour = 9
 
     num_days = calendar.monthrange(year, month)[1]
     region = city["holiday_region"]
@@ -77,10 +80,10 @@ def get_monthly_traffic_calendar(
     events = [dict(r) for r in ev_rows]
 
     try:
-        _, meta_b = load_model_bundle("bengaluru", "bengaluru_daily") if city_id == "bengaluru" else ({}, {"version": "v1"})
-        model_ver = str(meta_b.get("version") or "v2")
+        _, meta_b = load_model_bundle("bengaluru", "bengaluru_daily") if city_id == "bengaluru" else ({}, {"version": "v2.1"})
+        model_ver = str(meta_b.get("version") or "v2.1")
     except Exception:
-        model_ver = "v2"
+        model_ver = "v2.1"
 
     coords = BENGALURU_AREA_COORDS.get(area_name, {}) if city_id == "bengaluru" else {}
     w_map = get_weather_range_map(float(coords.get("lat") or 12.9716), float(coords.get("lon") or 77.5946)) if city_id == "bengaluru" else {}
@@ -95,16 +98,18 @@ def get_monthly_traffic_calendar(
     month_dates = [date(year, month, d) for d in range(1, num_days + 1)]
     batch_results: dict[str, dict[str, Any]] = {}
     batch_morn: dict[str, dict[str, Any]] = {}
+    batch_aft: dict[str, dict[str, Any]] = {}
     batch_eve: dict[str, dict[str, Any]] = {}
     if city_id == "bengaluru":
         try:
             hol_map = get_db_holiday_map("KA")
             jdf = _load_junctions_df()
+            batch_mode = "daily" if cal_mode == "daily" else "hour"
             preds = predict_bengaluru_calendar_month_batch(
                 area_name=area_name,
                 dates=month_dates,
                 hour=eval_hour,
-                mode="daily" if cal_mode == "daily" else "hour",
+                mode=batch_mode,
                 junctions_df=jdf,
                 custom_holidays=hol_map,
             )
@@ -112,15 +117,22 @@ def get_monthly_traffic_calendar(
             preds_m = predict_bengaluru_calendar_month_batch(
                 area_name=area_name, dates=month_dates, hour=9, mode="hour", junctions_df=jdf, custom_holidays=hol_map
             )
+            preds_a = predict_bengaluru_calendar_month_batch(
+                area_name=area_name, dates=month_dates, hour=14, mode="hour", junctions_df=jdf, custom_holidays=hol_map
+            )
             preds_e = predict_bengaluru_calendar_month_batch(
                 area_name=area_name, dates=month_dates, hour=18, mode="hour", junctions_df=jdf, custom_holidays=hol_map
             )
             batch_morn = {p["date"]: p for p in preds_m}
+            batch_aft = {p["date"]: p for p in preds_a}
             batch_eve = {p["date"]: p for p in preds_e}
         except ValueError:
             batch_results = {}
 
     days_list = []
+    upcoming_feed: list[dict[str, Any]] = []
+    seen_feed_keys: set[tuple[str, str]] = set()
+
     for d in month_dates:
         d_iso = d.isoformat()
         day_incidents = [
@@ -134,7 +146,19 @@ def get_monthly_traffic_calendar(
         ]
         inc_pen = max((_INCIDENT_PENALTY.get(str(i["severity"]).upper(), 3.0) for i in area_incidents), default=0.0)
 
-        if d_iso in batch_results:
+        m_score = min(100.0, float(batch_morn[d_iso]["predicted_score"]) + inc_pen) if d_iso in batch_morn else None
+        a_score = min(100.0, float(batch_aft[d_iso]["predicted_score"]) + inc_pen) if d_iso in batch_aft else None
+        e_score = min(100.0, float(batch_eve[d_iso]["predicted_score"]) + inc_pen) if d_iso in batch_eve else None
+        m_cat = classify_congestion_from_score(m_score) if m_score is not None else None
+        a_cat = classify_congestion_from_score(a_score) if a_score is not None else None
+        e_cat = classify_congestion_from_score(e_score) if e_score is not None else None
+
+        if cal_mode == "daily_outlook" and m_score is not None and a_score is not None and e_score is not None:
+            cal_ctx = batch_morn[d_iso]["calendar"]
+            # Weighted daytime commute outlook (35% Morning + 25% Afternoon + 40% Evening)
+            score = min(100.0, round(0.35 * m_score + 0.25 * a_score + 0.40 * e_score, 1))
+            category = classify_congestion_from_score(score)
+        elif d_iso in batch_results:
             b = batch_results[d_iso]
             cal_ctx = b["calendar"]
             score = min(100.0, float(b["predicted_score"]) + inc_pen)
@@ -149,27 +173,64 @@ def get_monthly_traffic_calendar(
                 category = "UNAVAILABLE"
                 score = None
 
+        # Peak warning ensures severe Morning/Evening rush spikes are never concealed by daily aggregation
+        peak_warning = None
+        high_periods = []
+        mod_periods = []
+        if m_cat == "HIGH":
+            high_periods.append("Morning")
+        elif m_cat == "NEUTRAL":
+            mod_periods.append("Morning")
+        if a_cat == "HIGH":
+            high_periods.append("Afternoon")
+        elif a_cat == "NEUTRAL":
+            mod_periods.append("Afternoon")
+        if e_cat == "HIGH":
+            high_periods.append("Evening")
+        elif e_cat == "NEUTRAL":
+            mod_periods.append("Evening")
+        if high_periods and category != "HIGH":
+            peak_warning = f"{' & '.join(high_periods)} HIGH rush"
+        elif high_periods:
+            peak_warning = f"Peak HIGH ({', '.join(high_periods)})"
+        elif mod_periods and category == "LOW":
+            peak_warning = f"{' & '.join(mod_periods)} MODERATE peak"
+
         curated_evs = find_matching_events(area_name, d, hour=None) if city_id == "bengaluru" else []
+        direct_evs = [ce for ce in curated_evs if ce.get("relevance_scope") == "corridor" or not ce.get("is_roadwork")]
         day_events = [ev for ev in events if ev["start_datetime"][:10] <= d_iso <= ev["end_datetime"][:10]]
         seen_ev_titles = {str(e.get("title") or "") for e in day_events}
-        for ce in curated_evs:
+        for ce in direct_evs:
             if ce["title"] not in seen_ev_titles:
                 day_events.append(ce)
 
         qual_note = None
-        if cal_ctx.get("is_pre_festival_window") and cal_ctx.get("next_holiday_name"):
-            qual_note = (
-                f"Pre-festival window ({cal_ctx['days_until_next_holiday']}d before {cal_ctx['next_holiday_name']}): "
-                "intercity exits, terminals, and shopping corridors may see higher evening demand."
-            )
+        if cal_ctx.get("is_holiday") and cal_ctx.get("holiday_name"):
+            qual_note = f"{cal_ctx['holiday_name']}: public holiday may lighten regular weekday office commutes while commercial corridors stay active."
+        elif cal_ctx.get("is_long_weekend"):
+            qual_note = f"{cal_ctx.get('long_weekend_length', 3)}-day long weekend: expect heavier highway exit / terminal demand."
+        elif cal_ctx.get("is_pre_festival_window") and cal_ctx.get("next_holiday_name"):
+            qual_note = f"Pre-festival travel ({cal_ctx['days_until_next_holiday']}d before {cal_ctx['next_holiday_name']}): evening terminal and market travel often rises."
         elif cal_ctx.get("is_post_festival_window") and cal_ctx.get("prev_holiday_name"):
-            qual_note = (
-                f"Post-festival return window ({cal_ctx['days_since_prev_holiday']}d after {cal_ctx['prev_holiday_name']}): "
-                "return commuting and city-entry highways can run heavier."
-            )
+            qual_note = f"Post-festival return ({cal_ctx['days_since_prev_holiday']}d after {cal_ctx['prev_holiday_name']}): city-entry corridors may run heavier."
+        elif cal_ctx.get("is_weekend"):
+            qual_note = "Weekend commercial & leisure activity across core junctions."
 
-        # Upcoming Open-Meteo weather summary ONLY inside supported <=16-day forecast horizon
+        # Weather horizon strictly bounded to Open-Meteo 0..15d
         days_ahead = (d - today_ist).days
+        if 0 <= days_ahead <= 15:
+            horizon_tier = "weather_supported"
+            horizon_label = "Historical pattern + Open-Meteo weather forecast"
+        elif days_ahead < 0:
+            horizon_tier = "historical_past"
+            horizon_label = "Historical dataset pattern (past date)"
+        elif days_ahead <= 120:
+            horizon_tier = "calendar_outlook"
+            horizon_label = "Historical pattern + verified calendar outlook (weather unavailable)"
+        else:
+            horizon_tier = "long_range"
+            horizon_label = "Long-range historical pattern (lower certainty; weather unavailable)"
+
         weather_cell = None
         if 0 <= days_ahead <= 15 and w_map:
             target_w_key = f"{d_iso}T{eval_hour:02d}"
@@ -184,8 +245,41 @@ def get_monthly_traffic_calendar(
                     "advisory": w_slot.get("advisory"),
                 }
 
-        m_cat = classify_congestion_from_score(min(100.0, float(batch_morn[d_iso]["predicted_score"]) + inc_pen)) if d_iso in batch_morn else None
-        e_cat = classify_congestion_from_score(min(100.0, float(batch_eve[d_iso]["predicted_score"]) + inc_pen)) if d_iso in batch_eve else None
+        influences: list[str] = []
+        if cal_ctx.get("is_holiday") and cal_ctx.get("holiday_name"):
+            influences.append(f"Holiday: {cal_ctx['holiday_name']}")
+        elif cal_ctx.get("is_weekend"):
+            influences.append(f"{cal_ctx['day_name']} weekend pattern")
+        else:
+            influences.append(f"{cal_ctx['day_name']} weekday commuting")
+        if m_cat == "HIGH" or e_cat == "HIGH":
+            influences.append("Recurring peak rush hours (" + " & ".join(high_periods or ["Daytime"]) + ")")
+        if weather_cell and weather_cell.get("rain_expected"):
+            influences.append(f"Rain advisory ({weather_cell['condition']})")
+        if area_incidents:
+            influences.append(f"Active restriction: {area_incidents[0]['title']}")
+
+        # Populate Upcoming Events / Advisories sidebar feed cleanly
+        if cal_ctx.get("is_holiday") and cal_ctx.get("holiday_name") and (d_iso, "hol") not in seen_feed_keys:
+            seen_feed_keys.add((d_iso, "hol"))
+            upcoming_feed.append({
+                "date": d_iso,
+                "date_label": d.strftime("%d %b (%a)"),
+                "type": "long_weekend" if cal_ctx.get("is_long_weekend") else "holiday",
+                "title": cal_ctx["holiday_name"],
+                "detail": f"{cal_ctx.get('long_weekend_length', 3)}-Day Long Weekend" if cal_ctx.get("is_long_weekend") else "Karnataka Gazetted Holiday",
+                "source": "Karnataka DPAR Notification",
+            })
+        elif cal_ctx.get("is_pre_festival_window") and cal_ctx.get("next_holiday_name") and (d_iso, "pre") not in seen_feed_keys and cal_ctx.get("days_until_next_holiday") == 1:
+            seen_feed_keys.add((d_iso, "pre"))
+            upcoming_feed.append({
+                "date": d_iso,
+                "date_label": d.strftime("%d %b (%a)"),
+                "type": "festival_window",
+                "title": f"Pre-festival eve ({cal_ctx['next_holiday_name']})",
+                "detail": "Possible evening highway & market surge",
+                "source": "Calendar Surge Context",
+            })
 
         days_list.append({
             "date": d_iso,
@@ -204,7 +298,12 @@ def get_monthly_traffic_calendar(
             "category": category,
             "predicted_score": round(float(score), 1) if score is not None else None,
             "morning_category": m_cat,
+            "afternoon_category": a_cat,
             "evening_category": e_cat,
+            "peak_warning": peak_warning,
+            "horizon_tier": horizon_tier,
+            "horizon_label": horizon_label,
+            "dominant_influences": influences[:4],
             "incidents_count": len(area_incidents),
             "incidents": [
                 {
@@ -224,6 +323,35 @@ def get_monthly_traffic_calendar(
             "qualitative_festival_advisory": qual_note,
         })
 
+    # Add curated verified events in month + active area incidents to feed
+    if city_id == "bengaluru":
+        for mv in load_month_verified_events(area_name, year, month):
+            if (mv["start_date"], mv["title"]) not in seen_feed_keys:
+                seen_feed_keys.add((mv["start_date"], mv["title"]))
+                upcoming_feed.append({
+                    "date": mv["start_date"],
+                    "date_label": mv["start_date"] if mv["start_date"] == mv["end_date"] else f"{mv['start_date']} to {mv['end_date']}",
+                    "type": "event",
+                    "title": mv["title"],
+                    "detail": f"{mv['category']} · {mv['venue'] or ''}",
+                    "source": mv.get("source_name") or "Verified Event",
+                })
+        for inc in incidents:
+            if area_name.lower() in str(inc.get("affected_area") or "").lower() or str(inc.get("affected_area") or "").lower() in area_name.lower():
+                inc_d = max(f"{year:04d}-{month:02d}-01", str(inc.get("start_datetime") or today_ist.isoformat())[:10])
+                if inc_d.startswith(month_prefix) and (inc_d, inc["title"]) not in seen_feed_keys:
+                    seen_feed_keys.add((inc_d, inc["title"]))
+                    upcoming_feed.append({
+                        "date": inc_d,
+                        "date_label": "Active corridor advisory",
+                        "type": "alert",
+                        "title": inc["title"],
+                        "detail": f"{inc['severity']} · {inc['affected_area']}",
+                        "source": inc.get("source_name") or "Verified Restriction",
+                    })
+    upcoming_feed.sort(key=lambda x: str(x["date"]))
+
+    hr_12 = format_hour_12h(eval_hour)
     hr_bucket = format_hour_bucket_12h(eval_hour)
     data_conf = assess_data_confidence(date(year, month, 1)) if city_id == "bengaluru" else None
     result = {
@@ -234,20 +362,29 @@ def get_monthly_traffic_calendar(
         "month": month,
         "month_name": calendar.month_name[month],
         "selected_hour": eval_hour,
+        "selected_hour_12h": hr_12,
         "selected_hour_label": hr_bucket,
         "mode": cal_mode,
         "data_confidence": data_conf,
         "weather_attribution": "Weather data by Open-Meteo.com" if w_map else None,
         "cell_definition": (
-            "Daily historical overview per date across Bengaluru corridors."
-            if cal_mode == "daily" and city_id == "bengaluru"
+            "Daily Travel Outlook (35% Morning + 25% Afternoon + 40% Evening daytime synthesis with peak-rush alerts)."
+            if cal_mode == "daily_outlook"
             else (
-                "Morning travel estimate (9:00 AM - 10:00 AM IST)."
-                if cal_mode == "morning"
+                "Daily historical baseline average across corridors."
+                if cal_mode == "daily" and city_id == "bengaluru"
                 else (
-                    "Evening travel estimate (6:00 PM - 7:00 PM IST)."
-                    if cal_mode == "evening"
-                    else f"Traffic estimate for {hr_bucket} IST combining corridor pattern and hourly profile."
+                    "Morning Travel Estimate (7:00 AM – 11:00 AM IST rush window)."
+                    if cal_mode == "morning"
+                    else (
+                        "Afternoon Travel Estimate (12:00 PM – 4:00 PM IST window)."
+                        if cal_mode == "afternoon"
+                        else (
+                            "Evening Travel Estimate (5:00 PM – 9:00 PM IST rush window)."
+                            if cal_mode == "evening"
+                            else f"Traffic expected at {hr_12} ({hr_bucket} IST) — point-in-time estimate, not full-day outlook."
+                        )
+                    )
                 )
             )
         ),
@@ -257,6 +394,7 @@ def get_monthly_traffic_calendar(
             h for h in get_verified_holidays_for_year(region, year)
             if h["holiday_date"].startswith(month_prefix)
         ],
+        "upcoming_events_feed": upcoming_feed[:16],
     }
     if len(_CALENDAR_CACHE) > 64:
         _CALENDAR_CACHE.clear()

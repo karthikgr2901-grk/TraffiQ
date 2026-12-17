@@ -1,0 +1,1303 @@
+{
+  "metadata": {
+    "city": "Bengaluru, Karnataka, India",
+    "verified_date": "2026-12-17",
+    "sources": [
+      {
+        "org": "Bangalore Metro Rail Corporation Ltd (BMRCL) & OpenStreetMap",
+        "url": "https://english.bmrc.co.in/",
+        "coverage": "Operational Purple, Green, Yellow, Pink Elevated lines + Upcoming Pink Underground, Blue Phase 2A/2B & Phase 3"
+      },
+      {
+        "org": "K-RIDE (Rail Infrastructure Development Company (Karnataka) Ltd.)",
+        "url": "https://kride.in/",
+        "coverage": "Bengaluru Suburban Railway Project (BSRP) Corridors 1-4 (Sampige, Mallige, Parijaata, Kanaka)"
+      },
+      {
+        "org": "South Western Railway (Indian Railways)",
+        "url": "https://swr.indianrailways.gov.in/",
+        "coverage": "Bengaluru major terminals (SBC, YPR, SMVB, BNC, KJM, YNK) & mainline schematic corridors"
+      },
+      {
+        "org": "BMTC & KSRTC",
+        "url": "https://mybmtc.karnataka.gov.in/",
+        "coverage": "Major Bengaluru TTMCs & Satellite Intercity Bus Stations (verified vs Data/transit/bmtc_compact.json & OSM)"
+      }
+    ],
+    "limitation_notes": [
+      "Upcoming Metro (Pink Ext., Blue Line, Phase 3) and BSRP Suburban Rail corridors are strictly excluded from active Journey Planner routing.",
+      "Conventional SWR Railway tracks and BSRP lines use schematic station-to-station corridor alignments across verified coordinates rather than full engineering CAD geometry.",
+      "Station timetables, live train arrivals, and unverified platform departures are not invented."
+    ]
+  },
+  "upcoming_metro": {
+    "corridors": [
+      {
+        "name": "Pink Line Underground Extension (S.G. Palya \u2013 Nagawara)",
+        "stage": "under_construction",
+        "status_label": "Under Construction / Testing (mid-2027 estimate)",
+        "colour": "#D81B60",
+        "is_schematic": true,
+        "geometry_note": "Schematic station-to-station underground corridor alignment (not routable).",
+        "source": "BMRCL (english.bmrc.co.in) / Wikipedia Namma Metro Phase 2",
+        "verified_date": "2026-12-17",
+        "coordinates": [
+          [
+            77.600538,
+            12.929498
+          ],
+          [
+            77.601563,
+            12.935613
+          ],
+          [
+            77.5975,
+            12.9488
+          ],
+          [
+            77.603731,
+            12.957998
+          ],
+          [
+            77.60941,
+            12.962157
+          ],
+          [
+            77.606298,
+            12.975628
+          ],
+          [
+            77.602947,
+            12.983103
+          ],
+          [
+            77.597223,
+            12.993477
+          ],
+          [
+            77.607948,
+            13.001385
+          ],
+          [
+            77.61208,
+            13.002316
+          ],
+          [
+            77.618947,
+            13.013003
+          ],
+          [
+            77.621546,
+            13.020703
+          ],
+          [
+            77.618928,
+            13.026742
+          ]
+        ]
+      },
+      {
+        "name": "Blue Line Phase 2A \u2014 ORR (Central Silk Board \u2013 KR Puram)",
+        "stage": "under_construction",
+        "status_label": "Under Trial Runs since Nov 2026 (mid-2027 estimate)",
+        "colour": "#1976D2",
+        "is_schematic": true,
+        "geometry_note": "Schematic Outer Ring Road station-to-station corridor (not routable).",
+        "source": "BMRCL Phase 2A Updates",
+        "verified_date": "2026-12-17",
+        "coordinates": [
+          [
+            77.621026,
+            12.916734
+          ],
+          [
+            77.64799,
+            12.912042
+          ],
+          [
+            77.650338,
+            12.924421
+          ],
+          [
+            77.641614,
+            12.926569
+          ],
+          [
+            77.6745,
+            12.9288
+          ],
+          [
+            77.695062,
+            12.939397
+          ],
+          [
+            77.6968,
+            12.948
+          ],
+          [
+            77.698416,
+            12.955257
+          ],
+          [
+            77.6968,
+            12.9612
+          ],
+          [
+            77.696477,
+            12.971319
+          ],
+          [
+            77.6928,
+            12.9825
+          ],
+          [
+            77.688917,
+            12.991282
+          ],
+          [
+            77.677842,
+            12.999884
+          ]
+        ]
+      },
+      {
+        "name": "Blue Line Phase 2B \u2014 Airport Corridor (KR Puram \u2013 Hebbala \u2013 KIA)",
+        "stage": "under_construction",
+        "status_label": "Under Construction (2027\u20132028 estimate)",
+        "colour": "#1976D2",
+        "is_schematic": true,
+        "geometry_note": "Schematic corridor along ORR North & Ballari Rd NH-44 (not routable).",
+        "source": "BMRCL Phase 2B Updates",
+        "verified_date": "2026-12-17",
+        "coordinates": [
+          [
+            77.677842,
+            12.999884
+          ],
+          [
+            77.661819,
+            13.001124
+          ],
+          [
+            77.6512,
+            13.0155
+          ],
+          [
+            77.640337,
+            13.022142
+          ],
+          [
+            77.628079,
+            13.031992
+          ],
+          [
+            77.618928,
+            13.026742
+          ],
+          [
+            77.613342,
+            13.042479
+          ],
+          [
+            77.607595,
+            13.050194
+          ],
+          [
+            77.590416,
+            13.042855
+          ],
+          [
+            77.593665,
+            13.05699
+          ],
+          [
+            77.603413,
+            13.068834
+          ],
+          [
+            77.5964,
+            13.1008
+          ],
+          [
+            77.610808,
+            13.121902
+          ],
+          [
+            77.607141,
+            13.16217
+          ],
+          [
+            77.654738,
+            13.182163
+          ],
+          [
+            77.707486,
+            13.197605
+          ]
+        ]
+      },
+      {
+        "name": "Orange Line Phase 3 \u2014 ORR West (JP Nagar 4th Phase \u2013 Kempapura)",
+        "stage": "proposed",
+        "status_label": "Approved / Pre-Construction (Phase 3)",
+        "colour": "#E65100",
+        "is_schematic": true,
+        "geometry_note": "Approximate approved schematic alignment linking ORR West interchanges.",
+        "source": "BMRCL Phase 3 DPR",
+        "verified_date": "2026-12-17",
+        "coordinates": [
+          [
+            77.600139,
+            12.909771
+          ],
+          [
+            77.573108,
+            12.907476
+          ],
+          [
+            77.53009,
+            12.946662
+          ],
+          [
+            77.515,
+            12.987
+          ],
+          [
+            77.53318,
+            13.032981
+          ],
+          [
+            77.590416,
+            13.042855
+          ],
+          [
+            77.607595,
+            13.050194
+          ]
+        ]
+      }
+    ],
+    "stations": [
+      {
+        "name": "Tavarekere (SG Palya)",
+        "line": "Pink Line (Underground Ext.)",
+        "colour": "#D81B60",
+        "status": "Operational interchange",
+        "lat": 12.929498,
+        "lon": 77.600538,
+        "source": "BMRCL / OSM"
+      },
+      {
+        "name": "Dairy Circle",
+        "line": "Pink Line (Underground Ext.)",
+        "colour": "#D81B60",
+        "status": "Under Construction (Testing)",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 12.935613,
+        "lon": 77.601563,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Lakkasandra",
+        "line": "Pink Line (Underground Ext.)",
+        "colour": "#D81B60",
+        "status": "Under Construction (Testing)",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 12.9488,
+        "lon": 77.5975,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Langford Town",
+        "line": "Pink Line (Underground Ext.)",
+        "colour": "#D81B60",
+        "status": "Under Construction (Testing)",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 12.957998,
+        "lon": 77.603731,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "National Military School",
+        "line": "Pink Line (Underground Ext.)",
+        "colour": "#D81B60",
+        "status": "Under Construction (Testing)",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 12.962157,
+        "lon": 77.60941,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Mahatma Gandhi Road (Pink)",
+        "line": "Pink Line (Underground Ext.)",
+        "colour": "#D81B60",
+        "status": "Under Construction (Interchange w/ Purple)",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 12.975628,
+        "lon": 77.606298,
+        "source": "BMRCL / OSM"
+      },
+      {
+        "name": "Shivajinagar",
+        "line": "Pink Line (Underground Ext.)",
+        "colour": "#D81B60",
+        "status": "Under Construction (Testing)",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 12.983103,
+        "lon": 77.602947,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Cantonment Railway Station",
+        "line": "Pink Line (Underground Ext.)",
+        "colour": "#D81B60",
+        "status": "Under Construction (Rail Interchange)",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 12.993477,
+        "lon": 77.597223,
+        "source": "BMRCL / Wikipedia / Photon OSM"
+      },
+      {
+        "name": "Pottery Town",
+        "line": "Pink Line (Underground Ext.)",
+        "colour": "#D81B60",
+        "status": "Under Construction (Testing)",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 13.001385,
+        "lon": 77.607948,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Tannery Road",
+        "line": "Pink Line (Underground Ext.)",
+        "colour": "#D81B60",
+        "status": "Under Construction (Testing)",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 13.002316,
+        "lon": 77.61208,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Venkateshpura",
+        "line": "Pink Line (Underground Ext.)",
+        "colour": "#D81B60",
+        "status": "Under Construction (Testing)",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 13.013003,
+        "lon": 77.618947,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Kadugundanahalli",
+        "line": "Pink Line (Underground Ext.)",
+        "colour": "#D81B60",
+        "status": "Under Construction (Testing)",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 13.020703,
+        "lon": 77.621546,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Nagawara (Pink/Blue)",
+        "line": "Pink Line (Underground Ext.)",
+        "colour": "#D81B60",
+        "status": "Under Construction (Testing)",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 13.026742,
+        "lon": 77.618928,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Central Silk Board (Blue)",
+        "line": "Blue Line (Phase 2A ORR)",
+        "colour": "#1976D2",
+        "status": "Under Trial Runs (Interchange w/ Yellow)",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 12.916734,
+        "lon": 77.621026,
+        "source": "BMRCL / OSM"
+      },
+      {
+        "name": "HSR Layout",
+        "line": "Blue Line (Phase 2A ORR)",
+        "colour": "#1976D2",
+        "status": "Under Trial Runs",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 12.912042,
+        "lon": 77.64799,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Agara",
+        "line": "Blue Line (Phase 2A ORR)",
+        "colour": "#1976D2",
+        "status": "Under Trial Runs",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 12.924421,
+        "lon": 77.650338,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Ibbaluru",
+        "line": "Blue Line (Phase 2A ORR)",
+        "colour": "#1976D2",
+        "status": "Under Trial Runs",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 12.926569,
+        "lon": 77.641614,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Bellandur (Metro)",
+        "line": "Blue Line (Phase 2A ORR)",
+        "colour": "#1976D2",
+        "status": "Under Trial Runs",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 12.9288,
+        "lon": 77.6745,
+        "source": "BMRCL / ORR alignment"
+      },
+      {
+        "name": "Kadubeesanahalli",
+        "line": "Blue Line (Phase 2A ORR)",
+        "colour": "#1976D2",
+        "status": "Under Trial Runs",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 12.939397,
+        "lon": 77.695062,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Kodibeesanahalli",
+        "line": "Blue Line (Phase 2A ORR)",
+        "colour": "#1976D2",
+        "status": "Under Trial Runs",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 12.948,
+        "lon": 77.6968,
+        "source": "BMRCL / ORR alignment"
+      },
+      {
+        "name": "Marathahalli",
+        "line": "Blue Line (Phase 2A ORR)",
+        "colour": "#1976D2",
+        "status": "Under Trial Runs",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 12.955257,
+        "lon": 77.698416,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "ISRO (ORR)",
+        "line": "Blue Line (Phase 2A ORR)",
+        "colour": "#1976D2",
+        "status": "Under Trial Runs",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 12.9612,
+        "lon": 77.6968,
+        "source": "BMRCL / ORR alignment"
+      },
+      {
+        "name": "Doddanekundi",
+        "line": "Blue Line (Phase 2A ORR)",
+        "colour": "#1976D2",
+        "status": "Under Trial Runs",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 12.971319,
+        "lon": 77.696477,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "DRDO Sports Complex",
+        "line": "Blue Line (Phase 2A ORR)",
+        "colour": "#1976D2",
+        "status": "Under Trial Runs",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 12.9825,
+        "lon": 77.6928,
+        "source": "BMRCL / ORR alignment"
+      },
+      {
+        "name": "Saraswathi Nagar",
+        "line": "Blue Line (Phase 2A ORR)",
+        "colour": "#1976D2",
+        "status": "Under Trial Runs",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 12.991282,
+        "lon": 77.688917,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Krishnarajapura (Blue)",
+        "line": "Blue Line (Phase 2A ORR)",
+        "colour": "#1976D2",
+        "status": "Under Trial Runs (Interchange w/ Purple)",
+        "expected": "Mid-2027 (BMRCL estimate)",
+        "lat": 12.999884,
+        "lon": 77.677842,
+        "source": "BMRCL / OSM"
+      },
+      {
+        "name": "Kasturinagara",
+        "line": "Blue Line (Phase 2B Airport)",
+        "colour": "#1976D2",
+        "status": "Under Construction",
+        "expected": "2027\u20132028 (BMRCL estimate)",
+        "lat": 13.001124,
+        "lon": 77.661819,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Horamavu",
+        "line": "Blue Line (Phase 2B Airport)",
+        "colour": "#1976D2",
+        "status": "Under Construction",
+        "expected": "2027\u20132028 (BMRCL estimate)",
+        "lat": 13.0155,
+        "lon": 77.6512,
+        "source": "BMRCL / ORR alignment"
+      },
+      {
+        "name": "HRBR Layout",
+        "line": "Blue Line (Phase 2B Airport)",
+        "colour": "#1976D2",
+        "status": "Under Construction",
+        "expected": "2027\u20132028 (BMRCL estimate)",
+        "lat": 13.022142,
+        "lon": 77.640337,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "HBR Layout",
+        "line": "Blue Line (Phase 2B Airport)",
+        "colour": "#1976D2",
+        "status": "Under Construction",
+        "expected": "2027\u20132028 (BMRCL estimate)",
+        "lat": 13.031992,
+        "lon": 77.628079,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Nagawara (Blue)",
+        "line": "Blue Line (Phase 2B Airport)",
+        "colour": "#1976D2",
+        "status": "Under Construction",
+        "expected": "2027\u20132028 (BMRCL estimate)",
+        "lat": 13.026742,
+        "lon": 77.618928,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Veerannapalya",
+        "line": "Blue Line (Phase 2B Airport)",
+        "colour": "#1976D2",
+        "status": "Under Construction",
+        "expected": "2027\u20132028 (BMRCL estimate)",
+        "lat": 13.042479,
+        "lon": 77.613342,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Kempapura (Hebbal)",
+        "line": "Blue Line (Phase 2B Airport)",
+        "colour": "#1976D2",
+        "status": "Under Construction",
+        "expected": "2027\u20132028 (BMRCL estimate)",
+        "lat": 13.050194,
+        "lon": 77.607595,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Hebbala (Metro)",
+        "line": "Blue Line (Phase 2B Airport)",
+        "colour": "#1976D2",
+        "status": "Under Construction",
+        "expected": "2027\u20132028 (BMRCL estimate)",
+        "lat": 13.042855,
+        "lon": 77.590416,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Kodigehalli",
+        "line": "Blue Line (Phase 2B Airport)",
+        "colour": "#1976D2",
+        "status": "Under Construction",
+        "expected": "2027\u20132028 (BMRCL estimate)",
+        "lat": 13.05699,
+        "lon": 77.593665,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Jakkur Cross",
+        "line": "Blue Line (Phase 2B Airport)",
+        "colour": "#1976D2",
+        "status": "Under Construction",
+        "expected": "2027\u20132028 (BMRCL estimate)",
+        "lat": 13.068834,
+        "lon": 77.603413,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Yelahanka (Metro)",
+        "line": "Blue Line (Phase 2B Airport)",
+        "colour": "#1976D2",
+        "status": "Under Construction",
+        "expected": "2027\u20132028 (BMRCL estimate)",
+        "lat": 13.1008,
+        "lon": 77.5964,
+        "source": "BMRCL / Ballari Rd alignment"
+      },
+      {
+        "name": "Bagalur Cross",
+        "line": "Blue Line (Phase 2B Airport)",
+        "colour": "#1976D2",
+        "status": "Under Construction",
+        "expected": "2027\u20132028 (BMRCL estimate)",
+        "lat": 13.121902,
+        "lon": 77.610808,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Bettahalasuru",
+        "line": "Blue Line (Phase 2B Airport)",
+        "colour": "#1976D2",
+        "status": "Under Construction",
+        "expected": "2027\u20132028 (BMRCL estimate)",
+        "lat": 13.16217,
+        "lon": 77.607141,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "Doddajala",
+        "line": "Blue Line (Phase 2B Airport)",
+        "colour": "#1976D2",
+        "status": "Under Construction",
+        "expected": "2027\u20132028 (BMRCL estimate)",
+        "lat": 13.182163,
+        "lon": 77.654738,
+        "source": "BMRCL / Photon OSM"
+      },
+      {
+        "name": "KIAL Terminals (Airport)",
+        "line": "Blue Line (Phase 2B Airport)",
+        "colour": "#1976D2",
+        "status": "Under Construction",
+        "expected": "2027\u20132028 (BMRCL estimate)",
+        "lat": 13.197605,
+        "lon": 77.707486,
+        "source": "BMRCL / Photon OSM"
+      }
+    ]
+  },
+  "railways": {
+    "corridors": [
+      {
+        "name": "SWR East Mainline (KSR Bengaluru \u2013 Cantonment \u2013 Baiyyappanahalli \u2013 KR Puram \u2013 Whitefield)",
+        "colour": "#475569",
+        "is_schematic": true,
+        "status_label": "Operational Indian Railways (SWR) Corridor \u2014 Informational Only",
+        "source": "South Western Railway (swr.indianrailways.gov.in) / verified station coordinates",
+        "coordinates": [
+          [
+            77.569562,
+            12.978147
+          ],
+          [
+            77.597223,
+            12.993477
+          ],
+          [
+            77.618217,
+            13.001405
+          ],
+          [
+            77.6523,
+            12.9912
+          ],
+          [
+            77.674326,
+            13.00057
+          ],
+          [
+            77.7159,
+            12.9922
+          ],
+          [
+            77.758079,
+            12.995927
+          ]
+        ]
+      },
+      {
+        "name": "SWR West Mainline (KSR Bengaluru \u2013 Nayandahalli \u2013 Kengeri)",
+        "colour": "#475569",
+        "is_schematic": true,
+        "status_label": "Operational Indian Railways (SWR) Corridor \u2014 Informational Only",
+        "source": "South Western Railway / verified station coordinates",
+        "coordinates": [
+          [
+            77.569562,
+            12.978147
+          ],
+          [
+            77.521212,
+            12.941325
+          ],
+          [
+            77.4839,
+            12.9176
+          ]
+        ]
+      },
+      {
+        "name": "SWR North Line (KSR Bengaluru \u2013 Yesvantpur \u2013 Yelahanka \u2013 Rajanukunte / Devanahalli)",
+        "colour": "#475569",
+        "is_schematic": true,
+        "status_label": "Operational Indian Railways (SWR) Corridor \u2014 Informational Only",
+        "source": "South Western Railway / verified station coordinates",
+        "coordinates": [
+          [
+            77.569562,
+            12.978147
+          ],
+          [
+            77.553257,
+            13.019221
+          ],
+          [
+            77.586249,
+            13.042548
+          ],
+          [
+            77.591894,
+            13.105007
+          ],
+          [
+            77.565592,
+            13.17463
+          ]
+        ]
+      },
+      {
+        "name": "SWR North-West Tumakuru Branch (Yesvantpur \u2013 Chikkabanavara)",
+        "colour": "#475569",
+        "is_schematic": true,
+        "status_label": "Operational Indian Railways (SWR) Corridor \u2014 Informational Only",
+        "source": "South Western Railway / verified station coordinates",
+        "coordinates": [
+          [
+            77.553257,
+            13.019221
+          ],
+          [
+            77.505637,
+            13.074679
+          ]
+        ]
+      },
+      {
+        "name": "SWR Hosur / Salem Bypass Line (Baiyyappanahalli \u2013 Banaswadi \u2013 Hebbal \u2013 Yesvantpur & Belandur Rd \u2013 Carmelaram \u2013 Heelalige)",
+        "colour": "#475569",
+        "is_schematic": true,
+        "status_label": "Operational Indian Railways (SWR) Corridor \u2014 Informational Only",
+        "source": "South Western Railway / verified station coordinates",
+        "coordinates": [
+          [
+            77.553257,
+            13.019221
+          ],
+          [
+            77.586249,
+            13.042548
+          ],
+          [
+            77.629557,
+            13.003766
+          ],
+          [
+            77.6523,
+            12.9912
+          ],
+          [
+            77.702911,
+            12.941502
+          ],
+          [
+            77.705737,
+            12.907339
+          ],
+          [
+            77.710834,
+            12.809777
+          ]
+        ]
+      }
+    ],
+    "stations": [
+      {
+        "name": "KSR Bengaluru City Junction",
+        "code": "SBC",
+        "is_major": true,
+        "lat": 12.978147,
+        "lon": 77.569562,
+        "connections": "Purple & Green Metro (Majestic / KSR), Majestic KBS Bus Terminal",
+        "source": "South Western Railway / Wikipedia / OSM",
+        "url": "https://swr.indianrailways.gov.in/"
+      },
+      {
+        "name": "Yesvantpur Junction",
+        "code": "YPR",
+        "is_major": true,
+        "lat": 13.019221,
+        "lon": 77.553257,
+        "connections": "Green Line Metro (Yeshwanthpur), Yeshwanthpur TTMC",
+        "source": "South Western Railway / Wikipedia / OSM",
+        "url": "https://swr.indianrailways.gov.in/"
+      },
+      {
+        "name": "Sir M. Visvesvaraya Terminal (SMVT)",
+        "code": "SMVB",
+        "is_major": true,
+        "lat": 12.999655,
+        "lon": 77.641154,
+        "connections": "Purple Line Metro (Baiyappanahalli / Benniganahalli feeder)",
+        "source": "South Western Railway / Wikipedia / OSM",
+        "url": "https://swr.indianrailways.gov.in/"
+      },
+      {
+        "name": "Bengaluru Cantonment",
+        "code": "BNC",
+        "is_major": true,
+        "lat": 12.993477,
+        "lon": 77.597223,
+        "connections": "BMTC Vasanth Nagar / Shivajinagar corridors, Upcoming Pink Line",
+        "source": "South Western Railway / Wikipedia / OSM",
+        "url": "https://swr.indianrailways.gov.in/"
+      },
+      {
+        "name": "Krishnarajapuram",
+        "code": "KJM",
+        "is_major": true,
+        "lat": 13.00057,
+        "lon": 77.674326,
+        "connections": "Purple Line Metro (KR Puram), Upcoming Blue Line, BMTC ORR",
+        "source": "South Western Railway / Wikipedia / OSM",
+        "url": "https://swr.indianrailways.gov.in/"
+      },
+      {
+        "name": "Yelahanka Junction",
+        "code": "YNK",
+        "is_major": true,
+        "lat": 13.105007,
+        "lon": 77.591894,
+        "connections": "BMTC Yelahanka Hub, SWR North / Airport corridor",
+        "source": "South Western Railway / Photon OSM",
+        "url": "https://swr.indianrailways.gov.in/"
+      },
+      {
+        "name": "Kengeri Railway Station",
+        "code": "KGI",
+        "is_major": false,
+        "lat": 12.9176,
+        "lon": 77.4839,
+        "connections": "Purple Line Metro (Kengeri), Kengeri TTMC",
+        "source": "Wikipedia / SWR"
+      },
+      {
+        "name": "Nayandahalli Railway Station",
+        "code": "NYH",
+        "is_major": false,
+        "lat": 12.941325,
+        "lon": 77.521212,
+        "connections": "Purple Line Metro (Pantharapalya / Nayandahalli)",
+        "source": "Nominatim OSM / SWR"
+      },
+      {
+        "name": "Bengaluru East",
+        "code": "BNCE",
+        "is_major": false,
+        "lat": 13.001405,
+        "lon": 77.618217,
+        "connections": "BMTC Pottery Town / Pulakeshinagar",
+        "source": "Wikipedia / SWR"
+      },
+      {
+        "name": "Baiyyappanahalli",
+        "code": "BYPL",
+        "is_major": false,
+        "lat": 12.9912,
+        "lon": 77.6523,
+        "connections": "Purple Line Metro (Baiyappanahalli)",
+        "source": "Wikipedia / SWR"
+      },
+      {
+        "name": "Banaswadi",
+        "code": "BAND",
+        "is_major": false,
+        "lat": 13.003766,
+        "lon": 77.629557,
+        "connections": "BMTC Outer Ring / Kammanahalli Feeders",
+        "source": "Photon OSM / SWR"
+      },
+      {
+        "name": "Hebbal Railway Station",
+        "code": "HEB",
+        "is_major": false,
+        "lat": 13.042548,
+        "lon": 77.586249,
+        "connections": "Hebbal Flyover BMTC / KIA Vayu Vajra",
+        "source": "Nominatim OSM / SWR"
+      },
+      {
+        "name": "Chikkabanavara Junction",
+        "code": "BAW",
+        "is_major": false,
+        "lat": 13.074679,
+        "lon": 77.505637,
+        "connections": "Hesaraghatta / Tumkur Rd feeders",
+        "source": "Photon OSM / SWR"
+      },
+      {
+        "name": "Whitefield Railway Station",
+        "code": "WFD",
+        "is_major": false,
+        "lat": 12.995927,
+        "lon": 77.758079,
+        "connections": "Purple Line Metro (Whitefield Kadugodi)",
+        "source": "Photon OSM / SWR"
+      },
+      {
+        "name": "Hoodi Halt",
+        "code": "HDIH",
+        "is_major": false,
+        "lat": 12.9922,
+        "lon": 77.7159,
+        "connections": "Purple Line Metro (Hoodi), ITPL corridor",
+        "source": "Wikipedia / SWR"
+      },
+      {
+        "name": "Belandur Road",
+        "code": "BLRR",
+        "is_major": false,
+        "lat": 12.941502,
+        "lon": 77.702911,
+        "connections": "Outer Ring Road / Panathur feeder",
+        "source": "Photon OSM / SWR"
+      },
+      {
+        "name": "Carmelaram",
+        "code": "CRLM",
+        "is_major": false,
+        "lat": 12.907339,
+        "lon": 77.705737,
+        "connections": "Sarjapur Road BMTC corridor",
+        "source": "Photon OSM / SWR"
+      },
+      {
+        "name": "Heelalige",
+        "code": "HLE",
+        "is_major": false,
+        "lat": 12.809777,
+        "lon": 77.710834,
+        "connections": "Electronic City / Chandapura Approach",
+        "source": "Photon OSM / SWR"
+      },
+      {
+        "name": "Devanahalli",
+        "code": "DHL",
+        "is_major": false,
+        "lat": 13.247542,
+        "lon": 77.705408,
+        "connections": "KIA North Corridor / NH-44",
+        "source": "Nominatim OSM / SWR"
+      },
+      {
+        "name": "Rajanukunte",
+        "code": "RNN",
+        "is_major": false,
+        "lat": 13.17463,
+        "lon": 77.565592,
+        "connections": "Doddaballapura Road NH-648",
+        "source": "Photon OSM / SWR"
+      }
+    ]
+  },
+  "suburban_rail": {
+    "corridors": [
+      {
+        "name": "Corridor 1: Sampige Line (KSR Bengaluru \u2013 Yelahanka \u2013 Devanahalli / KIA Branch)",
+        "colour": "#0284C7",
+        "stage": "approved",
+        "status_label": "Under Preliminary Works (0 km operational \u2014 K-RIDE target 2028\u20132030)",
+        "length_km": 41.4,
+        "is_schematic": true,
+        "geometry_note": "Schematic K-RIDE corridor alignment via verified SWR stations (not available for current journeys).",
+        "source": "K-RIDE Official (https://kride.in/)",
+        "verified_date": "2026-12-17",
+        "coordinates": [
+          [
+            77.569562,
+            12.978147
+          ],
+          [
+            77.553257,
+            13.019221
+          ],
+          [
+            77.586249,
+            13.042548
+          ],
+          [
+            77.591894,
+            13.105007
+          ],
+          [
+            77.705408,
+            13.247542
+          ]
+        ]
+      },
+      {
+        "name": "Corridor 2: Mallige Line (Benniganahalli / Baiyyappanahalli \u2013 Yesvantpur \u2013 Chikkabanavara)",
+        "colour": "#7C3AED",
+        "stage": "under_construction",
+        "status_label": "Active Civil Construction (0 km operational \u2014 furthest along; K-RIDE)",
+        "length_km": 25.0,
+        "is_schematic": true,
+        "geometry_note": "Schematic K-RIDE alignment (viaduct/pier construction active; not available for current journeys).",
+        "source": "K-RIDE Official (https://kride.in/)",
+        "verified_date": "2026-12-17",
+        "coordinates": [
+          [
+            77.6523,
+            12.9912
+          ],
+          [
+            77.629557,
+            13.003766
+          ],
+          [
+            77.586249,
+            13.042548
+          ],
+          [
+            77.562734,
+            13.041168
+          ],
+          [
+            77.553257,
+            13.019221
+          ],
+          [
+            77.505637,
+            13.074679
+          ]
+        ]
+      },
+      {
+        "name": "Corridor 3: Parijaata Line (Kengeri \u2013 KSR Bengaluru \u2013 KR Puram \u2013 Whitefield)",
+        "colour": "#DB2777",
+        "stage": "approved",
+        "status_label": "Approved / Pre-Construction Utility Shifting (0 km operational \u2014 K-RIDE)",
+        "length_km": 35.5,
+        "is_schematic": true,
+        "geometry_note": "Schematic East\u2013West K-RIDE alignment along SWR rail corridor (not available for current journeys).",
+        "source": "K-RIDE Official (https://kride.in/)",
+        "verified_date": "2026-12-17",
+        "coordinates": [
+          [
+            77.4839,
+            12.9176
+          ],
+          [
+            77.521212,
+            12.941325
+          ],
+          [
+            77.569562,
+            12.978147
+          ],
+          [
+            77.597223,
+            12.993477
+          ],
+          [
+            77.674326,
+            13.00057
+          ],
+          [
+            77.758079,
+            12.995927
+          ]
+        ]
+      },
+      {
+        "name": "Corridor 4: Kanaka Line (Heelalige \u2013 Carmelaram \u2013 Benniganahalli \u2013 Yelahanka \u2013 Rajanukunte)",
+        "colour": "#059669",
+        "stage": "under_construction",
+        "status_label": "Active Civil Construction (0 km operational \u2014 K-RIDE)",
+        "length_km": 46.3,
+        "is_schematic": true,
+        "geometry_note": "Schematic North\u2013South peripheral rail corridor via Heelalige, Carmelaram, Benniganahalli, Thanisandra & Yelahanka.",
+        "source": "K-RIDE Official (https://kride.in/)",
+        "verified_date": "2026-12-17",
+        "coordinates": [
+          [
+            77.710834,
+            12.809777
+          ],
+          [
+            77.705737,
+            12.907339
+          ],
+          [
+            77.702911,
+            12.941502
+          ],
+          [
+            77.6523,
+            12.9912
+          ],
+          [
+            77.629557,
+            13.003766
+          ],
+          [
+            77.624556,
+            13.041078
+          ],
+          [
+            77.591894,
+            13.105007
+          ],
+          [
+            77.565592,
+            13.17463
+          ]
+        ]
+      }
+    ]
+  },
+  "bus_stations": [
+    {
+      "name": "Kempegowda Bus Station (Majestic KBS)",
+      "location": "Majestic, Central Bengaluru",
+      "operator": "BMTC & KSRTC",
+      "connections": "Purple & Green Metro (Majestic), KSR Bengaluru Railway (SBC)",
+      "lat": 12.97749,
+      "lon": 77.57327,
+      "source": "BMTC / KSRTC / OpenStreetMap",
+      "url": "https://mybmtc.karnataka.gov.in/"
+    },
+    {
+      "name": "Shanthinagar TTMC (Atal Bihari Vajpayee Terminal)",
+      "location": "KH Road / Shanthinagar",
+      "operator": "BMTC & KSRTC / Intercity",
+      "connections": "BMTC Vayu Vajra KIA & city trunk services",
+      "lat": 12.95449,
+      "lon": 77.59258,
+      "source": "BMTC / KSRTC / OpenStreetMap",
+      "url": "https://mybmtc.karnataka.gov.in/"
+    },
+    {
+      "name": "Mysuru Road Satellite Bus Station (MCTC)",
+      "location": "Mysuru Road / Byatarayanapura",
+      "operator": "KSRTC & BMTC",
+      "connections": "Deepanjali Nagar / Mysuru Road Purple Line Metro (~1.2 km)",
+      "lat": 12.953425,
+      "lon": 77.543643,
+      "source": "BMTC / KSRTC / OpenStreetMap",
+      "url": "https://ksrtc.in/"
+    },
+    {
+      "name": "Yeshwanthpur TTMC Bus Station",
+      "location": "Tumkur Road / Yeshwanthpur",
+      "operator": "BMTC",
+      "connections": "Green Line Metro (Yeshwanthpur), Yesvantpur Jn Railway (YPR)",
+      "lat": 13.01789,
+      "lon": 77.55704,
+      "source": "BMTC / KSRTC / OpenStreetMap",
+      "url": "https://mybmtc.karnataka.gov.in/"
+    },
+    {
+      "name": "Banashankari TTMC Bus Station",
+      "location": "Kanakapura Rd / Banashankari",
+      "operator": "BMTC",
+      "connections": "Green Line Metro (Banashankari)",
+      "lat": 12.91779,
+      "lon": 77.57272,
+      "source": "BMTC / KSRTC / OpenStreetMap",
+      "url": "https://mybmtc.karnataka.gov.in/"
+    },
+    {
+      "name": "Koramangala TTMC",
+      "location": "Koramangala 4th Block",
+      "operator": "BMTC",
+      "connections": "BMTC ORR / Sarjapur Rd / Hosur Rd trunk routes",
+      "lat": 12.94053,
+      "lon": 77.62488,
+      "source": "BMTC / KSRTC / OpenStreetMap",
+      "url": "https://mybmtc.karnataka.gov.in/"
+    },
+    {
+      "name": "Dr. B.R. Ambedkar Bus Terminal (Domlur TTMC)",
+      "location": "Old Airport Rd / Domlur",
+      "operator": "BMTC",
+      "connections": "Halasuru / Indiranagar Metro feeder",
+      "lat": 12.96191,
+      "lon": 77.63853,
+      "source": "BMTC / KSRTC / OpenStreetMap",
+      "url": "https://mybmtc.karnataka.gov.in/"
+    },
+    {
+      "name": "Jayanagar TTMC",
+      "location": "Jayanagar 4th Block",
+      "operator": "BMTC",
+      "connections": "Green Line Metro (Jayanagar)",
+      "lat": 12.92845,
+      "lon": 77.58466,
+      "source": "BMTC / KSRTC / OpenStreetMap",
+      "url": "https://mybmtc.karnataka.gov.in/"
+    },
+    {
+      "name": "Vijayanagar TTMC Bus Station",
+      "location": "Chord Road / Vijayanagar",
+      "operator": "BMTC",
+      "connections": "Purple Line Metro (Vijayanagara)",
+      "lat": 12.966,
+      "lon": 77.53555,
+      "source": "BMTC / KSRTC / OpenStreetMap",
+      "url": "https://mybmtc.karnataka.gov.in/"
+    },
+    {
+      "name": "Kengeri TTMC Bus Station",
+      "location": "Mysuru Road / Kengeri",
+      "operator": "BMTC & KSRTC",
+      "connections": "Purple Line Metro (Kengeri Bus Terminal), Kengeri Railway",
+      "lat": 12.91372,
+      "lon": 77.48663,
+      "source": "BMTC / KSRTC / OpenStreetMap",
+      "url": "https://mybmtc.karnataka.gov.in/"
+    },
+    {
+      "name": "Shivajinagar Bus Station",
+      "location": "Shivajinagar, Central Bengaluru",
+      "operator": "BMTC",
+      "connections": "Central BMTC CBD feeders, Upcoming Pink Line Metro",
+      "lat": 12.98396,
+      "lon": 77.60323,
+      "source": "BMTC / KSRTC / OpenStreetMap",
+      "url": "https://mybmtc.karnataka.gov.in/"
+    },
+    {
+      "name": "Whitefield TTMC",
+      "location": "Vydehi / EPIP Whitefield",
+      "operator": "BMTC",
+      "connections": "Purple Line Metro (Pattandur Agrahara / Sri Sathya Sai Hospital)",
+      "lat": 12.977227,
+      "lon": 77.726759,
+      "source": "BMTC / KSRTC / OpenStreetMap",
+      "url": "https://mybmtc.karnataka.gov.in/"
+    }
+  ]
+}

@@ -168,3 +168,32 @@ Scope: Inspection of existing `D:\TraffiQ 1` backend, ML pipelines, provider int
   2. Added practical `"around_selected"` Best Time window (`[hour-3 .. hour+5]`) as `/api/forecast` default (`midnight 00:00` suggests `3:00 AM - 5:00 AM`) plus explicit `all_high` warning when every slot in a period is saturated `HIGH`.
   3. Zeroed unfounded numeric context boosts (`+0.0` weather/unmeasured roadwork) and integrated verified 16-day Open-Meteo area forecasts with explicit `Weather forecast unavailable` beyond horizon.
 - **Actual Test Result**: Verified in `tests/test_best_time_and_refinement.py::test_koramangala_midnight_low_and_all_high_honest_best_time`, `test_temporal_hours_electronic_city_varies_not_flat_low`, and live API assertions (`60 / 60` unit tests passing).
+
+
+---
+
+## BUG-14: Repetitive `8:00 AM - 10:00 PM` Peak Hours Cards, Identical `6:00 AM - 8:00 AM` Suggestions & ORR Construction Over-Matching
+- **Affected Files**: `app/services/prediction_service.py`, `app/providers/events_provider.py`, `app/templates/peak_hours.html`, `app/templates/base.html`
+- **Steps to Reproduce**:
+  1. Open `/peak-hours` for `Koramangala` or other high-baseline areas across `Next 7 Days`.
+  2. Observe identical daily cards (`Daytime heavy traffic`, `8:00 AM - 10:00 PM`, `6:00 AM - 8:00 AM`, and `BMRCL Phase 2A ORR Corridor Works` attached regardless of inner corridor separation).
+- **Root Cause**:
+  1. On high-volume areas, `hourly_bands[hr]` remained `HIGH` continuously across `08:00..21:00`, merging into a single `8:00 AM - 10:00 PM` block every day while `non_peak_hrs` always settled on `6:00 AM - 8:00 AM`.
+  2. `find_matching_events()` used a `6.5 km` radius on `bmrcl_orr_blue_line_works` without separating `corridor` matches (`<= 2.5 km`) from distant `nearby` notices.
+  3. No consecutive-day grouping existed for days sharing identical conditions.
+- **Implemented Correction**:
+  1. Redesigned `/peak-hours` as **Traffic Insights** (`Traffic Insights & Calendar`), removed repetitive top departure KPI boxes, added sub-period Morning/Midday/Evening BTP telemetry analysis, structured `contributing_factors`, grouped consecutive identical days (`"Today – Tomorrow (2 days)"`), separated direct restrictions from `nearby` (`~4.7 km away`) advisories in `events_provider.py`, and wired direct `Find Alternative Route` / `Explore Metro` / `View on Map` links.
+- **Actual Test Result**: Verified in `tests/test_insights_calendar_transport.py::test_traffic_insights_grouping_reasons_and_corridor_specificity` (`63 / 63` passing) and live `/api/peak-hours/upcoming` output (`Koramangala` grouped to 4 cards across 7d, `alerts=[]`, `Electronic City` `NEUTRAL`).
+
+---
+
+## BUG-15: Misleading All-LOW Calendar Appearance at Midnight Default (`2:00 AM`)
+- **Affected Files**: `app/services/calendar_service.py`, `app/routes/api_public.py`, `app/templates/calendar.html`
+- **Steps to Reproduce**:
+  1. Open `/calendar` during late-night IST (`e.g. 2:00 AM`) on `Electronic City`.
+  2. Observe default `mode="hour"` showing `LOW` on every single day of the month.
+- **Root Cause**: `/api/calendar/month` defaulted to `mode="hour"` evaluating the current late-night IST hour across the entire calendar month instead of summarizing daytime travel conditions.
+- **Implemented Correction**:
+  1. Set **Daily Travel Outlook (`daily_outlook`)** as default (`0.35 * Morning + 0.25 * Afternoon + 0.40 * Evening`) alongside 4 explicit modes (`morning`, `afternoon`, `evening`, `hour`).
+  2. Surfaced `peak_warning` (`Evening MODERATE peak` / `Morning & Evening HIGH rush`) so off-peak daily weights never conceal peak commuter rush windows, and labelled `mode=hour` explicitly (`"Traffic expected at 2:00 AM IST — point-in-time estimate"`).
+- **Actual Test Result**: Verified in `tests/test_insights_calendar_transport.py::test_calendar_default_daily_outlook_and_five_modes` (`63 / 63` passing).

@@ -284,6 +284,9 @@ window.TraffiQMap = (function () {
         setEndpoints() {},
         fitAllRoutesAndEndpoints() {},
         invalidateSize() {},
+        setTransportNetworkData() {},
+        toggleTransportLayer() {},
+        focusTransportStation() {},
       };
     }
 
@@ -296,12 +299,31 @@ window.TraffiQMap = (function () {
     const tileAttr = options.tileAttribution || '&copy; OpenStreetMap contributors';
     const baseLayer = L.tileLayer(tileUrl, { attribution: tileAttr, maxZoom: 19 }).addTo(map);
 
+    if (!map.getPane('traffiqTransitBgPane')) {
+      const bgPane = map.createPane('traffiqTransitBgPane');
+      bgPane.style.zIndex = 415;
+    }
+    if (!map.getPane('traffiqRoutePane')) {
+      const rtPane = map.createPane('traffiqRoutePane');
+      rtPane.style.zIndex = 530;
+    }
+
     const locationsGroup = L.layerGroup().addTo(map);
     const hotspotsGroup = L.layerGroup();
     const incidentsGroup = L.layerGroup().addTo(map);
     const routesGroup = L.layerGroup().addTo(map);
     const endpointsGroup = L.layerGroup().addTo(map);
     const userGroup = L.layerGroup().addTo(map);
+
+    const transportGroups = {
+      operational_metro: L.layerGroup(),
+      upcoming_metro: L.layerGroup(),
+      railways: L.layerGroup(),
+      suburban_rail: L.layerGroup(),
+      bus_stations: L.layerGroup(),
+      railway_stations: L.layerGroup(),
+    };
+    const transportStationMarkers = [];
     let routeLatLngsAll = [];
 
     if (options.onMapClick) {
@@ -435,15 +457,188 @@ window.TraffiQMap = (function () {
         const latlngs = geojsonGeometry.coordinates.map(c => [Number(c[1]), Number(c[0])]);
         latlngs.forEach((ll) => routeLatLngsAll.push(ll));
         const line = L.polyline(latlngs, {
+          pane: 'traffiqRoutePane',
           color,
-          weight: dashed ? 4 : 5,
-          opacity: 0.9,
+          weight: dashed ? 4 : 5.5,
+          opacity: 0.94,
           dashArray: dashed ? '8 6' : null,
         }).addTo(routesGroup);
+        if (line.bringToFront) line.bringToFront();
         if (fit && latlngs.length) {
           map.fitBounds(line.getBounds(), { padding: [36, 36] });
         }
         return line;
+      },
+      setTransportNetworkData(data, onHubAction) {
+        Object.values(transportGroups).forEach((g) => g.clearLayers());
+        transportStationMarkers.length = 0;
+
+        function popupHtmlWithActions(title, badge, linesHtml, ptObj) {
+          const idBase = 'hubAct_' + Math.random().toString(36).slice(2, 9);
+          setTimeout(() => {
+            const oBtn = document.getElementById(idBase + '_orig');
+            const dBtn = document.getElementById(idBase + '_dest');
+            if (oBtn && onHubAction) oBtn.onclick = () => onHubAction('origin', ptObj);
+            if (dBtn && onHubAction) dBtn.onclick = () => onHubAction('dest', ptObj);
+          }, 0);
+          return `
+            <div style="min-width:195px;font-size:12px;">
+              <div style="font-weight:700;color:#102838;">${TraffiQ.escapeHtml(title)}</div>
+              ${badge ? `<div style="margin:3px 0;">${badge}</div>` : ''}
+              <div style="color:#526875;font-size:11.5px;line-height:1.4;">${linesHtml}</div>
+              ${onHubAction && ptObj && ptObj.allowSetEndpoints !== false ? `
+                <div style="display:flex;gap:6px;margin-top:7px;">
+                  <button type="button" id="${idBase}_orig" class="tq-btn tq-btn-secondary tq-btn-sm" style="padding:3px 7px;font-size:10.5px;">Set Origin</button>
+                  <button type="button" id="${idBase}_dest" class="tq-btn tq-btn-primary tq-btn-sm" style="padding:3px 7px;font-size:10.5px;">Set Dest</button>
+                </div>` : ''}
+            </div>`;
+        }
+
+        // 1. Operational Namma Metro (Purple, Green, Yellow, Pink Elevated)
+        const op = data.operational_metro || {};
+        (op.lines || []).forEach((ln) => {
+          const lls = (ln.coordinates || []).map((c) => [Number(c[1]), Number(c[0])]);
+          if (lls.length < 2) return;
+          L.polyline(lls, {
+            pane: 'traffiqTransitBgPane',
+            color: ln.colour || '#247EA0',
+            weight: 3.5,
+            opacity: 0.72,
+          }).bindPopup(`<strong>Namma Metro — ${TraffiQ.escapeHtml(ln.name)}</strong><br/>Status: ${TraffiQ.escapeHtml(ln.status)}`).addTo(transportGroups.operational_metro);
+        });
+        (op.stations || []).forEach((st) => {
+          const radius = st.is_interchange ? 6.5 : 4.2;
+          const mk = L.circleMarker([st.lat, st.lon], {
+            pane: 'traffiqTransitBgPane',
+            radius,
+            color: st.is_interchange ? '#102838' : '#FFFFFF',
+            weight: st.is_interchange ? 2.5 : 1.5,
+            fillColor: st.colour || '#247EA0',
+            fillOpacity: 0.92,
+          });
+          const linesStr = (st.lines || []).join(', ');
+          const badge = `<span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:700;background:${TraffiQ.escapeHtml(st.colour || '#247EA0')};color:#fff;">${TraffiQ.escapeHtml(linesStr || 'Metro')}${st.is_interchange ? ' · Interchange' : ''}</span>`;
+          const info = `Operational BMRCL Station${st.is_interchange ? '<br/>Connects: ' + TraffiQ.escapeHtml(linesStr) : ''}`;
+          mk.bindPopup(popupHtmlWithActions(st.name, badge, info, { label: `${st.name} Metro`, lat: st.lat, lon: st.lon, area: st.name }));
+          mk.on('popupopen', () => {
+            mk.setPopupContent(popupHtmlWithActions(st.name, badge, info, { label: `${st.name} Metro`, lat: st.lat, lon: st.lon, area: st.name }));
+          });
+          mk.addTo(transportGroups.operational_metro);
+          transportStationMarkers.push({ key: `metro:${st.name}`, marker: mk, group: 'operational_metro', lat: st.lat, lon: st.lon });
+        });
+
+        // 2. Upcoming Metro Projects (Strictly non-routable dashed/dotted)
+        const up = data.upcoming_metro || {};
+        (up.corridors || []).forEach((c) => {
+          const lls = (c.coordinates || []).map((p) => [Number(p[1]), Number(p[0])]);
+          if (lls.length < 2) return;
+          const isProp = c.stage === 'proposed';
+          L.polyline(lls, {
+            pane: 'traffiqTransitBgPane',
+            color: c.colour || '#1976D2',
+            weight: 3,
+            opacity: isProp ? 0.55 : 0.78,
+            dashArray: isProp ? '2 7' : '8 6',
+          }).bindPopup(`<strong>${TraffiQ.escapeHtml(c.name)}</strong><br/>${TraffiQ.escapeHtml(c.status_label)}<br/><em>${TraffiQ.escapeHtml(c.geometry_note)}</em><br/>Source: ${TraffiQ.escapeHtml(c.source)}`).addTo(transportGroups.upcoming_metro);
+        });
+        (up.stations || []).forEach((st) => {
+          const mk = L.circleMarker([st.lat, st.lon], {
+            pane: 'traffiqTransitBgPane',
+            radius: 4.5,
+            color: st.colour || '#1976D2',
+            weight: 2,
+            dashArray: '3 2',
+            fillColor: '#FFFFFF',
+            fillOpacity: 0.9,
+          });
+          const badge = `<span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:700;background:#FFF4E5;color:#794E0C;border:1px solid #D6A047;">Upcoming · Not Routable</span>`;
+          const info = `Line: ${TraffiQ.escapeHtml(st.line)}<br/>Status: ${TraffiQ.escapeHtml(st.status)}${st.expected ? '<br/>Target: ' + TraffiQ.escapeHtml(st.expected) : ''}<br/>Source: ${TraffiQ.escapeHtml(st.source || 'BMRCL')}<br/><strong style="color:#842121;">Not available for current journeys.</strong>`;
+          mk.bindPopup(popupHtmlWithActions(st.name, badge, info, { allowSetEndpoints: false }));
+          mk.addTo(transportGroups.upcoming_metro);
+          transportStationMarkers.push({ key: `upcoming:${st.name}`, marker: mk, group: 'upcoming_metro', lat: st.lat, lon: st.lon });
+        });
+
+        // 3. Conventional Indian Railways (SWR) Corridors
+        const rwy = data.railways || {};
+        (rwy.corridors || []).forEach((c) => {
+          const lls = (c.coordinates || []).map((p) => [Number(p[1]), Number(p[0])]);
+          if (lls.length < 2) return;
+          L.polyline(lls, {
+            pane: 'traffiqTransitBgPane',
+            color: '#475569',
+            weight: 2.8,
+            opacity: 0.78,
+            dashArray: '6 4',
+          }).bindPopup(`<strong>${TraffiQ.escapeHtml(c.name)}</strong><br/>${TraffiQ.escapeHtml(c.status_label)}<br/>Source: ${TraffiQ.escapeHtml(c.source)}`).addTo(transportGroups.railways);
+        });
+
+        // 4. K-RIDE Bengaluru Suburban Railway Project (BSRP - 0 km operational)
+        const sub = data.suburban_rail || {};
+        (sub.corridors || []).forEach((c) => {
+          const lls = (c.coordinates || []).map((p) => [Number(p[1]), Number(p[0])]);
+          if (lls.length < 2) return;
+          L.polyline(lls, {
+            pane: 'traffiqTransitBgPane',
+            color: c.colour || '#7C3AED',
+            weight: 3,
+            opacity: 0.72,
+            dashArray: c.stage === 'under_construction' ? '10 6' : '3 6',
+          }).bindPopup(`<strong>BSRP ${TraffiQ.escapeHtml(c.name)}</strong><br/>Status: ${TraffiQ.escapeHtml(c.status_label)}<br/><em>${TraffiQ.escapeHtml(c.geometry_note)}</em><br/><strong style="color:#842121;">Not available for current journeys.</strong>`).addTo(transportGroups.suburban_rail);
+        });
+
+        // 5. Major Bus Stations & TTMCs
+        (data.bus_stations || []).forEach((b) => {
+          const icon = L.divIcon({
+            className: 'tq-hub-pin-wrap',
+            html: `<div style="background:#1D7A74;color:#fff;border:2px solid #fff;border-radius:6px;padding:1px 5px;font-size:10px;font-weight:700;box-shadow:0 2px 6px rgba(16,40,56,0.3);">BUS</div>`,
+            iconSize: [34, 18],
+            iconAnchor: [17, 9],
+          });
+          const mk = L.marker([b.lat, b.lon], { icon, pane: 'traffiqTransitBgPane' });
+          const badge = `<span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:700;background:#E2F4F2;color:#144F4B;">${TraffiQ.escapeHtml(b.operator)}</span>`;
+          const info = `${TraffiQ.escapeHtml(b.location)}<br/>Connections: ${TraffiQ.escapeHtml(b.connections)}`;
+          mk.bindPopup(popupHtmlWithActions(b.name, badge, info, { label: b.name, lat: b.lat, lon: b.lon, area: b.location }));
+          mk.on('popupopen', () => {
+            mk.setPopupContent(popupHtmlWithActions(b.name, badge, info, { label: b.name, lat: b.lat, lon: b.lon, area: b.location }));
+          });
+          mk.addTo(transportGroups.bus_stations);
+          transportStationMarkers.push({ key: `bus:${b.name}`, marker: mk, group: 'bus_stations', lat: b.lat, lon: b.lon });
+        });
+
+        // 6. Major Railway Stations
+        (data.railway_stations || []).forEach((r) => {
+          const bg = r.is_major ? '#102838' : '#475569';
+          const icon = L.divIcon({
+            className: 'tq-hub-pin-wrap',
+            html: `<div style="background:${bg};color:#fff;border:2px solid #fff;border-radius:6px;padding:1px 5px;font-size:10px;font-weight:700;box-shadow:0 2px 6px rgba(16,40,56,0.3);">${TraffiQ.escapeHtml(r.code || 'RAIL')}</div>`,
+            iconSize: [36, 18],
+            iconAnchor: [18, 9],
+          });
+          const mk = L.marker([r.lat, r.lon], { icon, pane: 'traffiqTransitBgPane' });
+          const badge = `<span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:700;background:#E9EEF2;color:#102838;">SWR Code: ${TraffiQ.escapeHtml(r.code || 'N/A')}</span>`;
+          const info = `Connections: ${TraffiQ.escapeHtml(r.connections || 'Indian Railways')}<br/>Source: ${TraffiQ.escapeHtml(r.source || 'SWR')}`;
+          mk.bindPopup(popupHtmlWithActions(r.name, badge, info, { label: `${r.name} (${r.code})`, lat: r.lat, lon: r.lon, area: r.name }));
+          mk.on('popupopen', () => {
+            mk.setPopupContent(popupHtmlWithActions(r.name, badge, info, { label: `${r.name} (${r.code})`, lat: r.lat, lon: r.lon, area: r.name }));
+          });
+          mk.addTo(transportGroups.railway_stations);
+          transportStationMarkers.push({ key: `rail:${r.name}`, marker: mk, group: 'railway_stations', lat: r.lat, lon: r.lon });
+        });
+      },
+      toggleTransportLayer(layerKey, enabled) {
+        const grp = transportGroups[layerKey];
+        if (!grp) return;
+        if (enabled && !map.hasLayer(grp)) map.addLayer(grp);
+        if (!enabled && map.hasLayer(grp)) map.removeLayer(grp);
+      },
+      focusTransportStation(key) {
+        const hit = transportStationMarkers.find((x) => x.key === key);
+        if (!hit) return;
+        if (hit.group && transportGroups[hit.group] && !map.hasLayer(transportGroups[hit.group])) {
+          map.addLayer(transportGroups[hit.group]);
+        }
+        map.flyTo([hit.lat, hit.lon], 14, { duration: 0.55 });
+        setTimeout(() => { if (hit.marker && hit.marker.openPopup) hit.marker.openPopup(); }, 300);
       },
       fitAllRoutesAndEndpoints() {
         if (!routeLatLngsAll.length) return;

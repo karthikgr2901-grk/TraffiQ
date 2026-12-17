@@ -115,9 +115,20 @@
     </form>
 
     <div style="display:flex;flex-direction:column;gap:14px;">
-      <div class="tq-section" style="padding:0;overflow:hidden;height:410px;position:relative;">
+      <div class="tq-section" style="padding:0;overflow:hidden;height:430px;position:relative;">
         <div id="journeyMap" style="width:100%;height:100%;"></div>
-        <div class="tq-map-legend" style="font-size:11px;">
+        <details class="tq-transport-layer-ctrl" id="jpTransportLayersPanel">
+          <summary><span>🚇 Transport Network Layers</span><span style="font-size:10px;opacity:0.85;">▼</span></summary>
+          <div class="tq-transport-layer-grid">
+            <label><input type="checkbox" class="jp-layer-chk" data-layer="operational_metro" checked> Operational Metro (Solid)</label>
+            <label><input type="checkbox" class="jp-layer-chk" data-layer="upcoming_metro"> Upcoming Metro (Dashed)</label>
+            <label><input type="checkbox" class="jp-layer-chk" data-layer="railways"> Railways — SWR (Slate)</label>
+            <label><input type="checkbox" class="jp-layer-chk" data-layer="suburban_rail"> Suburban Rail — BSRP (Dashed)</label>
+            <label><input type="checkbox" class="jp-layer-chk" data-layer="bus_stations"> Major Bus Stations [BUS]</label>
+            <label><input type="checkbox" class="jp-layer-chk" data-layer="railway_stations"> Major Railway Stations [CODE]</label>
+          </div>
+        </details>
+        <div class="tq-map-legend" style="font-size:10.5px;flex-wrap:wrap;gap:8px;">
           <span class="tq-legend-item"><span class="tq-dot" style="background:#176B87"></span>Car</span>
           <span class="tq-legend-item"><span class="tq-dot" style="background:#33865B"></span>Walk</span>
           <span class="tq-legend-item"><span class="tq-dot" style="background:#C68A28"></span>Cycle</span>
@@ -125,13 +136,35 @@
           <span class="tq-legend-item"><span class="tq-dot" style="background:#7E3F98"></span>Purple</span>
           <span class="tq-legend-item"><span class="tq-dot" style="background:#00A651"></span>Green</span>
           <span class="tq-legend-item"><span class="tq-dot" style="background:#D4A017"></span>Yellow</span>
-          <span class="tq-legend-item"><span class="tq-dot" style="background:#D81B60"></span>Pink Metro</span>
+          <span class="tq-legend-item"><span class="tq-dot" style="background:#D81B60"></span>Pink</span>
+          <span class="tq-legend-item"><span style="border-top:2px dashed #1976D2;width:12px;display:inline-block;"></span>Future/BSRP (Non-Routable)</span>
         </div>
       </div>
 
       <div id="jpResults" class="tq-section">
         <div class="tq-notice">Choose an Origin and Destination in Bengaluru and click Plan Journey to compare routes, times, and zone congestion.</div>
       </div>
+
+      <!-- Compact Collapsible Transport Hubs Explorer -->
+      <details class="tq-section" id="jpHubsDetails">
+        <summary style="cursor:pointer;font-weight:700;font-size:13.5px;color:var(--tq-text);display:flex;justify-content:space-between;align-items:center;">
+          <span>Explore Bengaluru Transport Hubs (Metro, Bus, Rail &amp; Upcoming)</span>
+          <span style="font-size:11px;font-weight:500;color:var(--tq-text-muted);">Click station to locate or set endpoint</span>
+        </summary>
+        <div style="margin-top:12px;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;" role="tablist" aria-label="Transport Hub Categories">
+            <button type="button" class="tq-btn tq-btn-primary tq-btn-sm jp-hub-tab active" data-hub-cat="metro">Metro Stations</button>
+            <button type="button" class="tq-btn tq-btn-secondary tq-btn-sm jp-hub-tab" data-hub-cat="bus">Bus Stations</button>
+            <button type="button" class="tq-btn tq-btn-secondary tq-btn-sm jp-hub-tab" data-hub-cat="rail">Railway Stations</button>
+            <button type="button" class="tq-btn tq-btn-secondary tq-btn-sm jp-hub-tab" data-hub-cat="upcoming">Upcoming Infrastructure</button>
+          </div>
+          <div class="tq-form-group" style="margin-bottom:8px;">
+            <label class="tq-label" for="jpHubSearch" style="position:absolute;left:-9999px;">Filter transport hubs</label>
+            <input type="search" id="jpHubSearch" class="tq-input" placeholder="Search station, TTMC, SWR code (e.g. Majestic, SBC, YPR, Blue)...">
+          </div>
+          <div id="jpHubList" style="max-height:280px;overflow-y:auto;"></div>
+        </div>
+      </details>
     </div>
   </div>
 </div>
@@ -778,13 +811,163 @@
 
     restoreState();
 
-    // Optional deep-link pre-fill from Control Map / Peak Hours / Calendar
+    let transportLayersData = null;
+    let activeHubCat = 'metro';
+
+    function applyHubEndpoint(role, pt) {
+      if (!pt || pt.lat === undefined || pt.lon === undefined) return;
+      const stateObj = { label: pt.label, lat: Number(pt.lat), lon: Number(pt.lon), area: pt.area || pt.label, manual: true };
+      if (role === 'origin') {
+        originState = stateObj;
+        originInput.value = stateObj.label;
+        originClear.style.display = 'inline-flex';
+        renderFieldMeta('origin', stateObj);
+      } else {
+        destState = stateObj;
+        destInput.value = stateObj.label;
+        destClear.style.display = 'inline-flex';
+        renderFieldMeta('dest', stateObj);
+      }
+      saveState();
+      syncEndpointsOnMap();
+      if (mapCtrl) mapCtrl.setView(stateObj.lat, stateObj.lon, 13);
+    }
+
+    function renderHubList() {
+      const box = document.getElementById('jpHubList');
+      if (!transportLayersData) {
+        box.innerHTML = '<div class="tq-notice">Loading Bengaluru transport hubs…</div>';
+        return;
+      }
+      const q = (document.getElementById('jpHubSearch').value || '').trim().toLowerCase();
+      let items = [];
+      if (activeHubCat === 'metro') {
+        items = ((transportLayersData.operational_metro || {}).stations || []).map((s) => ({
+          key: `metro:${s.name}`,
+          name: s.name,
+          badge: (s.lines || []).join(', ') + (s.is_interchange ? ' · Interchange' : ''),
+          sub: 'Operational BMRCL Station',
+          lat: s.lat,
+          lon: s.lon,
+          routable: true,
+        }));
+      } else if (activeHubCat === 'bus') {
+        items = (transportLayersData.bus_stations || []).map((b) => ({
+          key: `bus:${b.name}`,
+          name: b.name,
+          badge: b.operator,
+          sub: `${b.location} · ${b.connections}`,
+          lat: b.lat,
+          lon: b.lon,
+          routable: true,
+        }));
+      } else if (activeHubCat === 'rail') {
+        items = (transportLayersData.railway_stations || []).map((r) => ({
+          key: `rail:${r.name}`,
+          name: `${r.name}${r.code ? ' (' + r.code + ')' : ''}`,
+          badge: r.is_major ? 'Major SWR Terminal' : 'SWR Station',
+          sub: r.connections || 'Indian Railways (SWR)',
+          lat: r.lat,
+          lon: r.lon,
+          routable: true,
+        }));
+      } else {
+        const uStns = ((transportLayersData.upcoming_metro || {}).stations || []).map((u) => ({
+          key: `upcoming:${u.name}`,
+          name: u.name,
+          badge: u.status,
+          sub: `${u.line}${u.expected ? ' · ' + u.expected : ''} (Not available for journeys)`,
+          lat: u.lat,
+          lon: u.lon,
+          routable: false,
+        }));
+        const bsrp = ((transportLayersData.suburban_rail || {}).corridors || []).map((c) => ({
+          key: null,
+          name: `BSRP ${c.name}`,
+          badge: '0 km operational',
+          sub: c.status_label,
+          lat: null,
+          lon: null,
+          routable: false,
+        }));
+        items = [...bsrp, ...uStns];
+      }
+      if (q) {
+        items = items.filter((it) => `${it.name} ${it.badge} ${it.sub}`.toLowerCase().includes(q));
+      }
+      if (!items.length) {
+        box.innerHTML = '<div class="tq-notice">No matching transport hubs found.</div>';
+        return;
+      }
+      box.innerHTML = items.slice(0, 45).map((it, idx) => `
+        <div class="tq-hub-item">
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:12.5px;font-weight:700;color:var(--tq-text);">${TraffiQ.escapeHtml(it.name)}</div>
+            <div style="font-size:11px;color:var(--tq-primary);font-weight:600;">${TraffiQ.escapeHtml(it.badge)}</div>
+            <div style="font-size:11px;color:var(--tq-text-muted);">${TraffiQ.escapeHtml(it.sub)}</div>
+          </div>
+          <div style="display:flex;gap:4px;flex-shrink:0;flex-wrap:wrap;">
+            ${it.key && mapCtrl ? `<button type="button" class="tq-btn tq-btn-secondary tq-btn-sm jp-hub-focus" data-hub-key="${TraffiQ.escapeHtml(it.key)}" style="padding:3px 7px;font-size:11px;">Map</button>` : ''}
+            ${it.routable ? `<button type="button" class="tq-btn tq-btn-secondary tq-btn-sm jp-hub-set" data-role="origin" data-idx="${idx}" style="padding:3px 7px;font-size:11px;">Origin</button><button type="button" class="tq-btn tq-btn-primary tq-btn-sm jp-hub-set" data-role="dest" data-idx="${idx}" style="padding:3px 7px;font-size:11px;">Dest</button>` : ''}
+          </div>
+        </div>`).join('');
+
+      box.querySelectorAll('.jp-hub-focus').forEach((b) => {
+        b.addEventListener('click', () => mapCtrl && mapCtrl.focusTransportStation(b.dataset.hubKey));
+      });
+      box.querySelectorAll('.jp-hub-set').forEach((b) => {
+        b.addEventListener('click', () => {
+          const item = items[Number(b.dataset.idx)];
+          if (item && item.lat !== null) applyHubEndpoint(b.dataset.role, { label: item.name, lat: item.lat, lon: item.lon, area: item.name });
+        });
+      });
+    }
+
+    try {
+      transportLayersData = await TraffiQ.apiFetch('/api/map/transport-layers');
+      if (mapCtrl && mapCtrl.setTransportNetworkData) {
+        mapCtrl.setTransportNetworkData(transportLayersData, applyHubEndpoint);
+        mapCtrl.toggleTransportLayer('operational_metro', true);
+      }
+      renderHubList();
+    } catch (_e) {}
+
+    document.querySelectorAll('.jp-layer-chk').forEach((chk) => {
+      chk.addEventListener('change', () => {
+        if (mapCtrl && mapCtrl.toggleTransportLayer) {
+          mapCtrl.toggleTransportLayer(chk.dataset.layer, chk.checked);
+        }
+      });
+    });
+
+    document.querySelectorAll('.jp-hub-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeHubCat = btn.dataset.hubCat;
+        document.querySelectorAll('.jp-hub-tab').forEach((t) => {
+          t.classList.toggle('active', t === btn);
+          t.className = `tq-btn ${t === btn ? 'tq-btn-primary' : 'tq-btn-secondary'} tq-btn-sm jp-hub-tab${t === btn ? ' active' : ''}`;
+        });
+        renderHubList();
+      });
+    });
+    document.getElementById('jpHubSearch').addEventListener('input', renderHubList);
+
+    // Optional deep-link pre-fill from Control Map / Traffic Insights / Calendar
     const qParams = new URLSearchParams(window.location.search);
     const toAreaParam = qParams.get('to_area');
     const dateParam = qParams.get('date');
     const timeParam = qParams.get('time');
+    const exploreParam = qParams.get('explore');
+    const modeParam = qParams.get('mode');
     if (dateParam) document.getElementById('jpDate').value = dateParam;
     if (timeParam) document.getElementById('jpTime').value = timeParam;
+    if (modeParam && document.querySelector(`#jpMode option[value="${CSS.escape(modeParam)}"]`)) {
+      document.getElementById('jpMode').value = modeParam;
+    }
+    if (exploreParam === 'metro') {
+      const det = document.getElementById('jpHubsDetails');
+      if (det) det.open = true;
+    }
     if (toAreaParam) {
       try {
         const gRes = await TraffiQ.apiFetch(`/api/geocode/autocomplete?city_id=bengaluru&q=${encodeURIComponent(toAreaParam)}&limit=4`);

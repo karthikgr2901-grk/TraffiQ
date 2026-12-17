@@ -36,7 +36,7 @@ class TestCorePagesAndAPIs(unittest.TestCase):
 
         # Verify 5-tab Bengaluru-only navigation on home page
         home_html = self.client.get("/").get_data(as_text=True)
-        for label in ["Control Map", "Peak Hours &amp; Calendar", "Journey Planner", "Alerts &amp; Feeds", "About TraffiQ"]:
+        for label in ["Control Map", "Traffic Insights &amp; Calendar", "Journey Planner", "Alerts &amp; Feeds", "About TraffiQ"]:
             self.assertIn(label, home_html)
         self.assertIn("Bengaluru, Karnataka", home_html)
         self.assertNotIn("AI &amp; Analytics", home_html)

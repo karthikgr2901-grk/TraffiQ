@@ -4,11 +4,11 @@
 <div class="tq-page">
   <div class="tq-page-header">
     <div>
-      <h1 class="tq-page-title">Interactive Traffic Calendar</h1>
-      <p class="tq-page-subtitle">Explore monthly Bengaluru congestion patterns, official Karnataka holidays, upcoming weather, and verified road alerts.</p>
+      <h1 class="tq-page-title">Intelligent Traffic Calendar</h1>
+      <p class="tq-page-subtitle">Plan upcoming Bengaluru travel with Daily Travel Outlook, time-of-day views, verified Karnataka holidays, Open-Meteo weather, and corridor alerts.</p>
     </div>
-    <nav class="tq-seg-tabs" aria-label="Peak Hours and Calendar Views">
-      <a class="tq-seg-tab" href="{{ url_for('pages.peak_hours') }}">Peak Hours</a>
+    <nav class="tq-seg-tabs" aria-label="Traffic Insights and Calendar Views">
+      <a class="tq-seg-tab" href="{{ url_for('pages.peak_hours') }}">Traffic Insights</a>
       <a class="tq-seg-tab active" href="{{ url_for('pages.traffic_calendar') }}">Traffic Calendar</a>
     </nav>
   </div>
@@ -33,22 +33,26 @@
         <div class="tq-form-group" style="margin:0;">
           <label class="tq-label" for="calMode">Calendar Mode</label>
           <select id="calMode" class="tq-select">
-            <option value="hour" selected>At selected travel time</option>
-            <option value="morning">Morning travel (9 AM)</option>
-            <option value="evening">Evening travel (6 PM)</option>
-            <option value="daily">Daily overview</option>
+            <option value="daily_outlook" selected>Daily Travel Outlook</option>
+            <option value="morning">Morning Traffic (7–11 AM)</option>
+            <option value="afternoon">Afternoon Traffic (12–4 PM)</option>
+            <option value="evening">Evening Traffic (5–9 PM)</option>
+            <option value="hour">At Selected Travel Time</option>
           </select>
         </div>
         <div class="tq-form-group" style="margin:0;">
-          <label class="tq-label" for="calHour">Travel Time (IST)</label>
+          <label class="tq-label" for="calHour">Selected Time (IST)</label>
           <select id="calHour" class="tq-select"></select>
         </div>
       </div>
     </div>
+    <div id="calModeBanner" class="tq-notice" style="margin-top:10px;font-size:12px;">
+      Loading Daily Travel Outlook…
+    </div>
   </section>
 
   <div class="tq-split-main tq-cal-split">
-    <!-- Interactive Month Grid -->
+    <!-- Interactive 3D Liquid Glass Month Grid -->
     <section class="tq-section">
       <div class="tq-section-title" style="flex-wrap:wrap;">
         <span id="calMonthHeading" style="font-size:14px;color:var(--tq-text);text-transform:none;">Monthly Traffic Calendar</span>
@@ -57,25 +61,25 @@
       <div class="tq-cal-weekdays">
         <div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div>
       </div>
-      <div id="calGrid" class="tq-cal-grid"></div>
-      <div style="margin-top:12px;font-size:12px;color:var(--tq-text-muted);display:flex;gap:16px;flex-wrap:wrap;align-items:center;">
-        <span>● <strong style="color:#185134;">LOW</strong> (Smooth)</span>
+      <div id="calGrid" class="tq-cal-grid tq-cal-3d-grid"></div>
+      <div style="margin-top:12px;font-size:12px;color:var(--tq-text-muted);display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
+        <span>● <strong style="color:#185134;">LOW</strong></span>
         <span>▲ <strong style="color:#794E0C;">MODERATE</strong></span>
-        <span>◆ <strong style="color:#842121;">HIGH</strong> (Heavy)</span>
-        <span>★ Holiday / Festival · ! Traffic Alert</span>
+        <span>◆ <strong style="color:#842121;">HIGH</strong></span>
+        <span>★ Holiday/Festival · 📅 Event · 🌧️ Rain · ! Alert</span>
         <span id="calWeatherAttr" style="margin-left:auto;font-size:11px;"></span>
       </div>
     </section>
 
-    <!-- Interactive Glass Detail Drawer -->
+    <!-- Right Guidance Drawer + Clickable Upcoming Events -->
     <aside style="display:flex;flex-direction:column;gap:14px;">
       <div class="tq-section tq-tilt-card" id="calDayDetail">
         <div class="tq-section-title">Date Guidance &amp; Travel Outlook</div>
-        <div id="calDetailBody" style="font-size:13px;color:var(--tq-text-muted);">Select any date on the calendar to view expected conditions, weather, holidays, and active alerts.</div>
+        <div id="calDetailBody" style="font-size:13px;color:var(--tq-text-muted);">Select any date tile to inspect Morning, Afternoon, Evening conditions, weather, holidays, and route actions.</div>
       </div>
 
       <div class="tq-section">
-        <div class="tq-section-title">Official Holidays This Month</div>
+        <div class="tq-section-title">Upcoming Events, Holidays &amp; Advisories</div>
         <div id="calHolidayList" style="font-size:12.5px;color:var(--tq-text-muted);"></div>
       </div>
     </aside>
@@ -93,15 +97,17 @@
   function populate12Months() {
     const sel = document.getElementById('calMonthPeriod');
     const [y0, m0] = IST_DEF.date.split('-').map((x) => parseInt(x, 10));
-    const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-    let html = '';
-    for (let i = 0; i < 14; i++) {
-      const mIdx = (m0 - 1 + i) % 12;
-      const yr = y0 + Math.floor((m0 - 1 + i) / 12);
-      const val = `${yr}-${String(mIdx + 1).padStart(2, '0')}`;
-      html += `<option value="${val}">${monthNames[mIdx]} ${yr}</option>`;
+    const opts = [];
+    for (let i = 0; i < 12; i++) {
+      const d = new Date(Date.UTC(y0, m0 - 1 + i, 1));
+      const yy = d.getUTCFullYear();
+      const mm = d.getUTCMonth() + 1;
+      const lbl = d.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+      opts.push(`<option value="${yy}-${String(mm).padStart(2, '0')}">${lbl}</option>`);
     }
-    sel.innerHTML = html;
+    sel.innerHTML = opts.join('');
+    sel.selectedIndex = 0;
+    updateMonthNavButtons();
   }
 
   function updateMonthNavButtons() {
@@ -111,73 +117,66 @@
   }
 
   async function initControls() {
-    populate12Months();
-    updateMonthNavButtons();
-    TraffiQ.populateHourSelect12h(document.getElementById('calHour'), IST_DEF.hour, false);
-
     const res = await TraffiQ.apiFetch('/api/cities/bengaluru/locations?limit=120');
     const areas = [...new Set((res.locations || []).map((l) => l.name))];
     const areaSel = document.getElementById('calArea');
     areaSel.innerHTML = areas.map((a) => `<option value="${TraffiQ.escapeHtml(a)}">${TraffiQ.escapeHtml(a)}</option>`).join('');
-    if (areas.includes('Electronic City')) areaSel.value = 'Electronic City';
+    const qpArea = new URLSearchParams(window.location.search).get('area');
+    if (qpArea && areas.includes(qpArea)) areaSel.value = qpArea;
+    else if (areas.includes('Electronic City')) areaSel.value = 'Electronic City';
+    populate12Months();
+    TraffiQ.populateHourSelect12h(document.getElementById('calHour'), IST_DEF.hour, false);
   }
 
   function weatherMiniIcon(w) {
     if (!w || !w.available) return '';
-    if (w.rain_expected) return '<span title="Rain expected">🌧</span>';
-    if (w.canonical === 'Fog') return '<span title="Mist / Fog">🌫</span>';
-    if (w.canonical === 'Overcast') return '<span title="Cloudy">☁</span>';
-    return '<span title="Fair / Clear">☀</span>';
+    if (w.rain_expected) return '<span title="' + TraffiQ.escapeHtml(w.condition) + '">🌧️</span>';
+    if ((w.condition || '').toLowerCase().includes('clear')) return '<span title="' + TraffiQ.escapeHtml(w.condition) + '">☀️</span>';
+    return '<span title="' + TraffiQ.escapeHtml(w.condition) + '">⛅</span>';
   }
 
-  async function showDayDetail(dayObj) {
-    selectedDayIso = dayObj.date;
-    document.querySelectorAll('.tq-cal-cell').forEach((c) => c.classList.toggle('selected', c.dataset.date === dayObj.date));
+  function miniBandText(cat) {
+    if (!cat) return '--';
+    return cat === 'NEUTRAL' ? 'MODERATE' : cat;
+  }
 
-    const hr = document.getElementById('calHour').value;
+  function showDayDetail(dayObj) {
+    selectedDayIso = dayObj.date;
+    document.querySelectorAll('.tq-cal-cell[data-date]').forEach((el) => {
+      el.classList.toggle('selected', el.dataset.date === dayObj.date);
+    });
+
     const area = document.getElementById('calArea').value;
-    let fc = null;
-    try {
-      fc = await TraffiQ.apiFetch(`/api/forecast?area=${encodeURIComponent(area)}&date=${encodeURIComponent(dayObj.date)}&hour=${encodeURIComponent(hr)}`, {}, 'cal-detail');
-    } catch (_e) {}
+    const mode = document.getElementById('calMode').value;
+    const hr = document.getElementById('calHour').value;
+    const bandShow = dayObj.category;
 
     const flags = [];
-    if (dayObj.is_holiday) flags.push(`<span class="tq-badge tq-badge-LOW">★ ${TraffiQ.escapeHtml(dayObj.holiday_name)}</span>`);
-    else if (dayObj.is_weekend) flags.push(`<span class="tq-badge tq-badge-UNKNOWN">Weekend</span>`);
+    if (dayObj.is_holiday && dayObj.holiday_name) flags.push(`<span class="tq-badge tq-badge-LOW">★ ${TraffiQ.escapeHtml(dayObj.holiday_name)}</span>`);
     if (dayObj.is_long_weekend) flags.push(`<span class="tq-badge tq-badge-NEUTRAL">${dayObj.long_weekend_length}-Day Long Weekend</span>`);
-    else if (dayObj.is_possible_extended_weekend) flags.push(`<span class="tq-badge tq-badge-UNKNOWN">Extended Weekend Window</span>`);
-    else if (dayObj.is_pre_festival_window && dayObj.qualitative_festival_advisory) flags.push(`<span class="tq-badge tq-badge-NEUTRAL">Pre-Festival Travel</span>`);
-    else if (dayObj.is_post_festival_window && dayObj.qualitative_festival_advisory) flags.push(`<span class="tq-badge tq-badge-NEUTRAL">Post-Festival Return</span>`);
+    if (dayObj.is_pre_festival_window) flags.push(`<span class="tq-badge tq-badge-NEUTRAL">Pre-Festival Travel</span>`);
+    if (dayObj.is_post_festival_window) flags.push(`<span class="tq-badge tq-badge-NEUTRAL">Post-Festival Return</span>`);
+    if (dayObj.peak_warning) flags.push(`<span class="tq-badge tq-badge-HIGH">▲ ${TraffiQ.escapeHtml(dayObj.peak_warning)}</span>`);
 
-    const bandShow = fc ? fc.prediction.band : dayObj.category;
-    const bw = fc && fc.best_window ? fc.best_window.label : null;
-    const aw = fc && fc.avoid_window ? fc.avoid_window.label : null;
-    const recText = fc && fc.plain_summary ? fc.plain_summary.recommendation : (dayObj.qualitative_festival_advisory || 'Standard seasonal pattern expected.');
-
-    const w = (fc && fc.weather) ? fc.weather : dayObj.weather;
-    const wCls = (w && w.available) ? (w.rain_expected ? 'tq-weather-pill rain' : 'tq-weather-pill') : 'tq-weather-pill unavail';
+    const w = dayObj.weather;
     const wLine = (w && w.available)
-      ? `${w.condition}${w.temp_c != null ? ' · ' + Math.round(w.temp_c) + '°C' : ''}${w.advisory ? ' — ' + w.advisory : ''}`
-      : 'Weather forecast unavailable for this date.';
+      ? `${w.condition}${w.temp_c !== null && w.temp_c !== undefined ? ' · ' + Math.round(w.temp_c) + '°C' : ''}${w.advisory ? ' — ' + w.advisory : ''}`
+      : 'Weather forecast unavailable beyond 16-day horizon';
+    const wCls = (w && w.available) ? (w.rain_expected ? 'tq-weather-pill rain' : 'tq-weather-pill') : 'tq-weather-pill unavail';
 
-    const incsHtml = (dayObj.incidents || []).map((inc) => `
-      <div class="tq-alert-item" style="margin-top:6px;">
-        <div class="tq-alert-body">
-          <strong>${TraffiQ.escapeHtml(inc.title)}</strong>
-          <div style="font-size:11px;color:var(--tq-text-muted);">${TraffiQ.escapeHtml(inc.affected_road || inc.affected_area)}${inc.source_name ? ' · ' + TraffiQ.escapeHtml(inc.source_name) : ''}</div>
-          ${inc.source_url ? `<a href="${TraffiQ.escapeHtml(inc.source_url)}" target="_blank" rel="noopener noreferrer" style="font-size:11px;">Official source →</a>` : ''}
-        </div>
-        ${TraffiQ.badgeHtml(inc.severity)}
-      </div>`).join('');
+    const infHtml = (dayObj.dominant_influences || []).map((inf) => `<li>${TraffiQ.escapeHtml(inf)}</li>`).join('');
+    const incsHtml = (dayObj.incidents || []).map((i) =>
+      `<div style="font-size:12px;margin-top:4px;color:#842121;">🚧 <strong>${TraffiQ.escapeHtml(i.severity)}:</strong> ${TraffiQ.escapeHtml(i.title)}</div>`
+    ).join('');
+    const eventsHtml = (dayObj.events || []).map((e) =>
+      `<div style="font-size:12px;margin-top:4px;color:var(--tq-text);">📅 ${TraffiQ.escapeHtml(e.title)}</div>`
+    ).join('');
 
-    const eventsHtml = (dayObj.events || []).map((ev) => `
-      <div style="font-size:12px;padding:6px 8px;border-radius:8px;background:rgba(36,126,160,0.08);margin-top:6px;">
-        <strong>${TraffiQ.escapeHtml(ev.title)}</strong>
-        <div style="font-size:11px;color:var(--tq-text-muted);">${TraffiQ.escapeHtml(ev.badge || 'Public Event')}</div>
-      </div>`).join('');
-
-    const jpUrl = `/journey?to_area=${encodeURIComponent(area)}&date=${encodeURIComponent(dayObj.date)}&time=${encodeURIComponent(String(hr).padStart(2, '0') + ':00')}`;
-    const mapUrl = `/?area=${encodeURIComponent(area)}&date=${encodeURIComponent(dayObj.date)}&hour=${encodeURIComponent(hr)}`;
+    const advNote = dayObj.qualitative_festival_advisory || dayObj.horizon_label || 'Recurring historical pattern for this date.';
+    const evalHr = mode === 'morning' ? 9 : (mode === 'afternoon' ? 14 : (mode === 'evening' ? 18 : (mode === 'hour' ? hr : 9)));
+    const jpUrl = `/journey?to_area=${encodeURIComponent(area)}&date=${encodeURIComponent(dayObj.date)}&time=${encodeURIComponent(String(evalHr).padStart(2, '0') + ':00')}`;
+    const insUrl = `/peak-hours?area=${encodeURIComponent(area)}`;
+    const mapUrl = `/?area=${encodeURIComponent(area)}&date=${encodeURIComponent(dayObj.date)}&hour=${encodeURIComponent(evalHr)}`;
 
     const body = document.getElementById('calDetailBody');
     body.classList.remove('tq-cal-drawer-anim');
@@ -185,22 +184,36 @@
     body.classList.add('tq-cal-drawer-anim');
     body.innerHTML = `
       <div style="font-size:16px;font-weight:700;color:var(--tq-text);">${TraffiQ.escapeHtml(TraffiQ.formatShortIstDay(dayObj.date))} (${TraffiQ.escapeHtml(dayObj.day_name)})</div>
-      <div style="font-size:12px;color:var(--tq-text-muted);margin-bottom:8px;">${TraffiQ.escapeHtml(area)}</div>
+      <div style="font-size:12px;color:var(--tq-text-muted);margin-bottom:6px;">${TraffiQ.escapeHtml(area)} · ${TraffiQ.escapeHtml(dayObj.horizon_label || '')}</div>
       <div style="margin:6px 0 10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         ${TraffiQ.badgeHtml(bandShow)}
-        ${dayObj.morning_category ? `<span style="font-size:11.5px;color:var(--tq-text-muted);">Morning: ${TraffiQ.escapeHtml(dayObj.morning_category === 'NEUTRAL' ? 'MODERATE' : dayObj.morning_category)}</span>` : ''}
-        ${dayObj.evening_category ? `<span style="font-size:11.5px;color:var(--tq-text-muted);">Evening: ${TraffiQ.escapeHtml(dayObj.evening_category === 'NEUTRAL' ? 'MODERATE' : dayObj.evening_category)}</span>` : ''}
       </div>
+
+      <div class="tq-grid-3" style="gap:6px;margin-bottom:10px;">
+        <div class="tq-section-flat" style="padding:7px;text-align:center;">
+          <div style="font-size:10px;color:var(--tq-text-muted);text-transform:uppercase;">Morning</div>
+          <div style="font-size:11.5px;font-weight:700;">${TraffiQ.escapeHtml(miniBandText(dayObj.morning_category))}</div>
+        </div>
+        <div class="tq-section-flat" style="padding:7px;text-align:center;">
+          <div style="font-size:10px;color:var(--tq-text-muted);text-transform:uppercase;">Afternoon</div>
+          <div style="font-size:11.5px;font-weight:700;">${TraffiQ.escapeHtml(miniBandText(dayObj.afternoon_category))}</div>
+        </div>
+        <div class="tq-section-flat" style="padding:7px;text-align:center;">
+          <div style="font-size:10px;color:var(--tq-text-muted);text-transform:uppercase;">Evening</div>
+          <div style="font-size:11.5px;font-weight:700;">${TraffiQ.escapeHtml(miniBandText(dayObj.evening_category))}</div>
+        </div>
+      </div>
+
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">${flags.join('')}</div>
       <div style="margin-bottom:8px;"><span class="${wCls}">${weatherMiniIcon(w)} ${TraffiQ.escapeHtml(wLine)}</span></div>
-      ${bw ? `<div style="font-size:12.5px;margin-bottom:4px;"><strong style="color:var(--tq-low);">Best departure:</strong> <span class="tabular">${TraffiQ.escapeHtml(bw)}</span></div>` : ''}
-      ${aw ? `<div style="font-size:12.5px;margin-bottom:8px;"><strong style="color:var(--tq-high);">Highest period:</strong> <span class="tabular">${TraffiQ.escapeHtml(aw)}</span></div>` : ''}
-      <div class="tq-notice" style="font-size:12px;margin-bottom:10px;">${TraffiQ.escapeHtml(recText)}</div>
-      ${incsHtml ? `<div style="margin-bottom:8px;"><strong style="font-size:11px;color:#842121;text-transform:uppercase;">Active Alerts</strong>${incsHtml}</div>` : ''}
-      ${eventsHtml ? `<div style="margin-bottom:8px;"><strong style="font-size:11px;color:var(--tq-text-muted);text-transform:uppercase;">Events &amp; Context</strong>${eventsHtml}</div>` : ''}
-      <div style="display:flex;gap:8px;margin-top:8px;">
-        <a href="${mapUrl}" class="tq-btn tq-btn-secondary tq-btn-sm" style="flex:1;">Open Map</a>
-        <a href="${jpUrl}" class="tq-btn tq-btn-primary tq-btn-sm" style="flex:1;">Plan Route</a>
+      ${infHtml ? `<div style="margin-bottom:8px;"><strong style="font-size:11px;color:var(--tq-text-muted);text-transform:uppercase;">Main Traffic Influences</strong><ul style="margin:4px 0 0;padding-left:16px;font-size:12px;color:var(--tq-text);">${infHtml}</ul></div>` : ''}
+      <div class="tq-notice" style="font-size:12px;margin-bottom:10px;">${TraffiQ.escapeHtml(advNote)}</div>
+      ${incsHtml ? `<div style="margin-bottom:8px;"><strong style="font-size:11px;color:#842121;text-transform:uppercase;">Active Restrictions</strong>${incsHtml}</div>` : ''}
+      ${eventsHtml ? `<div style="margin-bottom:8px;"><strong style="font-size:11px;color:var(--tq-text-muted);text-transform:uppercase;">Scheduled Events</strong>${eventsHtml}</div>` : ''}
+      <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+        <a href="${jpUrl}" class="tq-btn tq-btn-primary tq-btn-sm" style="flex:1;">Plan Alternative Route</a>
+        <a href="${insUrl}" class="tq-btn tq-btn-secondary tq-btn-sm">Insights</a>
+        <a href="${mapUrl}" class="tq-btn tq-btn-secondary tq-btn-sm">Map</a>
       </div>
     `;
   }
@@ -229,12 +242,18 @@
       document.getElementById('calGrid').innerHTML = `<div class="tq-notice tq-notice-error" style="grid-column:1/-1;">${TraffiQ.escapeHtml((err && err.message) || 'Failed to load calendar.')}</div>`;
       return;
     }
+
     document.getElementById('calMonthHeading').textContent = `${res.month_name} ${res.year} — ${area}`;
-    document.getElementById('calCellDef').textContent = res.cell_definition || '';
+    document.getElementById('calCellDef').textContent = mode === 'hour' ? `Point-in-time: ${res.selected_hour_12h}` : (mode === 'daily_outlook' ? 'Daytime Commute Outlook' : mode.toUpperCase());
+    document.getElementById('calModeBanner').textContent = res.cell_definition || '';
     document.getElementById('calWeatherAttr').textContent = res.weather_attribution || '';
     currentDays = res.days || [];
 
     const grid = document.getElementById('calGrid');
+    grid.classList.remove('tq-cal-drawer-anim');
+    void grid.offsetWidth;
+    grid.classList.add('tq-cal-drawer-anim');
+
     let html = '';
     for (let i = 0; i < res.first_weekday; i++) {
       html += '<div class="tq-cal-cell empty"></div>';
@@ -245,17 +264,21 @@
 
     currentDays.forEach((d) => {
       const holTag = d.is_holiday ? `<span style="color:#185134;font-weight:700;" title="${TraffiQ.escapeHtml(d.holiday_name)}">★</span>` : '';
+      const evTag = d.events_count > 0 ? `<span style="color:var(--tq-primary);font-size:10px;" title="Scheduled event">●</span>` : '';
       const wTag = weatherMiniIcon(d.weather);
-      const incTag = d.incidents_count > 0 ? `<span style="color:#C94C4C;font-size:11px;font-weight:700;" title="Traffic alert overlapping this date">!</span>` : '';
+      const incTag = d.incidents_count > 0 ? `<span style="color:#C94C4C;font-size:11px;font-weight:700;" title="Traffic alert">!</span>` : '';
       const selCls = selectedDayIso === d.date ? 'selected' : '';
-      const holNameShort = d.is_holiday && d.holiday_name ? d.holiday_name.split('(')[0].slice(0, 14) : '';
+      const subTag = d.is_holiday && d.holiday_name
+        ? `<div style="font-size:9.5px;color:#185134;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${TraffiQ.escapeHtml(d.holiday_name.split('(')[0].slice(0, 14))}</div>`
+        : (d.peak_warning && d.category !== 'HIGH' ? `<div style="font-size:9px;color:${d.peak_warning.includes('HIGH') ? '#842121' : '#794E0C'};font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">▲ ${d.peak_warning.includes('HIGH') ? 'Peak HIGH' : 'Eve Mod'}</div>` : '');
+
       html += `
         <button type="button" class="tq-cal-cell ${selCls}" data-date="${d.date}" style="border-top:3px solid ${barColorMap[d.category] || '#8B9BA5'};">
           <div style="display:flex;justify-content:space-between;width:100%;font-weight:700;font-size:13px;align-items:center;">
             <span>${d.day}</span>
-            <span style="display:inline-flex;gap:3px;align-items:center;">${holTag}${wTag}${incTag}</span>
+            <span style="display:inline-flex;gap:2px;align-items:center;">${holTag}${evTag}${wTag}${incTag}</span>
           </div>
-          ${holNameShort ? `<div style="font-size:9.5px;color:#185134;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${TraffiQ.escapeHtml(holNameShort)}</div>` : ''}
+          ${subTag}
           <div style="font-size:10.5px;font-weight:700;color:${pillColor[d.category] || '#4D5E69'};">${shortBand[d.category] || '--'}</div>
         </button>`;
     });
@@ -268,11 +291,31 @@
       });
     });
 
+    // Clickable Upcoming Events, Holidays & Advisories Panel
     const holEl = document.getElementById('calHolidayList');
-    const mHols = res.month_holidays || [];
-    holEl.innerHTML = mHols.length
-      ? mHols.map((h) => `<div style="padding:5px 0;border-bottom:1px solid var(--tq-border);"><strong>${TraffiQ.escapeHtml(TraffiQ.formatShortIstDay(h.holiday_date))}</strong>: ${TraffiQ.escapeHtml(h.holiday_name)}<div style="font-size:10.5px;color:var(--tq-text-muted);">${TraffiQ.escapeHtml(h.source || '')}</div></div>`).join('')
-      : '<div>No gazetted Karnataka public holidays in this month.</div>';
+    const feed = res.upcoming_events_feed || [];
+    if (feed.length) {
+      holEl.innerHTML = feed.map((item) => `
+        <button type="button" class="tq-event-feed-item" data-jump-date="${TraffiQ.escapeHtml(item.date)}">
+          <div style="display:flex;justify-content:space-between;gap:6px;align-items:center;">
+            <strong style="font-size:12px;color:var(--tq-text);">${TraffiQ.escapeHtml(item.title)}</strong>
+            <span style="font-size:10.5px;color:var(--tq-primary);white-space:nowrap;">${TraffiQ.escapeHtml(item.date_label)}</span>
+          </div>
+          <div style="font-size:11px;color:var(--tq-text-muted);margin-top:2px;">${TraffiQ.escapeHtml(item.detail)} · ${TraffiQ.escapeHtml(item.source)}</div>
+        </button>`).join('');
+      holEl.querySelectorAll('.tq-event-feed-item[data-jump-date]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const dObj = currentDays.find((x) => x.date === btn.dataset.jumpDate);
+          if (dObj) {
+            showDayDetail(dObj);
+            const cell = grid.querySelector(`.tq-cal-cell[data-date="${dObj.date}"]`);
+            if (cell) cell.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        });
+      });
+    } else {
+      holEl.innerHTML = '<div>No verified holidays or scheduled events logged for this month.</div>';
+    }
 
     if (currentDays.length) {
       const target = currentDays.find((d) => d.date === IST_DEF.date) || currentDays[0];

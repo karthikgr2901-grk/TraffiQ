@@ -1182,9 +1182,11 @@ def get_upcoming_peak_hours(
     days: int = 7,
     start_offset: int = 0,
     time_filter: str = "all",
+    band_filter: str = "all",
+    event_filter: str = "all",
     now_ist: datetime | None = None,
 ) -> dict[str, Any]:
-    """Build grouped upcoming peak congestion blocks across Today / Tomorrow / 7d / 14d with weather & alerts."""
+    """Build grouped, non-repetitive upcoming Traffic Insights with real evidence factors and travel alternatives."""
     area = str(area_name or "").strip()
     if area not in ALLOWED_BENGALURU_AREA_ROADS:
         raise ValueError(f"Unsupported Bengaluru area '{area}'.")
@@ -1194,6 +1196,14 @@ def get_upcoming_peak_hours(
     tfilter = str(time_filter or "all").strip().lower()
     if tfilter not in {"all", "morning", "afternoon", "evening"}:
         tfilter = "all"
+    bfilter = str(band_filter or "all").strip().upper()
+    if bfilter not in {"ALL", "HIGH", "MODERATE", "NEUTRAL", "LOW"}:
+        bfilter = "ALL"
+    if bfilter == "MODERATE":
+        bfilter = "NEUTRAL"
+    efilter = str(event_filter or "all").strip().lower()
+    if efilter not in {"all", "holiday_event", "weather_alert", "restriction"}:
+        efilter = "all"
 
     ist_now = resolve_now_ist(now_ist)
     base_d = ist_now.date() + timedelta(days=offset_n)
@@ -1204,7 +1214,6 @@ def get_upcoming_peak_hours(
     hol_map = get_db_holiday_map("KA")
     jdf = _load_junctions_df()
 
-    # Load all active/scheduled incidents once
     db = get_db()
     inc_rows = [dict(r) for r in db.execute(
         """
@@ -1235,8 +1244,8 @@ def get_upcoming_peak_hours(
             pass
 
     filter_ranges = {
-        "all": list(range(6, 22)),
-        "morning": list(range(6, 12)),
+        "all": list(range(7, 22)),
+        "morning": list(range(7, 12)),
         "afternoon": list(range(12, 17)),
         "evening": list(range(17, 22)),
     }
@@ -1244,6 +1253,8 @@ def get_upcoming_peak_hours(
 
     day_cards: list[dict[str, Any]] = []
     upcoming_blocks: list[dict[str, Any]] = []
+    day_summaries: list[dict[str, Any]] = []
+
     for td, cal, d_score in zip(target_dates, cals, daily_scores):
         d_iso = td.isoformat()
         day_incs = [
@@ -1263,145 +1274,221 @@ def get_upcoming_peak_hours(
             hourly_scores[hr] = val
             hourly_bands[hr] = classify_congestion_from_score(val)
 
-        # Group contiguous HIGH hours inside eval_hours
-        high_runs: list[list[int]] = []
-        cur_run: list[int] = []
-        for hr in eval_hours:
-            if hourly_bands[hr] == "HIGH":
-                if not cur_run or hr == cur_run[-1] + 1:
-                    cur_run.append(hr)
-                else:
-                    high_runs.append(cur_run)
-                    cur_run = [hr]
-            elif cur_run:
-                high_runs.append(cur_run)
-                cur_run = []
-        if cur_run:
-            high_runs.append(cur_run)
+        # Sub-period peak analysis grounded in area BTP junction telemetry
+        m_hrs = list(range(7, 12))
+        a_hrs = list(range(12, 17))
+        e_hrs = list(range(17, 22))
+        m_peak_h = max(m_hrs, key=lambda h: hourly_scores[h])
+        a_peak_h = max(a_hrs, key=lambda h: hourly_scores[h])
+        e_peak_h = max(e_hrs, key=lambda h: hourly_scores[h])
 
-        # Weather check across day/eval hours
+        m_mean = round(sum(hourly_scores[h] for h in m_hrs) / len(m_hrs), 1)
+        a_mean = round(sum(hourly_scores[h] for h in a_hrs) / len(a_hrs), 1)
+        e_mean = round(sum(hourly_scores[h] for h in e_hrs) / len(e_hrs), 1)
+
+        if tfilter == "morning":
+            dom_hrs, dom_label = m_hrs, "Morning Commute Window (7 AM – 11 AM)"
+        elif tfilter == "afternoon":
+            dom_hrs, dom_label = a_hrs, "Afternoon Travel Window (12 PM – 5 PM)"
+        elif tfilter == "evening":
+            dom_hrs, dom_label = e_hrs, "Evening Return Rush (5 PM – 9 PM)"
+        else:
+            if e_mean >= m_mean and e_mean >= a_mean:
+                dom_hrs = [h for h in e_hrs if hourly_bands[h] == hourly_bands[e_peak_h]] or [e_peak_h - 1, e_peak_h]
+                dom_label = "Evening Commute Rush"
+            elif m_mean > e_mean:
+                dom_hrs = [h for h in m_hrs if hourly_bands[h] == hourly_bands[m_peak_h]] or [m_peak_h, m_peak_h + 1]
+                dom_label = "Morning Commute Rush"
+            else:
+                dom_hrs = [a_peak_h, (a_peak_h + 1) % 24]
+                dom_label = "Midday Travel Peak"
+
+        peak_h = max(eval_hours, key=lambda h: hourly_scores[h])
+        peak_val = round(hourly_scores[peak_h], 1)
+        peak_band = classify_congestion_from_score(peak_val)
+        dom_s, dom_e = min(dom_hrs), (max(dom_hrs) + 1) % 24
+        dom_win_12h = format_window_12h(dom_s, dom_e)
+
+        # Weather check bounded strictly to <=16d Open-Meteo horizon
         rain_hrs = [h for h in eval_hours if w_map.get(f"{d_iso}T{h:02d}", {}).get("rain_expected")]
         day_w_sample = next((w_map[f"{d_iso}T{h:02d}"] for h in [9, 14, 18] if f"{d_iso}T{h:02d}" in w_map), None)
         weather_text = (
-            "Rain expected — allow extra travel time."
+            "Rain expected during travel hours — allow wet-road buffer."
             if rain_hrs
             else (day_w_sample["display_condition"] if day_w_sample else "Weather forecast unavailable")
         )
 
-        # Matched verified events for day
+        # Separate direct corridor matches from nearby advisories cleanly
         evs = find_matching_events(area, td, hour=None)
+        direct_evs = [e for e in evs if e.get("relevance_scope") == "corridor"]
+        nearby_evs = [e for e in evs if e.get("relevance_scope") == "nearby"]
 
-        # Best daytime departure slot outside peak runs
+        # Real evidence-backed contributing factors (no fake causation, no repetitive placeholder text)
+        factors: list[dict[str, str]] = []
+        jam_at_peak = jm.get(peak_h)
+        if jam_at_peak is not None:
+            factors.append({
+                "kind": "historical",
+                "text": f"BTP junction telemetry near {area} historically peaks around {format_hour_12h(peak_h)} ({jam_at_peak:.1f}% jam share; daily corridor mean {d_score:.1f}%).",
+            })
+        else:
+            factors.append({
+                "kind": "historical",
+                "text": f"Historical corridor baseline averages {d_score:.1f}% across {area} monitoring roads.",
+            })
+
+        if cal.get("is_holiday") and cal.get("holiday_name"):
+            factors.append({"kind": "calendar", "text": f"Karnataka public holiday ({cal['holiday_name']}): office commuting softens while retail/terminal corridors vary."})
+        elif cal.get("is_long_weekend"):
+            factors.append({"kind": "calendar", "text": f"{cal.get('long_weekend_length', 3)}-day long weekend pattern: higher intercity exit & return-corridor volume."})
+        elif cal.get("is_pre_festival_window") and cal.get("next_holiday_name"):
+            factors.append({"kind": "calendar", "text": f"Pre-festival window before {cal['next_holiday_name']}: evening market & terminal departures increase."})
+        elif cal.get("is_post_festival_window") and cal.get("prev_holiday_name"):
+            factors.append({"kind": "calendar", "text": f"Post-holiday return window after {cal['prev_holiday_name']}: highway entry demand can remain elevated."})
+        elif cal.get("is_weekend"):
+            factors.append({"kind": "calendar", "text": f"{cal['day_name']} weekend demand: midday & evening shopping hubs stay active."})
+        else:
+            factors.append({"kind": "model_feature", "text": f"{cal['day_name']} weekday office & college commuting across morning ({m_mean:.0f}%) and evening ({e_mean:.0f}%) windows."})
+
+        if rain_hrs:
+            factors.append({"kind": "weather", "text": f"Rain forecast near {format_hour_12h(rain_hrs[0])} (Open-Meteo) — slippery roads slow intersections."})
+
+        if day_incs:
+            factors.append({"kind": "restriction", "text": f"Verified active restriction in {area}: {day_incs[0]['title']}."})
+        elif direct_evs:
+            factors.append({"kind": "restriction", "text": f"Direct corridor event/work: {direct_evs[0]['title']} ({direct_evs[0].get('venue') or area})."})
+        elif nearby_evs:
+            factors.append({"kind": "nearby", "text": f"Nearby Bengaluru notice ({nearby_evs[0].get('distance_km', '?')} km away): {nearby_evs[0]['title']}."})
+
+        # Keep alternative timing strictly secondary
         non_peak_hrs = [h for h in range(6, 22) if hourly_bands[h] != "HIGH"]
         best_Pool = non_peak_hrs or eval_hours
         best_h = min(best_Pool, key=lambda h: (hourly_scores[h], h))
         best_alt_label = format_window_12h(best_h, (best_h + 2) % 24) if best_h < 22 else format_hour_bucket_12h(best_h)
         best_alt_band = hourly_bands[best_h]
 
-        # Context reason
-        ctx_notes = []
-        if cal.get("is_holiday") and cal.get("holiday_name"):
-            ctx_notes.append(f"Holiday: {cal['holiday_name']}")
-        elif cal.get("is_pre_festival_window") and cal.get("next_holiday_name"):
-            ctx_notes.append(f"Pre-festival travel before {cal['next_holiday_name']}")
-        elif cal.get("is_post_festival_window") and cal.get("prev_holiday_name"):
-            ctx_notes.append(f"Post-holiday return after {cal['prev_holiday_name']}")
-        elif cal.get("is_weekend"):
-            ctx_notes.append("Weekend traffic pattern")
-        if day_incs:
-            ctx_notes.append(f"Road restriction: {day_incs[0]['title']}")
-
+        ctx_notes = [f["text"] for f in factors[1:3]]
         date_friendly = (
-            "Today" if td == ist_now.date() else ("Tomorrow" if td == ist_now.date() + timedelta(days=1) else td.strftime("%A, %d %b"))
+            "Today" if td == ist_now.date() else ("Tomorrow" if td == ist_now.date() + timedelta(days=1) else td.strftime("%a, %d %b"))
         )
 
-        blocks_for_day: list[dict[str, Any]] = []
-        if high_runs:
-            for run in high_runs:
-                s_h, e_h = run[0], (run[-1] + 1) % 24
-                if s_h < 12 and (e_h >= 17 or e_h == 0):
-                    slot_lbl = "Daytime heavy traffic"
-                elif s_h < 12:
-                    slot_lbl = "Morning commute"
-                elif s_h < 16:
-                    slot_lbl = "Midday / afternoon rush"
-                else:
-                    slot_lbl = "Evening commute"
-                max_s = max(hourly_scores[h] for h in run)
-                run_rain = any(w_map.get(f"{d_iso}T{h:02d}", {}).get("rain_expected") for h in run)
-                blk = {
-                    "date": d_iso,
-                    "date_label": format_short_ist_day(td),
-                    "date_friendly": date_friendly,
-                    "area": area,
-                    "period_title": slot_lbl,
-                    "time_window": format_window_12h(s_h, e_h),
-                    "start_hour": s_h,
-                    "band": "HIGH",
-                    "band_label": "HIGH",
-                    "score": round(max_s, 1),
-                    "summary": (
-                        "Active road restriction expected to elevate congestion."
-                        if day_incs
-                        else ("Weekend commercial & evening rush activity." if cal.get("is_weekend") else f"Typical {slot_lbl.lower()} congestion in {area}.")
-                    ),
-                    "suggested_departure": f"{format_hour_12h((run[-1] + 1) % 24)} onwards" if run[-1] < 21 else best_alt_label,
-                    "suggested_band": congestion_band_label(best_alt_band),
-                    "weather_note": "Rain expected during this window — allow extra travel time." if run_rain else weather_text,
-                    "weather_available": bool(day_w_sample),
-                    "rain_expected": run_rain or bool(rain_hrs),
-                    "alerts": [{"title": i["title"], "severity": i["severity"]} for i in day_incs[:2]],
-                    "calendar_note": "; ".join(ctx_notes) if ctx_notes else None,
-                    "events": [e["title"] for e in evs[:2]],
-                }
-                blocks_for_day.append(blk)
-                upcoming_blocks.append(blk)
-        else:
-            # No sustained HIGH rush — surface cleanest summary block cleanly
-            busiest_h = max(eval_hours, key=lambda h: hourly_scores[h])
-            b_band = hourly_bands[busiest_h]
-            slot_lbl = "Busiest expected window"
-            blk = {
-                "date": d_iso,
-                "date_label": format_short_ist_day(td),
-                "date_friendly": date_friendly,
-                "area": area,
-                "period_title": slot_lbl,
-                "time_window": format_window_12h(busiest_h, (busiest_h + 2) % 24 if busiest_h < 22 else (busiest_h + 1) % 24),
-                "start_hour": busiest_h,
-                "band": b_band,
-                "band_label": congestion_band_label(b_band),
-                "score": round(hourly_scores[busiest_h], 1),
-                "summary": f"No sustained HIGH rush hours expected in {area}; moderate movement around peak times.",
-                "suggested_departure": best_alt_label,
-                "suggested_band": congestion_band_label(best_alt_band),
-                "weather_note": weather_text,
-                "weather_available": bool(day_w_sample),
-                "rain_expected": bool(rain_hrs),
-                "alerts": [{"title": i["title"], "severity": i["severity"]} for i in day_incs[:2]],
-                "calendar_note": "; ".join(ctx_notes) if ctx_notes else None,
-                "events": [e["title"] for e in evs[:2]],
-            }
-            blocks_for_day.append(blk)
-            upcoming_blocks.append(blk)
+        # Compatibility block entry (distinct period rather than 8 AM–10 PM monolith)
+        blk = {
+            "date": d_iso,
+            "date_label": format_short_ist_day(td),
+            "date_friendly": date_friendly,
+            "area": area,
+            "period_title": dom_label,
+            "time_window": dom_win_12h,
+            "start_hour": dom_s,
+            "band": peak_band,
+            "band_label": congestion_band_label(peak_band),
+            "score": peak_val,
+            "summary": factors[0]["text"],
+            "contributing_factors": factors,
+            "morning_peak": {"window": format_hour_bucket_12h(m_peak_h), "band": classify_congestion_from_score(m_mean)},
+            "evening_peak": {"window": format_hour_bucket_12h(e_peak_h), "band": classify_congestion_from_score(e_mean)},
+            "suggested_departure": best_alt_label,
+            "suggested_band": congestion_band_label(best_alt_band),
+            "weather_note": weather_text,
+            "weather_available": bool(day_w_sample),
+            "rain_expected": bool(rain_hrs),
+            "alerts": [{"title": i["title"], "severity": i["severity"]} for i in day_incs[:2]],
+            "direct_events": [e["title"] for e in direct_evs[:2]],
+            "nearby_events": [{"title": e["title"], "distance_km": e.get("distance_km")} for e in nearby_evs[:2]],
+            "calendar_note": "; ".join(ctx_notes) if ctx_notes else None,
+            "events": [e["title"] for e in direct_evs[:2]],
+        }
+        upcoming_blocks.append(blk)
+
+        # Group signature key: group consecutive days ONLY if band, regime, weather rain, holidays & active restrictions match!
+        sig = (
+            peak_band,
+            dom_label,
+            "weekend" if cal.get("is_weekend") else "weekday",
+            cal.get("holiday_name") or "",
+            bool(cal.get("is_pre_festival_window")),
+            bool(cal.get("is_post_festival_window")),
+            bool(cal.get("is_long_weekend")),
+            bool(rain_hrs),
+            tuple(i["title"] for i in day_incs[:2]),
+            tuple(e["title"] for e in direct_evs[:2]),
+        )
+        day_summaries.append({"td": td, "blk": blk, "sig": sig, "cal": cal})
 
         day_cards.append({
             "date": d_iso,
             "date_label": format_short_ist_day(td),
             "date_friendly": date_friendly,
-            "blocks": blocks_for_day,
+            "blocks": [blk],
             "best_departure": best_alt_label,
             "best_band": best_alt_band,
             "weather_note": weather_text,
             "weather_available": bool(day_w_sample),
         })
 
+    # Consolidate identical consecutive days into clean Insight Cards
+    insight_cards: list[dict[str, Any]] = []
+    for item in day_summaries:
+        blk = item["blk"]
+        # Optional UI filtering
+        if bfilter != "ALL" and blk["band"] != bfilter:
+            continue
+        if efilter == "holiday_event" and not (item["cal"].get("is_holiday") or item["cal"].get("is_long_weekend") or item["cal"].get("is_pre_festival_window") or blk["direct_events"]):
+            continue
+        if efilter == "weather_alert" and not (blk["rain_expected"] or blk["alerts"]):
+            continue
+        if efilter == "restriction" and not (blk["alerts"] or blk["direct_events"]):
+            continue
+
+        if insight_cards and insight_cards[-1]["_sig"] == item["sig"] and (item["td"] - insight_cards[-1]["_last_td"]).days == 1:
+            g = insight_cards[-1]
+            g["_last_td"] = item["td"]
+            g["day_count"] += 1
+            g["end_date"] = blk["date"]
+            g["date_span_label"] = f"{g['start_friendly']} – {blk['date_friendly']} ({g['day_count']} days)"
+        else:
+            insight_cards.append({
+                "_sig": item["sig"],
+                "_last_td": item["td"],
+                "day_count": 1,
+                "start_date": blk["date"],
+                "end_date": blk["date"],
+                "start_friendly": blk["date_friendly"],
+                "date_span_label": blk["date_friendly"],
+                "area": area,
+                "band": blk["band"],
+                "band_label": blk["band_label"],
+                "score": blk["score"],
+                "period_title": blk["period_title"],
+                "time_window": blk["time_window"],
+                "start_hour": blk["start_hour"],
+                "morning_peak": blk["morning_peak"],
+                "evening_peak": blk["evening_peak"],
+                "contributing_factors": blk["contributing_factors"],
+                "weather_note": blk["weather_note"],
+                "weather_available": blk["weather_available"],
+                "rain_expected": blk["rain_expected"],
+                "alerts": blk["alerts"],
+                "direct_events": blk["direct_events"],
+                "nearby_events": blk["nearby_events"],
+                "suggested_departure": blk["suggested_departure"],
+                "suggested_band": blk["suggested_band"],
+            })
+
+    for ic in insight_cards:
+        ic.pop("_sig", None)
+        ic.pop("_last_td", None)
+
     return {
         "area": area,
         "days_requested": days_n,
         "time_filter": tfilter,
+        "band_filter": bfilter,
+        "event_filter": efilter,
+        "insight_cards": insight_cards,
         "upcoming_blocks": upcoming_blocks,
         "days": day_cards,
         "weather_attribution": "Weather data by Open-Meteo.com" if w_map else None,
-        "limitation_notice": "Based on recurring Bengaluru historical road & junction patterns; live conditions may vary.",
+        "limitation_notice": "Based on Bengaluru historical corridor data & BTP 168h profiles (evidence-based associations, not live traffic counts).",
     }
