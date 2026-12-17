@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: traffiq-bengaluru
+    runtime: python
+    plan: free
+    healthCheckPath: /api/health
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn run:app --preload --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: APP_TIMEZONE
+        value: Asia/Kolkata
+      - key: MAP_PROVIDER
+        value: leaflet_osm
+      - key: GEOCODING_PROVIDER
+        value: photon
+      - key: ROAD_ROUTING_PROVIDER
+        value: osrm_multimode
