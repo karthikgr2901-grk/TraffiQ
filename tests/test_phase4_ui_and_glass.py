@@ -78,6 +78,17 @@ class TestPhase4UiAndGlass(unittest.TestCase):
         jp_html = self.client.get("/journey").get_data(as_text=True)
         self.assertIn("Smart Journey Planner", jp_html)
         self.assertIn("logo-full.svg", jp_html)
+        self.assertIn("tq-journey-map-card", jp_html)
+
+        self.assertIn("tq-news-split", css)
+        self.assertIn("tq-insights-grid", css)
+        self.assertIn("@media (max-width: 640px)", css)
+        self.assertEqual(css.count("{"), css.count("}"))
+
+        nw_html = self.client.get("/news").get_data(as_text=True)
+        self.assertIn("tq-news-split", nw_html)
+        pk_html = self.client.get("/peak-hours").get_data(as_text=True)
+        self.assertIn("tq-insights-grid", pk_html)
 
 
 if __name__ == "__main__":

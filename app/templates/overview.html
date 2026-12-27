@@ -460,6 +460,7 @@
     document.getElementById('ovToggleLeftBtn').addEventListener('click', () => {
       const p = document.getElementById('ovLeftPanel');
       p.classList.toggle('collapsed');
+      document.getElementById('ovWorkspace').classList.toggle('left-collapsed', p.classList.contains('collapsed'));
       document.getElementById('ovToggleLeftBtn').classList.toggle('active', !p.classList.contains('collapsed'));
       document.getElementById('ovToggleLeftBtn').setAttribute('aria-expanded', !p.classList.contains('collapsed'));
       if (mapCtrl && mapCtrl.invalidateSize) mapCtrl.invalidateSize();
